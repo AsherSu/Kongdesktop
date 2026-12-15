@@ -1,0 +1,59 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "E:\\projects\\Kongdesktop\\build-artifacts\\native-rebuild\\codex-hooks\\KongdesktopCodexBridge.exe --island",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "E:\\projects\\Kongdesktop\\build-artifacts\\native-rebuild\\codex-hooks\\KongdesktopCodexBridge.exe --island",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "E:\\projects\\Kongdesktop\\build-artifacts\\native-rebuild\\codex-hooks\\KongdesktopCodexBridge.exe --island",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "E:\\projects\\Kongdesktop\\build-artifacts\\native-rebuild\\codex-hooks\\KongdesktopCodexBridge.exe --island",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "E:\\projects\\Kongdesktop\\build-artifacts\\native-rebuild\\codex-hooks\\KongdesktopCodexBridge.exe --island",
+            "timeout": 2
+          }
+        ]
+      }
+    ]
+  }
+}

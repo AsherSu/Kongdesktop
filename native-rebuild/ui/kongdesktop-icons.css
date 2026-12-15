@@ -1,0 +1,23 @@
+.kongdesktop-ui-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+.kongdesktop-icon-button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+.kongdesktop-icon-button:hover { background: rgba(255,255,255,.05); }
+.kongdesktop-icon-button[aria-pressed="true"] { background: #26374f; }
+.kongdesktop-icon-button:disabled .kongdesktop-ui-icon,
+.kongdesktop-icon-button[aria-disabled="true"] .kongdesktop-ui-icon { opacity: .38; }
