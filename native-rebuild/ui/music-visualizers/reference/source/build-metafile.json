@@ -48097,7 +48097,7 @@
         {
           "path": "../../src/bridges.js",
           "kind": "import-statement",
-          "original": "../lumeTopVisualCompositor"
+          "original": "../kongdesktopTopVisualCompositor"
         },
         {
           "path": "../../../../../../build-artifacts/folia-lyrics-build/node_modules/react/jsx-runtime.js",
@@ -67875,7 +67875,7 @@
         {
           "path": "../../src/bridges.js",
           "kind": "import-statement",
-          "original": "../lumeTopVisualCompositor"
+          "original": "../kongdesktopTopVisualCompositor"
         },
         {
           "path": "src/components/visualizer/sonnet/sonnetProgram.ts",
@@ -78624,11 +78624,11 @@
       ],
       "exports": [
         "VisualizerSubtitleOverlay_default",
-        "captureLumeTopVisualFrame",
-        "getLumeEmbeddedTopInset",
-        "getLumeFullBleedLayerStyle",
+        "captureKongdesktopTopVisualFrame",
+        "getKongdesktopEmbeddedTopInset",
+        "getKongdesktopFullBleedLayerStyle",
         "publishLiquidGlassWebGLSceneFrame",
-        "registerLumeTopVisualLayer",
+        "registerKongdesktopTopVisualLayer",
         "unregisterLiquidGlassWebGLSceneCanvas",
         "useTranslation"
       ],

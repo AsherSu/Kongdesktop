@@ -9,10 +9,10 @@
 #include <map>
 #include <objbase.h>
 namespace {
-using namespace lume::platform::windows;
+using namespace kongdesktop::platform::windows;
 void Expect(bool ok,const char* message){if(!ok){std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}}
 bool Has(const std::wstring& text,const wchar_t* part){return text.find(part)!=std::wstring::npos;}
-class Files:public lume::settings::IFileStore{
+class Files:public kongdesktop::settings::IFileStore{
 public:
     bool Read(const std::string& p,std::string& out)const override{auto i=values.find(p);if(i==values.end())return false;out=i->second;return true;}
     bool Exists(const std::string& p)const override{return values.count(p)!=0;}
@@ -21,7 +21,7 @@ public:
     bool Remove(const std::string& p)override{values.erase(p);return true;}
     std::map<std::string,std::string> values;
 };
-lume::ui::PageCommand Plus(lume::ui::PageCommand first,int offset){return static_cast<lume::ui::PageCommand>(static_cast<int>(first)+offset);}
+kongdesktop::ui::PageCommand Plus(kongdesktop::ui::PageCommand first,int offset){return static_cast<kongdesktop::ui::PageCommand>(static_cast<int>(first)+offset);}
 void Pump(unsigned ms){
     const auto end=GetTickCount64()+ms;
     while(GetTickCount64()<end){MSG message{};while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&message);DispatchMessageW(&message);}
@@ -66,16 +66,16 @@ void Geometry(){
 }
 }
 int main(){
-    using lume::ui::PageCommand;
+    using kongdesktop::ui::PageCommand;
     Geometry();
-    Expect(lume::ui::ParsePageCommand(L"v1|moments|add")==PageCommand::MomentsAdd&&
-        lume::ui::ParsePageCommand(L"v1|moments|remove|60")==PageCommand::MomentsRemoveLast&&
-        lume::ui::ParsePageCommand(L"v1|moments|remove|61")==PageCommand::Invalid&&
-        lume::ui::ParsePageCommand(L"v1|moments|interval|3")==PageCommand::MomentsIntervalFirst&&
-        lume::ui::ParsePageCommand(L"v1|moments|style|2")==PageCommand::MomentsStyleLast&&
-        lume::ui::ParsePageCommand(L"v1|moments|shuffle|true")==PageCommand::MomentsShuffleOn,"the page's commands");
+    Expect(kongdesktop::ui::ParsePageCommand(L"v1|moments|add")==PageCommand::MomentsAdd&&
+        kongdesktop::ui::ParsePageCommand(L"v1|moments|remove|60")==PageCommand::MomentsRemoveLast&&
+        kongdesktop::ui::ParsePageCommand(L"v1|moments|remove|61")==PageCommand::Invalid&&
+        kongdesktop::ui::ParsePageCommand(L"v1|moments|interval|3")==PageCommand::MomentsIntervalFirst&&
+        kongdesktop::ui::ParsePageCommand(L"v1|moments|style|2")==PageCommand::MomentsStyleLast&&
+        kongdesktop::ui::ParsePageCommand(L"v1|moments|shuffle|true")==PageCommand::MomentsShuffleOn,"the page's commands");
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
-    const auto folder=std::filesystem::temp_directory_path()/L"lume-moments-test";
+    const auto folder=std::filesystem::temp_directory_path()/L"kongdesktop-moments-test";
     std::error_code error;std::filesystem::remove_all(folder,error);std::filesystem::create_directories(folder);
     const auto first=folder/L"海边.bmp",second=folder/L"second.bmp";
     WriteBmp(first,255,0,0);WriteBmp(second,0,0,255);
@@ -107,21 +107,21 @@ int main(){
         constexpr const char* path = "moments-1.1.5.json";
         const std::string previous = R"({"version":1,"enabled":false,"locked":true,"material":"frosted-glass","placed":true,"x":86,"y":102,"width":345,"height":172})";
         files.values[path] = previous;
-        lume::shell::MomentsSession restored(instance,path,{},[]{},&files);
-        const auto geometryKept = [](const lume::widget::Preferences& prefs) {
+        kongdesktop::shell::MomentsSession restored(instance,path,{},[]{},&files);
+        const auto geometryKept = [](const kongdesktop::widget::Preferences& prefs) {
             return prefs.placed && prefs.x == 86 && prefs.y == 102 && prefs.width == 345 && prefs.height == 172;
         };
         Expect(restored.Restore() && restored.Snapshot().locked && restored.Snapshot().frosted &&
             geometryKept(restored.Snapshot()) && files.values[path] == previous,
             "restore preserves a 1.1.5 Moments strip's saved size, position and material");
         auto reply = restored.HandlePage(PageCommand::MomentsLiquidGlass,nullptr);
-        lume::widget::Preferences saved;
+        kongdesktop::widget::Preferences saved;
         Expect(reply && Has(*reply,L"\"saved\":true") && !restored.Snapshot().frosted &&
-            lume::widget::Decode(files.values[path],saved,{}) && geometryKept(saved) && !saved.frosted,
+            kongdesktop::widget::Decode(files.values[path],saved,{}) && geometryKept(saved) && !saved.frosted,
             "changing another setting does not write larger bounds back");
     }
     {
-        lume::shell::MomentsSession session(instance,"moments.json",{},[]{},&files);
+        kongdesktop::shell::MomentsSession session(instance,"moments.json",{},[]{},&files);
         Expect(session.Restore()&&!session.Running()&&session.Items().empty(),"a widget that is off opens no window and has no files");
         auto reply=session.HandlePage(PageCommand::MomentsEnable,nullptr);
         Expect(reply&&session.Running()&&Has(*reply,L"\"type\":\"moments-state\"")&&Has(*reply,L"\"items\":[]")&&
@@ -159,7 +159,7 @@ int main(){
         session.Shutdown();
     }
     {
-        lume::shell::MomentsSession again(instance,"moments.json",{},[]{},&files);
+        kongdesktop::shell::MomentsSession again(instance,"moments.json",{},[]{},&files);
         Expect(again.Restore()&&again.Running()&&again.Items().size()==1&&Has(again.State(),L"\"style\":\"2\"")&&
             Has(again.State(),L"\"shuffle\":true")&&Has(again.State(),L"\"interval\":3"),"the files and the settings survive a restart");
         auto reply=again.HandlePage(PageCommand::MomentsReset,nullptr);

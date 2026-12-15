@@ -11,7 +11,7 @@
 #include <string>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 template<class T> class Com {
 public:
@@ -454,4 +454,4 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
     }
     return true;
 }
-} // namespace lume::platform::windows
+} // namespace kongdesktop::platform::windows

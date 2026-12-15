@@ -7,7 +7,7 @@
 #include <functional>
 #include <string>
 
-namespace lume::music {
+namespace kongdesktop::music {
 
 struct MusicHostClientOptions {
     std::wstring executable;
@@ -42,4 +42,4 @@ private:
     void* process_ = nullptr;
 };
 
-}  // namespace lume::music
+}  // namespace kongdesktop::music

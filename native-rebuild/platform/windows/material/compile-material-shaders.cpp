@@ -12,10 +12,10 @@ int wmain(int argc, wchar_t** argv) {
     if (argc != 2) return 2;
     std::ofstream output(argv[1], std::ios::binary | std::ios::trunc);
     if (!output) return 3;
-    output << "#pragma once\nnamespace lume_material_bytecode {\n";
-    const auto& liquid = lume_materials::FindMaterial("liquid-glass");
-    const auto& frosted = lume_materials::FindMaterial("frosted-glass");
-    const auto& studio = lume_materials::FindMaterial("liquid-glass-studio");
+    output << "#pragma once\nnamespace kongdesktop_material_bytecode {\n";
+    const auto& liquid = kongdesktop_materials::FindMaterial("liquid-glass");
+    const auto& frosted = kongdesktop_materials::FindMaterial("frosted-glass");
+    const auto& studio = kongdesktop_materials::FindMaterial("liquid-glass-studio");
     struct Shader { const char* name; const char* source; const char* target; };
     for (const auto& shader : {
         Shader{"vertex", liquid.vertexShader, "vs_5_0"},

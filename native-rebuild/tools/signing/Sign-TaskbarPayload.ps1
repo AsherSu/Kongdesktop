@@ -1,4 +1,4 @@
-function Get-LumeTaskbarSigningFiles {
+function Get-KongdesktopTaskbarSigningFiles {
     # These are the project-built binaries described in the pinned payload's
     # SOURCE.md and produced by build-taskbar-core.ps1. Frameworks and the
     # Microsoft VC runtime keep their original signatures and bytes.
@@ -9,7 +9,7 @@ function Get-LumeTaskbarSigningFiles {
     }
 }
 
-function Assert-LumeTaskbarOrdinaryPath {
+function Assert-KongdesktopTaskbarOrdinaryPath {
     param([Parameter(Mandatory=$true)][string]$Path)
     for ($current = $Path; $current; $current = [IO.Path]::GetDirectoryName($current)) {
         if ((Test-Path -LiteralPath $current) -and
@@ -19,7 +19,7 @@ function Assert-LumeTaskbarOrdinaryPath {
     }
 }
 
-function New-LumeSignedTaskbarPayload {
+function New-KongdesktopSignedTaskbarPayload {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory=$true)][string]$SourceDirectory,
@@ -30,8 +30,8 @@ function New-LumeSignedTaskbarPayload {
     $source = (Get-Item -LiteralPath $SourceDirectory -ErrorAction Stop).FullName
     $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DestinationDirectory)
     if (!(Test-Path -LiteralPath $source -PathType Container)) { throw 'The taskbar payload source must be a directory.' }
-    Assert-LumeTaskbarOrdinaryPath $source
-    Assert-LumeTaskbarOrdinaryPath $destination
+    Assert-KongdesktopTaskbarOrdinaryPath $source
+    Assert-KongdesktopTaskbarOrdinaryPath $destination
     $sourcePrefix = $source.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
     $destinationPrefix = $destination.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
     if ($destinationPrefix.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase) -or
@@ -42,7 +42,7 @@ function New-LumeSignedTaskbarPayload {
 
     $manifestName = 'SHA256SUMS.txt'
     $sourceManifest = Join-Path $source $manifestName
-    Assert-LumeTaskbarOrdinaryPath $sourceManifest
+    Assert-KongdesktopTaskbarOrdinaryPath $sourceManifest
     # A self-consistent but substituted manifest must not authorize arbitrary
     # binaries for signing. This is the pinned unsigned 2026.1 distribution.
     $pinnedManifestHash = 'A9CF73447BEF26A47B78A52425F7DDA6F532210A735461CBB2795D9842D580D2'
@@ -68,13 +68,13 @@ function New-LumeSignedTaskbarPayload {
         }
         $entries.Add($relative, $hash)
         $file = Join-Path $source $relative
-        Assert-LumeTaskbarOrdinaryPath $file
+        Assert-KongdesktopTaskbarOrdinaryPath $file
         if (!(Test-Path -LiteralPath $file -PathType Leaf) -or
             (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) {
             throw "Taskbar payload file failed input verification: $relative"
         }
     }
-    $signingFiles = @(Get-LumeTaskbarSigningFiles)
+    $signingFiles = @(Get-KongdesktopTaskbarSigningFiles)
     foreach ($relative in $signingFiles) {
         if (!$entries.ContainsKey($relative)) { throw "Missing taskbar signing input: $relative" }
     }
@@ -100,7 +100,7 @@ function New-LumeSignedTaskbarPayload {
         }
         $records = foreach ($relative in $signingFiles) {
             $target = Join-Path $staging $relative
-            $record = Invoke-LumeCodeSignFile -Path $target -Context $Context
+            $record = Invoke-KongdesktopCodeSignFile -Path $target -Context $Context
             if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -cne $record.sha256) {
                 throw "Taskbar payload signature evidence does not match the file: $relative"
             }

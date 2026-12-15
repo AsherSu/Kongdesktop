@@ -38,7 +38,7 @@ export function bindGlassMedia(descriptor: MediaDescriptor, options: {
     let borrowed = false;
     let hidden = options.hidden;
     let disposed = false;
-    const events = ['load', 'loadeddata', 'resize', 'seeked', 'playing', 'pause', 'error', 'lume-glass-media-frame'];
+    const events = ['load', 'loadeddata', 'resize', 'seeked', 'playing', 'pause', 'error', 'kongdesktop-glass-media-frame'];
     const video = () => descriptor.kind === 'video' && !isGlassCanvas(source) ? source as HTMLVideoElement | null : null;
     const emit = () => {
         if (disposed || !source) return;

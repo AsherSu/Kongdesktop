@@ -287,7 +287,7 @@ webview?.addEventListener('message',event=>{
     keepRendering();
   }
 });
-// The page is transparent over Lume's glass; it turns opaque if the material is unavailable.
+// The page is transparent over Kongdesktop's glass; it turns opaque if the material is unavailable.
 function applyMaterial(name){
   const material=['liquid','frosted'].includes(name)?name:'solid';
   document.body.dataset.material=material;

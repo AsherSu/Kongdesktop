@@ -1,4 +1,4 @@
-const storageKey = 'lume.manager-update-reminder.last-open-day';
+const storageKey = 'kongdesktop.manager-update-reminder.last-open-day';
 
 function localDay() {
   const date = new Date();

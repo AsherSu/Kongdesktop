@@ -24,10 +24,10 @@
 #include <stdexcept>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 using Json = nlohmann::json;
-constexpr wchar_t kHostClass[] = L"Lume.Native.WallpaperHost";
+constexpr wchar_t kHostClass[] = L"Kongdesktop.Native.WallpaperHost";
 constexpr DWORD kStartupTimeout = 10000;
 constexpr DWORD kCommandTimeout = 1200;
 constexpr DWORD kVideoPresentationTimeout = 1500;
@@ -77,7 +77,7 @@ std::optional<std::wstring> FromUtf8(const std::string& value) {
     return result;
 }
 
-using lume::text::Utf8;
+using kongdesktop::text::Utf8;
 
 std::optional<std::filesystem::path> LocalFile(const std::wstring& value) {
     if (value.empty() || value.find(L'\0') != std::wstring::npos) return {};
@@ -258,7 +258,7 @@ std::wstring NewPipeName() {
     static std::atomic<std::uint64_t> sequence{0};
     LARGE_INTEGER counter{};
     QueryPerformanceCounter(&counter);
-    return L"\\\\.\\pipe\\lume-native-mpv-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+    return L"\\\\.\\pipe\\kongdesktop-native-mpv-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
         std::to_wstring(counter.QuadPart) + L"-" + std::to_wstring(++sequence);
 }
 
@@ -305,7 +305,7 @@ struct Player {
     std::string media;
     bool videoMedia = false;
     bool loaded = false;
-    bool streamPlugin = false;  // mpv loaded lume-mpv-stream.dll (lume:// URLs)
+    bool streamPlugin = false;  // mpv loaded kongdesktop-mpv-stream.dll (kongdesktop:// URLs)
     bool paused = false;
     int volume = 0;
     bool cover = true;
@@ -586,7 +586,7 @@ struct MpvProcessController::Impl {
                           (show ? SWP_SHOWWINDOW : SWP_HIDEWINDOW)))
             return Fail("MPV_DESKTOP_ATTACH_FAILED");
         if (desktop.raised && desktop.shellView) {
-            // Every display shares the same Explorer shell view. Keep Lume's
+            // Every display shares the same Explorer shell view. Keep Kongdesktop's
             // hosts in one stable sibling chain below it instead of making
             // each host individually adjacent to the shell view on every poll.
             std::vector<std::pair<std::uint64_t, HWND>> desktopHosts;
@@ -939,18 +939,18 @@ struct MpvProcessController::Impl {
         if (!SetInformationJobObject(player.job.Get(), JobObjectExtendedLimitInformation,
                                      &limits, sizeof(limits))) return Fail("MPV_JOB_CONFIGURE_FAILED");
         player.pipeName = NewPipeName();
-        // Only Lume's own stream plugin, from beside mpv.exe; no user scripts.
-        // Installed beside mpv.exe; a build tree has it beside Lume's executable.
+        // Only Kongdesktop's own stream plugin, from beside mpv.exe; no user scripts.
+        // Installed beside mpv.exe; a build tree has it beside Kongdesktop's executable.
         std::error_code pluginError;
-        auto plugin = program.parent_path() / L"lume-mpv-stream.dll";
+        auto plugin = program.parent_path() / L"kongdesktop-mpv-stream.dll";
         if (!std::filesystem::is_regular_file(plugin, pluginError)) {
             std::wstring self(32768, L'\0');
             self.resize(GetModuleFileNameW(nullptr, self.data(), static_cast<DWORD>(self.size())));
-            plugin = std::filesystem::path(self).parent_path() / L"lume-mpv-stream.dll";
+            plugin = std::filesystem::path(self).parent_path() / L"kongdesktop-mpv-stream.dll";
         }
         player.streamPlugin = std::filesystem::is_regular_file(plugin, pluginError);
         std::vector<std::wstring> arguments = {
-            L"--no-config", L"--no-terminal", L"--title=Lume Wallpaper",
+            L"--no-config", L"--no-terminal", L"--title=Kongdesktop Wallpaper",
             L"--audio=no", L"--volume=0", L"--mute=yes", L"--msg-level=all=warn",
             L"--loop-file=inf", L"--keep-open=yes", L"--image-display-duration=inf",
             L"--demuxer-max-bytes=8MiB", L"--demuxer-max-back-bytes=2MiB",
@@ -1104,14 +1104,14 @@ bool MpvProcessController::Start(std::uint64_t id, const std::string& mediaPath)
     return impl_->Start(id, mediaPath);
 }
 
-bool MpvProcessController::Command(std::uint64_t id, lume::wallpaper::MpvCommand command) {
+bool MpvProcessController::Command(std::uint64_t id, kongdesktop::wallpaper::MpvCommand command) {
     impl_->error.clear();
     if (!impl_->CheckThread()) return false;
     const auto player = impl_->FindPlayer(id);
     if (!player) return false;
-    if (command != lume::wallpaper::MpvCommand::Pause && command != lume::wallpaper::MpvCommand::Resume)
+    if (command != kongdesktop::wallpaper::MpvCommand::Pause && command != kongdesktop::wallpaper::MpvCommand::Resume)
         return impl_->Fail("MPV_COMMAND_INVALID");
-    const bool pause = command == lume::wallpaper::MpvCommand::Pause;
+    const bool pause = command == kongdesktop::wallpaper::MpvCommand::Pause;
     if (player->Native()) {
         // A still image has nothing to pause; remember it for a later mpv switch.
         player->paused = pause;
@@ -1378,4 +1378,4 @@ std::string MpvProcessController::PlaybackDiagnostics(std::uint64_t id) {
     return line.str();
 }
 
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

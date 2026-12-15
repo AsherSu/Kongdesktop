@@ -2,7 +2,7 @@
 // HWNDs are created: no WebView, user files, network or system consent.
 #include "apps/shell/notes_session.h"
 #include "platform/windows/notes/notes_page_window.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetMenu.h"
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
@@ -12,7 +12,7 @@
 namespace {
 struct FakeWindow {
     HWND handle = nullptr;
-    lume::platform::windows::NotesPageOptions options;
+    kongdesktop::platform::windows::NotesPageOptions options;
     std::function<void()> closed;
 };
 std::map<HWND, FakeWindow*> fixtureWindows;
@@ -24,7 +24,7 @@ FakeWindow* Find(const std::string& id) {
         if (IsWindow(handle) && window->options.noteId == id) return window;
     return nullptr;
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public kongdesktop::settings::IFileStore {
 public:
     bool Read(const std::string& path, std::string& out) const override {
         const auto item = values.find(path); if (item == values.end()) return false;
@@ -45,7 +45,7 @@ public:
 };
 }
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 struct NotesPageWindow::State { FakeWindow fake; };
 NotesPageWindow::NotesPageWindow() : state_(std::make_shared<State>()) {}
 NotesPageWindow::~NotesPageWindow() { Close(); }
@@ -76,7 +76,7 @@ HWND NotesPageWindow::Handle() const { return state_->fake.handle; }
 }
 
 int main() {
-    using namespace lume;
+    using namespace kongdesktop;
     Files files;
     notes::NotesState sample;
     sample.notes = {{"n-first","First","first-body",1,2},{"n-second","Second","second-body",2,3}};
@@ -120,7 +120,7 @@ int main() {
     Expect(!session.HandleMaterialSelection(wrong),"foreign material target rejected");
     wrong = selected; wrong.id = "n-missing";
     Expect(!session.HandleMaterialSelection(wrong),"deleted or unknown note is not recreated by replay");
-    Find("n-second")->options.menu(LumeWidgetMenu::AcrylicCommand);
+    Find("n-second")->options.menu(KongdesktopWidgetMenu::AcrylicCommand);
     Expect(requests == 2 && selected.acrylic && !selected.frosted && !read("n-second").acrylic,
         "Acrylic menu requests the distinct material for the selected note");
     Expect(session.HandleMaterialSelection(selected).has_value() && read("n-second").acrylic &&

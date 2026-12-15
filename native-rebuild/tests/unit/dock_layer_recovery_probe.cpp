@@ -1,5 +1,5 @@
 // Explicit probe (not in ctest): isolates the Dock/manager layer in its own
-// desktop, so it never touches the running Lume. It reproduces the recovery
+// desktop, so it never touches the running Kongdesktop. It reproduces the recovery
 // path where Explorer has hidden the icon layer: the layer must reappear below
 // a visible manager ceiling instead of being raised to the top by ShowWindow.
 #include "platform/windows/dock/dock_window.h"
@@ -10,9 +10,9 @@
 #include <string>
 #include <vector>
 
-using namespace lume::platform::windows;
-using lume::dock::Item;
-using lume::dock::Kind;
+using namespace kongdesktop::platform::windows;
+using kongdesktop::dock::Item;
+using kongdesktop::dock::Kind;
 
 namespace {
 void Check(bool ok, const char* why) {
@@ -46,17 +46,17 @@ bool DirectlyAboveVisible(HWND upper, HWND lower) {
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     // A separate desktop keeps EnumWindows()/ManagerCeiling() from seeing the
-    // running Lume manager or the real Dock.
-    HDESK desktop = CreateDesktopW(L"LumeDockLayerProbe", nullptr, nullptr, 0,
+    // running Kongdesktop manager or the real Dock.
+    HDESK desktop = CreateDesktopW(L"KongdesktopDockLayerProbe", nullptr, nullptr, 0,
                                    GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create isolated desktop");
     Check(SetThreadDesktop(desktop), "switch probe thread to isolated desktop");
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 2;
 
     const HINSTANCE instance = GetModuleHandleW(nullptr);
-    Check(Register(L"LumeDockLayerHost", instance), "register host class");
+    Check(Register(L"KongdesktopDockLayerHost", instance), "register host class");
     Check(Register(L"SHELLDLL_DefView", instance), "register shell view class");
-    Check(Register(L"LumeOriginalPageWindow", instance), "register manager class");
+    Check(Register(L"KongdesktopOriginalPageWindow", instance), "register manager class");
 
     MONITORINFO monitor{};
     monitor.cbSize = sizeof(monitor);
@@ -64,14 +64,14 @@ int main() {
     const RECT& work = monitor.rcWork;
     const RECT& screen = monitor.rcMonitor;
 
-    HWND host = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"LumeDockLayerHost", L"",
+    HWND host = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"KongdesktopDockLayerHost", L"",
                                 WS_POPUP, work.left, work.top, work.right - work.left, work.bottom - work.top,
                                 nullptr, nullptr, instance, nullptr);
     Check(host != nullptr, "create synthetic desktop host");
     CreateWindowExW(0, L"SHELLDLL_DefView", L"", WS_CHILD, 0, 0, 1, 1, host, nullptr, instance, nullptr);
     ShowWindow(host, SW_SHOWNOACTIVATE);
 
-    HWND manager = CreateWindowExW(0, L"LumeOriginalPageWindow", L"Lume probe manager",
+    HWND manager = CreateWindowExW(0, L"KongdesktopOriginalPageWindow", L"Kongdesktop probe manager",
                                    WS_POPUP | WS_VISIBLE, screen.left, screen.top,
                                    screen.right - screen.left, screen.bottom - screen.top,
                                    nullptr, nullptr, instance, nullptr);
@@ -81,7 +81,7 @@ int main() {
     Check(IsWindowVisible(manager) && !IsIconic(manager), "manager is visible and not minimized");
 
     std::vector<Item> items{{Kind::Launchpad, {}, "Launchpad", false},
-                                  {Kind::Lume, {}, "Lume", true},
+                                  {Kind::Kongdesktop, {}, "Kongdesktop", true},
                                   {Kind::Pinned, "C:\\Apps\\a.exe", "A", false}};
     DockWindow dock(instance, {});
     Check(dock.Show(items, false), "show Dock in isolated desktop");
@@ -107,10 +107,10 @@ int main() {
     Check((implicit.flags & SWP_NOZORDER) != 0, "glass bar rejects implicit z-order changes");
 
     // An ordinary application has a different class and must have the same
-    // protection as Lume's manager, even while Explorer raises its host.
+    // protection as Kongdesktop's manager, even while Explorer raises its host.
     ShowWindow(manager, SW_HIDE);
-    Check(Register(L"LumeProbeBrowser", instance), "register browser class");
-    HWND browser = CreateWindowExW(0, L"LumeProbeBrowser", L"Browser fixture",
+    Check(Register(L"KongdesktopProbeBrowser", instance), "register browser class");
+    HWND browser = CreateWindowExW(0, L"KongdesktopProbeBrowser", L"Browser fixture",
                                    WS_OVERLAPPEDWINDOW | WS_VISIBLE, work.left, work.top,
                                    work.right - work.left, work.bottom - work.top,
                                    nullptr, nullptr, instance, nullptr);

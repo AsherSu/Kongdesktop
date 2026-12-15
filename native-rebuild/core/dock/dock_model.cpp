@@ -5,7 +5,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace lume::dock {
+namespace kongdesktop::dock {
 namespace {
 using Json = nlohmann::json;
 bool ValidPaths(const std::vector<std::string>& paths, std::size_t limit, const TextKey& pathKey) {
@@ -160,7 +160,7 @@ bool ValidSummonShortcut(unsigned code) noexcept {
              (vk == 76 && win) || (vk == 27 && control && shift) ||
              (vk == 115 && alt) || (win && (vk == 68 || vk == 69 || vk == 82)));
 }
-bool ValidLumePosition(int value, std::size_t pinnedCount) {
+bool ValidKongdesktopPosition(int value, std::size_t pinnedCount) {
     return value >= 0 && static_cast<std::size_t>(value) <= std::min(pinnedCount, MaxPinned);
 }
 static bool ValidScreen(const Preferences& value) {
@@ -183,7 +183,7 @@ bool Valid(const Preferences& value, const TextKey& pathKey) {
            ValidSummonShortcut(value.summonShortcutCode)&&
            ValidEdge(value.edge) && ValidPosition(value.position) && ValidPositionMode(value.positionMode) && ValidPositionOffset(value.positionOffset) &&
            ValidBottomOffset(value.bottomOffset) && ValidIconSpacing(value.iconSpacing) &&
-           ValidLumePosition(value.lumePosition, value.pinned.size()) &&
+           ValidKongdesktopPosition(value.kongdesktopPosition, value.pinned.size()) &&
            ValidPaths(value.pinned, MaxPinned, pathKey) && ValidPaths(value.added, MaxAdded, pathKey) &&
            ValidPaths(value.removed, MaxOrder, pathKey) &&
            ValidOrder(value.order, value.collections, pathKey) && ValidCollections(value.collections, pathKey);
@@ -208,7 +208,7 @@ bool Encode(const Preferences& value, std::string& output) {
                          {"position", value.position}, {"positionMode", value.positionMode}, {"positionOffset", value.positionOffset},
                          {"edge", static_cast<int>(value.edge)}, {"showStartMenu", value.showStartMenu}, {"launchpadEnabled", value.launchpadEnabled},
                          {"bottomOffset", value.bottomOffset}, {"iconSpacing", value.iconSpacing},
-                         {"lumeVisible", value.lumeVisible}, {"lumePosition", value.lumePosition},
+                         {"kongdesktopVisible", value.kongdesktopVisible}, {"kongdesktopPosition", value.kongdesktopPosition},
                          {"pinned", value.pinned}, {"added", value.added}, {"order", value.order},
                          {"collections", collections}, {"dockCollections", value.dockCollections}};
         // A missing mode is the original shortcut behavior and keeps older
@@ -246,7 +246,7 @@ bool Decode(const std::string& input, Preferences& output, const TextKey& pathKe
         optional += json.contains("summonMode") ? 1 : 0;
         optional += json.contains("showNotificationArea") ? 1 : 0;
         for (const auto* key : {"transparent", "acrylic", "reflection", "systemTray", "controlCenter", "showRunning", "runningPreview", "animation", "animateRestore", "animateLaunch", "animateClose", "launchpadEnabled", "summonEnabled", "summonShortcutCode", "iconScale", "position", "positionMode", "positionOffset", "bottomOffset", "iconSpacing","launchpadScale","launchpadIconScale",
-                                "screen", "screenIdentity", "lumeVisible", "lumePosition", "reflectionRatio", "reflectionTransparency"})
+                                "screen", "screenIdentity", "kongdesktopVisible", "kongdesktopPosition", "reflectionRatio", "reflectionTransparency"})
             optional += json.contains(key) ? 1 : 0;
         if (json.size() != 5u + optional || !json.contains("version") || json.at("version") != 1 ||
             !json.at("enabled").is_boolean() || !json.at("frosted").is_boolean()) return false;
@@ -332,13 +332,13 @@ bool Decode(const std::string& input, Preferences& output, const TextKey& pathKe
             value.launchpadMaximized = json.at("launchpadMaximized").get<bool>();
         }
         if (json.contains("removed") && !ReadPaths(json.at("removed"), value.removed)) return false;
-        if (json.contains("lumeVisible")) {
-            if (!json.at("lumeVisible").is_boolean()) return false;
-            value.lumeVisible = json.at("lumeVisible").get<bool>();
+        if (json.contains("kongdesktopVisible")) {
+            if (!json.at("kongdesktopVisible").is_boolean()) return false;
+            value.kongdesktopVisible = json.at("kongdesktopVisible").get<bool>();
         }
-        if (json.contains("lumePosition")) {
-            if (!json.at("lumePosition").is_number_integer()) return false;
-            value.lumePosition = json.at("lumePosition").get<int>();
+        if (json.contains("kongdesktopPosition")) {
+            if (!json.at("kongdesktopPosition").is_number_integer()) return false;
+            value.kongdesktopPosition = json.at("kongdesktopPosition").get<int>();
         }
         if (!ReadPaths(json.at("pinned"), value.pinned) || !ReadPaths(json.at("added"), value.added) ||
             (json.contains("dockCollections") && !ReadPaths(json.at("dockCollections"), value.dockCollections)) ||
@@ -470,16 +470,16 @@ std::vector<Entry> PageItems(const std::vector<Entry>& items, int page) {
 
 std::vector<Item> DockItems(const std::vector<std::string>& pinned, const std::vector<std::string>& targets,
                             const std::vector<RunningApp>& running, const TextKey& pathKey,
-                            bool lumeVisible, int lumePosition, std::string_view lumePath, bool systemTray, bool showRunning, bool runningPreview) {
+                            bool kongdesktopVisible, int kongdesktopPosition, std::string_view kongdesktopPath, bool systemTray, bool showRunning, bool runningPreview) {
     std::vector<Item> items{{Kind::Launchpad, {}, "\xe5\x90\xaf\xe5\x8a\xa8\xe5\x8f\xb0", false}};
-    const auto lumeSlot = std::clamp(lumePosition, 0, static_cast<int>(pinned.size()));
-    const auto addLume = [&] {
-        if (lumeVisible) items.push_back({Kind::Lume, std::string(lumePath), "Lume", false, static_cast<std::size_t>(lumeSlot)});
+    const auto kongdesktopSlot = std::clamp(kongdesktopPosition, 0, static_cast<int>(pinned.size()));
+    const auto addKongdesktop = [&] {
+        if (kongdesktopVisible) items.push_back({Kind::Kongdesktop, std::string(kongdesktopPath), "Kongdesktop", false, static_cast<std::size_t>(kongdesktopSlot)});
     };
     std::set<std::string> runningKeys, claimed;
     for (const auto& app : running) runningKeys.insert(pathKey(app.executable));
     for (std::size_t i = 0; i < pinned.size(); ++i) {
-        if (static_cast<int>(i) == lumeSlot) addLume();
+        if (static_cast<int>(i) == kongdesktopSlot) addKongdesktop();
         const auto target = pathKey(i < targets.size() && !targets[i].empty() ? targets[i] : pinned[i]);
         const bool live = !target.empty() && runningKeys.count(target) != 0;
         if (live) claimed.insert(target);
@@ -500,7 +500,7 @@ std::vector<Item> DockItems(const std::vector<std::string>& pinned, const std::v
             break;
         }
     }
-    if (lumeSlot == static_cast<int>(pinned.size())) addLume();
+    if (kongdesktopSlot == static_cast<int>(pinned.size())) addKongdesktop();
     if (showRunning) {
         std::vector<Item> extra;
         std::set<std::string> shown;
@@ -546,20 +546,20 @@ void AppendWindows(std::vector<Item>& items, const std::vector<ProgramWindow>& w
 
 std::vector<Item> DockItemsFor(const Preferences& prefs, const std::vector<std::string>& targets,
                             const std::vector<RunningApp>& running, const TextKey& pathKey,
-                            std::string_view lumePath, bool managerOpen,
+                            std::string_view kongdesktopPath, bool managerOpen,
                             const std::map<std::string, std::vector<std::string>>& collectionTargets) {
     auto openApps = running;
     // Window enumeration excludes our own process so resident widgets never
     // become running apps. Add only the open manager, even if its pin is hidden.
-    if (managerOpen && !lumePath.empty() && pathKey && !pathKey(lumePath).empty() &&
+    if (managerOpen && !kongdesktopPath.empty() && pathKey && !pathKey(kongdesktopPath).empty() &&
         std::none_of(openApps.begin(), openApps.end(), [&](const auto& app) {
-            return pathKey(app.executable) == pathKey(lumePath);
-        })) openApps.push_back({std::string(lumePath), "Lume"});
-    auto items = DockItems(prefs.pinned, targets, openApps, pathKey, prefs.lumeVisible, prefs.lumePosition, lumePath,
+            return pathKey(app.executable) == pathKey(kongdesktopPath);
+        })) openApps.push_back({std::string(kongdesktopPath), "Kongdesktop"});
+    auto items = DockItems(prefs.pinned, targets, openApps, pathKey, prefs.kongdesktopVisible, prefs.kongdesktopPosition, kongdesktopPath,
                            SystemTrayAvailable && prefs.controlCenter, prefs.showRunning, prefs.runningPreview);
     if (prefs.animation) {
         for (auto& item : items) {
-            if (item.kind != Kind::Pinned && item.kind != Kind::Running && item.kind != Kind::Lume) continue;
+            if (item.kind != Kind::Pinned && item.kind != Kind::Running && item.kind != Kind::Kongdesktop) continue;
             const auto key = pathKey(!item.runningProgram.empty() ? item.runningProgram :
                                      !item.target.empty() ? item.target : item.path);
             const auto found = std::find_if(openApps.begin(), openApps.end(),
@@ -625,9 +625,9 @@ Change Unpin(Preferences& value, std::string_view path, const TextKey& pathKey) 
     if (found == value.pinned.end()) return Change::Unchanged;
     const auto index = static_cast<std::size_t>(found - value.pinned.begin());
     value.pinned.erase(found);
-    if (index < static_cast<std::size_t>(value.lumePosition))
-        --value.lumePosition;
-    value.lumePosition = std::min(value.lumePosition, static_cast<int>(value.pinned.size()));
+    if (index < static_cast<std::size_t>(value.kongdesktopPosition))
+        --value.kongdesktopPosition;
+    value.kongdesktopPosition = std::min(value.kongdesktopPosition, static_cast<int>(value.pinned.size()));
     return Change::Changed;
 }
 
@@ -661,15 +661,15 @@ Change Add(Preferences& value, const std::vector<std::string>& paths, const Text
 Change MovePinned(Preferences& value, std::size_t from, std::size_t to) {
     if (from >= value.pinned.size() || to >= value.pinned.size()) return Change::Invalid;
     if (from == to) return Change::Unchanged;
-    const auto lume = static_cast<std::size_t>(std::max(0, value.lumePosition));
+    const auto kongdesktop = static_cast<std::size_t>(std::max(0, value.kongdesktopPosition));
     auto moving = value.pinned[from];
     value.pinned.erase(value.pinned.begin() + static_cast<std::ptrdiff_t>(from));
     value.pinned.insert(value.pinned.begin() + static_cast<std::ptrdiff_t>(to), std::move(moving));
-    if (from < lume && to >= lume)
-        value.lumePosition = static_cast<int>(lume - 1);
-    else if (from >= lume && to < lume)
-        value.lumePosition = static_cast<int>(lume + 1);
-    value.lumePosition = std::min(value.lumePosition, static_cast<int>(value.pinned.size()));
+    if (from < kongdesktop && to >= kongdesktop)
+        value.kongdesktopPosition = static_cast<int>(kongdesktop - 1);
+    else if (from >= kongdesktop && to < kongdesktop)
+        value.kongdesktopPosition = static_cast<int>(kongdesktop + 1);
+    value.kongdesktopPosition = std::min(value.kongdesktopPosition, static_cast<int>(value.pinned.size()));
     return Change::Changed;
 }
 
@@ -684,8 +684,8 @@ Change PinAt(Preferences& value, std::string_view path, std::size_t index, const
     if (value.pinned.size() >= MaxPinned) return Change::Limit;
     const auto insertion = std::min(index, value.pinned.size());
     value.pinned.insert(value.pinned.begin() + static_cast<std::ptrdiff_t>(insertion), *normalized);
-    if (insertion <= static_cast<std::size_t>(std::max(0, value.lumePosition)))
-        ++value.lumePosition;
+    if (insertion <= static_cast<std::size_t>(std::max(0, value.kongdesktopPosition)))
+        ++value.kongdesktopPosition;
     return Change::Changed;
 }
 
@@ -869,11 +869,11 @@ Change MoveFromDockCollection(Preferences& value, std::string_view id, std::stri
     return Change::Changed;
 }
 bool Movable(const Item& item) {
-    return item.kind == Kind::StartMenu || item.kind == Kind::Lume || item.kind == Kind::Pinned || item.kind == Kind::Running;
+    return item.kind == Kind::StartMenu || item.kind == Kind::Kongdesktop || item.kind == Kind::Pinned || item.kind == Kind::Running;
 }
 bool Removable(const Item& item) { return Movable(item); }
 std::string MotionKey(const Item& item) {
     return std::to_string(static_cast<int>(item.kind)) + "|" + item.path +
            (item.kind == Kind::Window && item.window ? "#" + std::to_string(item.window) : std::string{});
 }
-}  // namespace lume::dock
+}  // namespace kongdesktop::dock

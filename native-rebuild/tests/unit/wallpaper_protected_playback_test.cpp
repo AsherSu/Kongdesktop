@@ -17,9 +17,9 @@
 
 namespace {
 using Json = nlohmann::json;
-using Controller = lume::platform::windows::MpvProcessController;
-using Reader = lume::platform::windows::wallpaper::EncryptedMediaReader;
-using lume::wallpaper::MpvCommand;
+using Controller = kongdesktop::platform::windows::MpvProcessController;
+using Reader = kongdesktop::platform::windows::wallpaper::EncryptedMediaReader;
+using kongdesktop::wallpaper::MpvCommand;
 int failures = 0;
 void Expect(bool value, const char* check, const Controller* controller = nullptr) {
     std::cout << (value ? "PASS: " : "FAIL: ") << check;
@@ -57,7 +57,7 @@ struct Probe {
     ~Probe() { if (pipe != INVALID_HANDLE_VALUE) CloseHandle(pipe); }
     bool Open(DWORD processId) {
         WIN32_FIND_DATAW entry{};
-        const auto search = FindFirstFileW(L"\\\\.\\pipe\\lume-native-mpv-*", &entry);
+        const auto search = FindFirstFileW(L"\\\\.\\pipe\\kongdesktop-native-mpv-*", &entry);
         if (search == INVALID_HANDLE_VALUE) return false;
         do {
             const auto path = L"\\\\.\\pipe\\" + std::wstring(entry.cFileName);
@@ -169,7 +169,7 @@ void CryptoBoundaryChecks(const std::filesystem::path& root, const std::filesyst
     const auto raceRoot = output / ("key-race-" + std::to_string(GetCurrentProcessId()) +
         "-" + std::to_string(GetTickCount64()));
     std::filesystem::create_directories(raceRoot / "media");
-    auto factory = lume::platform::windows::wallpaper::MakeProtectedWriterFactory(raceRoot.u8string());
+    auto factory = kongdesktop::platform::windows::wallpaper::MakeProtectedWriterFactory(raceRoot.u8string());
     std::atomic<bool> begin{false};
     std::atomic<unsigned> written{0};
     std::vector<std::thread> workers;
@@ -222,7 +222,7 @@ int main(int argc, char** argv) {
     evidence["verified_plaintext_bytes"] = reader->Size();
     std::weak_ptr<Reader> weakReader = reader;
     std::atomic<std::uint64_t> readCalls{0}, bytesRead{0};
-    lume::platform::windows::WallpaperMediaSource source;
+    kongdesktop::platform::windows::WallpaperMediaSource source;
     source.bytes = reader->Size(); source.contentType = "video/mp4"; source.extension = "mp4";
     source.read = [reader, &readCalls, &bytesRead](std::uint64_t offset, char* buffer,
         std::size_t capacity, std::size_t& read) {
@@ -231,18 +231,18 @@ int main(int argc, char** argv) {
         if (ok) bytesRead += read;
         return ok;
     };
-    lume::platform::windows::WallpaperMediaServer server;
+    kongdesktop::platform::windows::WallpaperMediaServer server;
     Expect(server.Origin().empty(), "media server is absent before first lease");
     const auto url = server.Register("official-verification", std::move(source));
     reader.reset();
     const auto lastSlash = url.find_last_of('/');
     const auto prefix = lastSlash == std::string::npos ? std::string{} : url.substr(0, lastSlash + 1);
     Expect(!url.empty() && !weakReader.expired(), "opaque lease owns only authenticated range reader");
-    const auto displays = lume::platform::windows::EnumerateMpvDisplays();
+    const auto displays = kongdesktop::platform::windows::EnumerateMpvDisplays();
     Expect(!displays.empty(), "display geometry can be enumerated without desktop mutation");
     if (displays.empty()) return 1;
     const auto parent = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC",
-        L"Lume protected playback isolated verification", WS_POPUP, -30000, -30000, 640, 360,
+        L"Kongdesktop protected playback isolated verification", WS_POPUP, -30000, -30000, 640, 360,
         nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     Expect(parent != nullptr, "create owned off-screen parent rather than Explorer attachment");
     if (!parent) return 1;
@@ -261,7 +261,7 @@ int main(int argc, char** argv) {
             Probe probe;
             Expect(!children.empty() && probe.Open(children.front()), "independent IPC verifies owned mpv PID");
             const auto path = probe.Property("path");
-            Expect(path.is_string() && path.get<std::string>().rfind("lume://", 0) == 0,
+            Expect(path.is_string() && path.get<std::string>().rfind("kongdesktop://", 0) == 0,
                 "protected media is read over the stream plugin's pipe, not loopback HTTP");
             evidence["player_path_scheme"] = path.is_string() ? path.get<std::string>().substr(0, 7) : "";
             const auto frames = probe.Property("video-params");

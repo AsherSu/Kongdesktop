@@ -5,7 +5,7 @@
 #include <vector>
 
 namespace {
-using namespace lume::calendar;
+using namespace kongdesktop::calendar;
 void Expect(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
 }
@@ -180,8 +180,8 @@ void StrictRejectionAndPreservedOutput() {
     }
 }
 void ClockSchemaRegression() {
-    lume::settings::JsonSettingsCodec codec;
-    lume::settings::SettingsSnapshot p;
+    kongdesktop::settings::JsonSettingsCodec codec;
+    kongdesktop::settings::SettingsSnapshot p;
     std::string encoded;
     Expect(codec.Encode(p,encoded) && encoded.rfind("{\"schemaVersion\":3,\"clock\":",0) == 0,
         "clock encoder remains schema 3");

@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 struct AccountSessionOptions {
     std::string storageDirectory;
     bool verification = false;

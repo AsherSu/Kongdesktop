@@ -84,7 +84,7 @@ test('island shows expanded widgets and style choices without a live or compact 
       assert.doesNotMatch(home,new RegExp(`data-tab="${key}"`),'unfinished module tabs stay out of navigation');
       assert.match(islandPage(state,key),/island-editor__empty/,'a direct route keeps its pending state');
     }
-    assert.match(home,/assets\/icons\/lume-rounded-v1\/home-selected-24.png/);
+    assert.match(home,/assets\/icons\/kongdesktop-rounded-v1\/home-selected-24.png/);
     assert.match(home,/data-island-home/);
     assert.match(home,/data-island-shape="standard"/);
     assert.match(home,/data-island-shape="capsule"/);
@@ -103,9 +103,9 @@ test('island shows expanded widgets and style choices without a live or compact 
   assert.match(islandPage(active),/data-action="dynamicIsland-autoHide"/);
   assert.doesNotMatch(islandPage(active),/data-action="dynamicIsland-hideFullscreen"/);
   assert.match(islandPage(active),/id="dynamicIsland-layer"/);
-  assert.match(islandPage(active),/data-select-value="above"/);
+  assert.doesNotMatch(islandPage(active),/data-select-value="(?:above|desktop)"/);
   assert.doesNotMatch(islandPage(active),/全屏时隐藏/);
-  assert.match(islandPage(active),/空闲时隐藏/);
+  assert.match(islandPage(active),/始终在应用上方/);
   assert.doesNotMatch(islandPage(active),/无活动时自动隐藏/);
   assert.doesNotMatch(islandPage(active),/id="dynamicIsland-(?:size|material)"|data-island-preference/);
   const home=islandPage(active,'home');

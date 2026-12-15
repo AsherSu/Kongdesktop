@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace lume::ui {
+namespace kongdesktop::ui {
 namespace {
 double JsRound(double value) noexcept {
     // JavaScript Math.round chooses the integer toward +infinity at ties.
@@ -11,8 +11,8 @@ double JsRound(double value) noexcept {
 }
 }  // namespace
 
-// Port of calculateMainWindowBounds and calculateLumeUiZoomFactor from
-// history/lume1.0.1/src/lume-electron-shell/host/windowState.js.
+// Port of calculateMainWindowBounds and calculateKongdesktopUiZoomFactor from
+// history/lume1.0.1/src/kongdesktop-electron-shell/host/windowState.js.
 // Keep the original rounding, clamp order, and 24-DIP vertical title-bar inset.
 PageBounds CalculateOriginalWindowBounds(PageBounds workArea) noexcept {
     constexpr double aspectRatio = 16.0 / 9.0;
@@ -125,4 +125,4 @@ PageBounds RestoreOriginalWindowBounds(PageBounds savedPixels, PageBounds savedW
     };
 }
 
-}  // namespace lume::ui
+}  // namespace kongdesktop::ui

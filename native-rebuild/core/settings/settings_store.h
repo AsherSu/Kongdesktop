@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace lume::settings {
+namespace kongdesktop::settings {
 
 class SettingsStore final {
 public:
@@ -19,4 +19,4 @@ private:
     const ISettingsCodec& codec_;
 };
 
-}  // namespace lume::settings
+}  // namespace kongdesktop::settings

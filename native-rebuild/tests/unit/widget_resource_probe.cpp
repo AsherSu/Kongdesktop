@@ -19,9 +19,9 @@
 #include <stdexcept>
 
 namespace {
-using lume::ui::PageCommand;
-using namespace lume::shell;
-using namespace lume::platform::windows;
+using kongdesktop::ui::PageCommand;
+using namespace kongdesktop::shell;
+using namespace kongdesktop::platform::windows;
 using json=nlohmann::json;
 
 void Check(bool value,const char* reason) {
@@ -59,7 +59,7 @@ json DxgiProcessMemory(const char* phase,int round) {
     Microsoft::WRL::ComPtr<IDXGIFactory1> factory;
     auto status=create(__uuidof(IDXGIFactory1),reinterpret_cast<void**>(factory.GetAddressOf()));
     if(FAILED(status)){result["errorStage"]="create_factory";result["errorCode"]=status;return result;}
-    // LumeGlass selects EnumAdapters(0). Keep that exact scope; summing virtual
+    // KongdesktopGlass selects EnumAdapters(0). Keep that exact scope; summing virtual
     // display adapters can count the same backing GPU allocations repeatedly.
     Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter;
     status=factory->EnumAdapters1(0,adapter.GetAddressOf());
@@ -145,10 +145,10 @@ struct Probe {
     std::filesystem::path phasePath;
     int round=0;
     DWORD dwell=0;
-    LumeMaterialStatisticsFn statistics=nullptr;
+    KongdesktopMaterialStatisticsFn statistics=nullptr;
     const ProcessTreeAccounting* processTree=nullptr;
-    LumeMaterialStatisticsData Materials()const {
-        LumeMaterialStatisticsData result{};result.size=sizeof(result);
+    KongdesktopMaterialStatisticsData Materials()const {
+        KongdesktopMaterialStatisticsData result{};result.size=sizeof(result);
         Check(statistics&&statistics(&result),"material diagnostic query");
         return result;
     }
@@ -209,10 +209,10 @@ int Run(const std::filesystem::path& phase,int rounds,DWORD dwell,
     Check(!std::filesystem::exists(config),"fresh private probe configuration required");
     Check(std::filesystem::create_directory(config),"private configuration directory");
     ProcessTreeAccounting processTree;
-    HMODULE glass=LoadLibraryW(L"LumeGlass.dll");
+    HMODULE glass=LoadLibraryW(L"KongdesktopGlass.dll");
     Check(glass!=nullptr,"shared material library");
-    LumeMaterialStatisticsFn statistics=nullptr;
-    const auto entry=GetProcAddress(glass,"LumeMaterialStatistics");
+    KongdesktopMaterialStatisticsFn statistics=nullptr;
+    const auto entry=GetProcAddress(glass,"KongdesktopMaterialStatistics");
     static_assert(sizeof(entry)==sizeof(statistics));
     std::memcpy(&statistics,&entry,sizeof(entry));
     Probe probe{phase,0,dwell,statistics,&processTree};

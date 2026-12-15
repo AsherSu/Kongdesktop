@@ -8,13 +8,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('newer Folia renderers (群唱, 镜台, 时计) paint real Edge frames through the stage protocol',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:300000},async()=>{
+  {skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:300000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-reference-next-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   await mkdir(evidence,{recursive:true});
   const require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.KONGDESKTOP_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const difference=(a,b)=>{
     const x=PNG.sync.read(a),y=PNG.sync.read(b);let count=0;
@@ -48,15 +48,15 @@ test('newer Folia renderers (群唱, 镜台, 时计) paint real Edge frames thro
         window.addEventListener('message',event=>messages.push(event.data));
         window.fixture={lines:Array.from({length:12},(_,i)=>({startTime:i*6,endTime:i*6+6,
           fullText:['风穿过了山谷','窗外亮起微光','A melody through the night'][i%3],words:[],translation:''})),
-          current:{id:'reference-fixture',title:'山间来信',artist:'Lume',album:'Reference',artwork:'assets/music/forest.webp'},
+          current:{id:'reference-fixture',title:'山间来信',artist:'Kongdesktop',album:'Reference',artwork:'assets/music/forest.webp'},
           currentTime:25,activeLineIndex:4,duration:72,playing:true,visible:true};
         const frame=document.createElement('iframe');frame.id='stage';frame.style.cssText='width:100%;height:100%;border:0;display:block';
         frame.setAttribute('sandbox','allow-scripts allow-same-origin');
         frame.src=`/music-visualizers/reference-next/index.html#${mode}`;
         document.getElementById('host').append(frame);
-        window.send=state=>frame.contentWindow.postMessage({type:'lume-lyric-stage',mode,state},location.origin);
+        window.send=state=>frame.contentWindow.postMessage({type:'kongdesktop-lyric-stage',mode,state},location.origin);
       },mode);
-      await page.waitForFunction(()=>messages.some(m=>m.type==='lume-lyric-stage-ready'||m.type==='lume-lyric-stage-error'))
+      await page.waitForFunction(()=>messages.some(m=>m.type==='kongdesktop-lyric-stage-ready'||m.type==='kongdesktop-lyric-stage-error'))
         .catch(error=>{throw new Error(`${mode}/${width} did not load: ${errors.join('; ')}`,{cause:error});});
       await page.evaluate(()=>send(fixture));
       const frame=page.frames().find(item=>item.url().includes('/reference-next/index.html'));
@@ -103,7 +103,7 @@ test('newer Folia renderers (群唱, 镜台, 时计) paint real Edge frames thro
           const out=[];
           for(let i=0;i<10;i++){
             await new Promise(r=>requestAnimationFrame(r));
-            canvas.lumeMaterialSceneRefresh();ctx.clearRect(0,0,32,18);ctx.drawImage(canvas,0,0,32,18);
+            canvas.kongdesktopMaterialSceneRefresh();ctx.clearRect(0,0,32,18);ctx.drawImage(canvas,0,0,32,18);
             const d=ctx.getImageData(0,0,32,18).data;let n=0;for(let j=3;j<d.length;j+=4)if(d[j]>10)n++;
             out.push(n);
           }
@@ -118,7 +118,7 @@ test('newer Folia renderers (群唱, 镜台, 时计) paint real Edge frames thro
       await page.evaluate(()=>document.getElementById('stage').remove());
       assert.equal(requests.some(url=>/^https?:/.test(url)&&!url.startsWith(origin)),false,'no remote fetch');
       assert.equal(requests.some(url=>/reference-next\/mode-(\w+)\.js/.test(url)&&!url.endsWith(`mode-${mode}.js`)),false,'only selected renderer requested');
-      const failures=await page.evaluate(()=>messages.filter(m=>m.type==='lume-lyric-stage-error'));
+      const failures=await page.evaluate(()=>messages.filter(m=>m.type==='kongdesktop-lyric-stage-error'));
       assert.deepEqual(failures,[],`${mode}/${width}: host error ${errors.join('; ')}`);
       assert.deepEqual(errors,[],`${mode}/${width}: ${errors.join('; ')}`);
       console.log(`${mode}/${width}: painted ${painted}`);

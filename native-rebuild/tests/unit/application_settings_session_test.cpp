@@ -10,9 +10,9 @@
 #include <string_view>
 #include <thread>
 
-using namespace lume::application_settings;
-using namespace lume::shell;
-using namespace lume::ui;
+using namespace kongdesktop::application_settings;
+using namespace kongdesktop::shell;
+using namespace kongdesktop::ui;
 namespace {
 void Check(bool ok, const char* reason) {
     if (!ok) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
@@ -61,11 +61,11 @@ template<class Predicate> bool Pump(Predicate done) {
 nlohmann::json Json(const std::wstring& text) { return nlohmann::json::parse(text); }
 void VerifyDataDirectoryChoice() {
     const auto owner = GetCurrentThreadId();
-    const std::string active = "C:\\Lume\\Data", target = "D:\\我的数据";
+    const std::string active = "C:\\Kongdesktop\\Data", target = "D:\\我的数据";
     auto file = std::make_shared<File>();
     ApplicationSettingsOptions options;
     options.verification = true;
-    options.testPorts = {file, std::make_shared<Startup>(), std::make_shared<Transport>(), L"C:\\Lume\\LumeShell.exe"};
+    options.testPorts = {file, std::make_shared<Startup>(), std::make_shared<Transport>(), L"C:\\Kongdesktop\\KongdesktopShell.exe"};
     options.dataDirectory = active;
     options.dataDirectoryError = "data-move";
     std::string initial, next, saved;
@@ -133,7 +133,7 @@ void VerifyDefaultAutostartBoundary() {
         auto transport = std::make_shared<Transport>();
         ApplicationSettingsOptions options;
         options.verification = verification;
-        options.testPorts = {file, startup, transport, L"C:\\Lume\\LumeShell.exe"};
+        options.testPorts = {file, startup, transport, L"C:\\Kongdesktop\\KongdesktopShell.exe"};
         ApplicationSettingsSession session(GetModuleHandleW(nullptr), options, {}, [](bool) { return true; });
         Check(startup->reads == 0 && startup->writes == 0 && file->value.status == ReadStatus::Missing,
               "会话构造只读配置，不注册或持久化默认值");
@@ -153,10 +153,10 @@ void VerifyDefaultAutostartBoundary() {
     auto disabled = std::make_shared<File>();
     disabled->value = {ReadStatus::Loaded, EncodePreferences({"zh-CN", true, false})};
     auto legacyStartup = std::make_shared<Startup>();
-    legacyStartup->value = EnabledStartupEntry(L"\"C:\\Lume\\lume.exe\" -tray-only");
+    legacyStartup->value = EnabledStartupEntry(L"\"C:\\Kongdesktop\\kongdesktop.exe\" -tray-only");
     ApplicationSettingsOptions legacyVerification;
     legacyVerification.verification = true;
-    legacyVerification.testPorts = {disabled, legacyStartup, std::make_shared<Transport>(), L"C:\\Lume\\LumeShell.exe"};
+    legacyVerification.testPorts = {disabled, legacyStartup, std::make_shared<Transport>(), L"C:\\Kongdesktop\\KongdesktopShell.exe"};
     ApplicationSettingsSession legacySession(GetModuleHandleW(nullptr), legacyVerification, {}, [](bool) { return true; });
     Check(legacySession.Restore() && Pump([&] { return !legacySession.HasWork(); }) &&
           legacyStartup->writes == 0 && legacySession.Preferences().autostart &&
@@ -182,7 +182,7 @@ void VerifyRuntimeErrorAtPageBoundary() {
     transport->current = true;
     ApplicationSettingsOptions options;
     options.verification = true;
-    options.testPorts = {file, startup, transport, L"C:\\Lume\\LumeShell.exe"};
+    options.testPorts = {file, startup, transport, L"C:\\Kongdesktop\\KongdesktopShell.exe"};
     bool runtime = true;
     int calls = 0;
     bool expectMismatch = false;
@@ -231,9 +231,9 @@ void VerifyPreferenceSaveOnExit() {
         auto file = std::make_shared<File>();
         file->value = {ReadStatus::Loaded, EncodePreferences({"zh-CN", false, true})};
         auto startup = std::make_shared<Startup>();
-        startup->value = EnabledStartupEntry(*StartupCommand(L"C:/Lume/LumeShell.exe"));
+        startup->value = EnabledStartupEntry(*StartupCommand(L"C:/Kongdesktop/KongdesktopShell.exe"));
         ApplicationSettingsOptions options; options.verification = true;
-        options.testPorts = {file, startup, std::make_shared<Transport>(), L"C:/Lume/LumeShell.exe"};
+        options.testPorts = {file, startup, std::make_shared<Transport>(), L"C:/Kongdesktop/KongdesktopShell.exe"};
         std::atomic<bool> entered{false}, release{false};
         int notifications = 0;
         ApplicationSettingsSession session(GetModuleHandleW(nullptr), options,
@@ -284,7 +284,7 @@ int main(int argc, char** argv) {
     auto transport = std::make_shared<Transport>();
     ApplicationSettingsOptions options;
     options.verification = true;
-    options.testPorts = {file, startup, transport, L"C:\\Lume Native\\LumeShell.exe"};
+    options.testPorts = {file, startup, transport, L"C:\\Kongdesktop Native\\KongdesktopShell.exe"};
     startup->value = EnabledStartupEntry(*StartupCommand(options.testPorts.executablePath));
     const auto owner = GetCurrentThreadId();
     std::atomic<int> balancedCalls{0};
@@ -314,7 +314,7 @@ int main(int argc, char** argv) {
           startup->reads > 0 && session.Preferences().autostart && startup->writes == 0 && transport->calls == 0,
           "restore reads real Run state and applies balanced preferences without any registration or network writes");
 
-    lume::ui::ApplicationSettingsPageCommand scale;
+    kongdesktop::ui::ApplicationSettingsPageCommand scale;
     scale.action=ApplicationSettingsAction::InterfaceScale;scale.scalePercent=50;
     Check(session.HandlePage(scale).has_value()&&Pump([&]{return !session.HasWork();})&&
           session.Preferences().interfaceScale==50&&DecodePreferences(file->value.bytes).preferences.interfaceScale==50,

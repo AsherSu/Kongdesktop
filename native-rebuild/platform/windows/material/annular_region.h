@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 struct AnnularRegionApi {
     decltype(&CreateEllipticRgn) create=&CreateEllipticRgn;
     decltype(&CombineRgn) combine=&CombineRgn;

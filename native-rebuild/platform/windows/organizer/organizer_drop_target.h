@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 struct OrganizerDropFeedback {
     enum class Phase { Enter, Over, Leave };
     Phase phase;
@@ -31,7 +31,7 @@ public:
     // are accepted as shortcuts from ShellLocationShortcut; otherwise skipped.
     bool Attach(HWND, Feedback, Drop, bool shellLocations = false);
     void Detach();
-    // Connect a captured drag from another Lume component to the same import
+    // Connect a captured drag from another Kongdesktop component to the same import
     // callback used by OLE. Only Organizer targets on this thread qualify.
     static HWND ShelfAt(POINT screen);
     static bool DropOnShelf(HWND shelf, POINT screen, const std::vector<std::string>& paths);
@@ -39,7 +39,7 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-// Creates or refreshes %LOCALAPPDATA%\Lume\shell-items\<name>.lnk pointing at a
+// Creates or refreshes %LOCALAPPDATA%\Kongdesktop\shell-items\<name>.lnk pointing at a
 // shell location given by parsing name (for example "::{645FF040-...}" for the
 // Recycle Bin). The shortcut opens and draws like the location itself, so it
 // can be pinned like any file. Returns its normalized UTF-8 path. Needs COM.

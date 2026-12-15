@@ -19,8 +19,8 @@ const settings = (fields = {}) => ({
 });
 
 test('data directory changes keep the current path, optional pending path and separate error',()=>{
-  const paths={dataDirectory:'D:\\Lume\\Data',wallpaperDirectory:'E:\\Wallpapers'};
-  const pendingDataDirectory='F:\\'+'工作\\'.repeat(100)+'Lume';
+  const paths={dataDirectory:'D:\\Kongdesktop\\Data',wallpaperDirectory:'E:\\Wallpapers'};
+  const pendingDataDirectory='F:\\'+'工作\\'.repeat(100)+'Kongdesktop';
   assert.equal(validHostMessage(settings()),true);
   assert.equal(validHostMessage(settings(paths)),true);
   assert.equal(validHostMessage(settings({...paths,pendingDataDirectory})),true);
@@ -62,7 +62,7 @@ test("account bridge permits only bounded profile commands, never tokens or URLs
   assert.equal(typeof bridge.account, "function");
   for (const action of ["snapshot", "retryRestore", "login", "cancelLogin", "logout", "refresh", "chooseAvatar"])
     assert.equal(bridge.account(action), true);
-  assert.equal(bridge.account("updateName", { value: "Lume user" }), true);
+  assert.equal(bridge.account("updateName", { value: "Kongdesktop user" }), true);
   assert.equal(bridge.account("updateName", { value: "\u6c88\u57ce\ud83c\udf1f" }), true);
   for (const value of ["", "a", "a".repeat(33), "a\nb", "a\u0000b", "a\ud800"])
     assert.equal(bridge.account("updateName", { value }), false);

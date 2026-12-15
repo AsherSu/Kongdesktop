@@ -5,14 +5,14 @@
 #include <iostream>
 
 namespace {
-using namespace lume;
+using namespace kongdesktop;
 bool passed=true;
 void Check(bool ok,const char* reason){if(!ok){passed=false;std::cerr<<"FAIL: "<<reason<<'\n';}}
 HWND TodayTodoWindow(){
     HWND result=nullptr;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL{
         wchar_t title[80]{};GetWindowTextW(hwnd,title,80);
-        if(std::wstring(title)==L"Lume 今日待办")*reinterpret_cast<HWND*>(data)=hwnd;
+        if(std::wstring(title)==L"Kongdesktop 今日待办")*reinterpret_cast<HWND*>(data)=hwnd;
         return TRUE;
     },reinterpret_cast<LPARAM>(&result));
     return result;
@@ -28,7 +28,7 @@ HWND ThreadWindow(const wchar_t* className){
     return search.found;
 }
 void CALLBACK ChooseNewTodo(HWND,UINT,UINT_PTR timer,DWORD){
-    const auto menu=ThreadWindow(L"LumeWidgetMenuWindow");
+    const auto menu=ThreadWindow(L"KongdesktopWidgetMenuWindow");
     if(!menu)return;
     KillTimer(nullptr,timer);
     PostMessageW(menu,WM_KEYDOWN,VK_HOME,0);
@@ -36,7 +36,7 @@ void CALLBACK ChooseNewTodo(HWND,UINT,UINT_PTR timer,DWORD){
 }
 void CheckEditorOwner(shell::DesktopApplication& app,HWND widget){
     app.Dispatch(ui::PageCommand::IslandEnable);
-    const auto island=ThreadWindow(L"LumeWindowsDynamicIsland");
+    const auto island=ThreadWindow(L"KongdesktopWindowsDynamicIsland");
     Check(island!=nullptr,"island is enabled alongside the checklist");
     const auto timer=SetTimer(nullptr,0,10,ChooseNewTodo);
     Check(timer!=0,"create checklist menu timer");
@@ -44,7 +44,7 @@ void CheckEditorOwner(shell::DesktopApplication& app,HWND widget){
         POINT point{120,24};ClientToScreen(widget,&point);
         SendMessageW(widget,WM_CONTEXTMENU,reinterpret_cast<WPARAM>(widget),MAKELPARAM(point.x,point.y));
         KillTimer(nullptr,timer);
-        const auto editor=ThreadWindow(L"LumeTodoSheetWindow");
+        const auto editor=ThreadWindow(L"KongdesktopTodoSheetWindow");
         Check(editor&&GetWindow(editor,GW_OWNER)==widget,"checklist new task editor stays with its source when the island is open");
         if(editor)SendMessageW(editor,WM_CLOSE,0,0);
     }

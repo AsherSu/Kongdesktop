@@ -3,7 +3,7 @@ const exact=(value,keys)=>value && typeof value==='object' && !Array.isArray(val
 const count=value=>Number.isSafeInteger(value)&&value>=0;
 const id=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);
 export const validMusicFontAsset=asset=>exact(asset,['id','family','label','extension','size']) &&
-  id(asset.id) && asset.family===`LumeImportedFont_${asset.id}` &&
+  id(asset.id) && asset.family===`KongdesktopImportedFont_${asset.id}` &&
   typeof asset.label==='string' && asset.label.length>0 && new TextEncoder().encode(asset.label).length<=512 &&
   !/[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(asset.label) &&
   ['woff','woff2','ttf','otf'].includes(asset.extension) &&

@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <iterator>
 #include <map>
-namespace lume::weather {
+namespace kongdesktop::weather {
 namespace {
 struct SearchCity {
     std::uint32_t id;

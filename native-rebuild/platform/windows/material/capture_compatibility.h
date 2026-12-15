@@ -2,7 +2,7 @@
 
 #include <windows.h>
 
-namespace lume_glass {
+namespace kongdesktop_glass {
 
 // A persistent capture capability/permission failure must retire the scene,
 // rather than keep sessions alive behind a transparent material fallback.
@@ -80,4 +80,4 @@ void StartMaterialCapture(Session& session, Permission&& permission, ErrorCode&&
     session.StartCapture();
 }
 
-} // namespace lume_glass
+} // namespace kongdesktop_glass

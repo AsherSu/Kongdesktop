@@ -24,4 +24,4 @@
 失败回滚和会话都是独立实现。具体差异与完整 MIT 许可文字见 `NOTICE.md`。
 
 分发应保留 `NOTICE.md` 和本来源记录。`build-minimize-hosts.ps1` 会复制为
-`LumeMinimize.NOTICE.md` 与 `LumeMinimize.SOURCES.md`。
+`KongdesktopMinimize.NOTICE.md` 与 `KongdesktopMinimize.SOURCES.md`。

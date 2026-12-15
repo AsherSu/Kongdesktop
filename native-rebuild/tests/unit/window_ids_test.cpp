@@ -1,18 +1,18 @@
-// The names and message numbers Lume's windows and processes share must keep
+// The names and message numbers Kongdesktop's windows and processes share must keep
 // their values (older running processes and the installer rely on them) and
 // the cross-window messages must not collide.
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/kongdesktop_window_ids.h"
 #include "platform/windows/material/material_api.h"
 #include "platform/windows/widget_ui/widget_snap_protocol.h"
 #include <cstdlib>
 #include <cwchar>
 #include <iostream>
 
-namespace ids = lume::window_ids;
-namespace snap = lume::platform::windows::widget_snap;
+namespace ids = kongdesktop::window_ids;
+namespace snap = kongdesktop::platform::windows::widget_snap;
 
 constexpr UINT CrossWindow[] = {ids::TrayOpenMessage, ids::ShellWakeMessage, snap::Message, snap::CancelMessage,
-                                LumeMaterialStatusChangedMessage};
+                                KongdesktopMaterialStatusChangedMessage};
 constexpr bool Distinct() {
     for (std::size_t i = 0; i < std::size(CrossWindow); ++i)
         for (std::size_t j = i + 1; j < std::size(CrossWindow); ++j)
@@ -28,17 +28,17 @@ void Check(bool ok, const char* what) { if (!ok) { std::cerr << "FAIL: " << what
 }
 
 int main() {
-    Check(!wcscmp(ids::DesktopWidgetProp, L"LumeDesktopWidget"), "desktop widget property");
-    Check(!wcscmp(ids::GlassOwnerProp, L"LumeGlassOwner"), "glass owner property");
-    Check(!wcscmp(ids::GlassSurfaceOwnerProp, L"LumeGlassSurfaceOwner"), "glass surface owner property");
-    Check(!wcscmp(ids::DockBarClass, L"LumeNativeDesktopDockBar"), "Dock bar class (minimize hook finds it)");
-    Check(!wcscmp(ids::TrayClass, L"LumeNativeApplicationTray"), "tray class (installer finds it)");
-    Check(!wcscmp(ids::ManagerClass, L"LumeOriginalPageWindow"), "manager class (installer finds it)");
-    Check(!wcscmp(ids::GlassSurfaceClass, L"LumeSharedMaterialSurfaceV1"), "glass surface class");
+    Check(!wcscmp(ids::DesktopWidgetProp, L"KongdesktopDesktopWidget"), "desktop widget property");
+    Check(!wcscmp(ids::GlassOwnerProp, L"KongdesktopGlassOwner"), "glass owner property");
+    Check(!wcscmp(ids::GlassSurfaceOwnerProp, L"KongdesktopGlassSurfaceOwner"), "glass surface owner property");
+    Check(!wcscmp(ids::DockBarClass, L"KongdesktopNativeDesktopDockBar"), "Dock bar class (minimize hook finds it)");
+    Check(!wcscmp(ids::TrayClass, L"KongdesktopNativeApplicationTray"), "tray class (installer finds it)");
+    Check(!wcscmp(ids::ManagerClass, L"KongdesktopOriginalPageWindow"), "manager class (installer finds it)");
+    Check(!wcscmp(ids::GlassSurfaceClass, L"KongdesktopSharedMaterialSurfaceV1"), "glass surface class");
     Check(ids::HasDesktopClassPrefix(ids::DockIconsClass) && ids::HasDesktopClassPrefix(ids::DockBarClass) &&
-          ids::HasDesktopClassPrefix(L"LumeNativeDesktopClock") && ids::HasDesktopClassPrefix(L"LumeNativeDesktopWidget"),
+          ids::HasDesktopClassPrefix(L"KongdesktopNativeDesktopClock") && ids::HasDesktopClassPrefix(L"KongdesktopNativeDesktopWidget"),
           "desktop surfaces carry the prefix");
-    Check(!ids::HasDesktopClassPrefix(ids::LaunchpadClass) && !ids::HasDesktopClassPrefix(L"LumeNativeDesk") &&
+    Check(!ids::HasDesktopClassPrefix(ids::LaunchpadClass) && !ids::HasDesktopClassPrefix(L"KongdesktopNativeDesk") &&
           !ids::HasDesktopClassPrefix(nullptr), "other classes do not");
     if (!failures) std::cout << "window ids passed\n";
     return failures ? 1 : 0;

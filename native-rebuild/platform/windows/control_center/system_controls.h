@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows::control_center {
+namespace kongdesktop::platform::windows::control_center {
 // Every control reports whether this computer has it; the panel hides or
 // explains what is missing instead of failing. All functions block (DDC/CI,
 // WinRT radios, tethering) and belong on a worker thread with COM initialized.
@@ -19,7 +19,7 @@ struct State {
     // Mobile hotspot. available=false: reason explains (no network, unsupported).
     bool hotspotAvailable = false, hotspotOn = false;
     std::wstring hotspotReason;
-    // Lume's airplane mode: every radio off. Windows has no public API for the
+    // Kongdesktop's airplane mode: every radio off. Windows has no public API for the
     // system airplane switch; available needs at least one radio.
     bool airplaneAvailable = false, airplaneOn = false;
     bool audioAvailable = false, muted = false;
@@ -46,4 +46,4 @@ bool SetBrightness(const std::wstring& display, int percent);
 enum class TrayPlacement { Above, Below, Left, Right };
 // Opens the native notification overflow next to an anchor in screen pixels.
 bool OpenTrayOverflow(POINT anchor, TrayPlacement placement = TrayPlacement::Below);
-}  // namespace lume::platform::windows::control_center
+}  // namespace kongdesktop::platform::windows::control_center

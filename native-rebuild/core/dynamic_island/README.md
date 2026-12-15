@@ -11,9 +11,9 @@
 - `apps/shell/dynamic_island_session.*`：生命周期、保存/失败回退和共享天气数据申请。
 - `ui/dynamic-island.*`、`ui/compact-widgets.js`：设置、左右选择与原生预览。
 
-## Lume 消息
+## Kongdesktop 消息
 
-灵动岛开启时，每分钟检查 `https://static.lumedesktop.com/lume/dynamic-island/messages.json`。消息只含标题、正文和过期时间，使用随客户端安装的 Lume 图标显示。内容以纯文本绘制，不支持脚本或远程链接。相同消息 ID 只展示一次，已显示的 ID 保存在灵动岛设置旁的状态文件中。
+灵动岛开启时，每分钟检查 `https://static.lumedesktop.com/lume/dynamic-island/messages.json`。消息只含标题、正文和过期时间，使用随客户端安装的 Kongdesktop 图标显示。内容以纯文本绘制，不支持脚本或远程链接。相同消息 ID 只展示一次，已显示的 ID 保存在灵动岛设置旁的状态文件中。
 
 服务器文件格式如下。`expiresAt` 使用 UTC Unix 秒，发布新消息时使用新的 ID。没有待发布内容时将 `message` 设为 `null`。
 
@@ -22,7 +22,7 @@
   "version": 1,
   "message": {
     "id": "20261210-001",
-    "title": "Lume 消息",
+    "title": "Kongdesktop 消息",
     "body": "这里是通知正文。",
     "expiresAt": 1796947200
   }
@@ -40,4 +40,4 @@
 
 - 天气 worker 仅在选择天气收缩组件或设置预览运行时申请共享数据；性能采样仅在选择网速/CPU/内存相关组件或设置预览运行时启用。关闭预览或取消选择后释放。
 - 动画只在过渡期间运行；播放频谱 80ms 重绘只在实际可见时运行。关闭释放 HWND、钩子、定时器、位图、画布和玻璃。
-- `lume-dynamic-island-test` 覆盖原生点击、滚轮、左右选择、天气和性能资源启停、提醒、保存回退及预览；`lume-desktop-dynamic-island-test` 覆盖真实管理页协议。
+- `kongdesktop-dynamic-island-test` 覆盖原生点击、滚轮、左右选择、天气和性能资源启停、提醒、保存回退及预览；`kongdesktop-desktop-dynamic-island-test` 覆盖真实管理页协议。

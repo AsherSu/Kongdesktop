@@ -13,7 +13,7 @@ const DAY = 24 * 60 * MINUTE;
 const START = Date.UTC(2026, 11, 12, 0, 0, 0);
 
 async function fixture(t, configuration = {}) {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'lume-activity-test-'));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'kongdesktop-activity-test-'));
   let current = START;
   const instances = [];
   t.after(async () => {
@@ -119,8 +119,8 @@ test('a backwards clock or corrupt persisted data resets coverage without breaki
 // Opt-in integration: point at the prepared exact service source. All requests
 // target this test's loopback listener and the authenticator/store are injected.
 test('the real instrumented route counts only authenticated current device responses',
-  { skip: !process.env.LUME_ACTIVITY_STAGED_API }, async t => {
-    const { createDeviceSessionApi } = require(path.resolve(process.env.LUME_ACTIVITY_STAGED_API));
+  { skip: !process.env.KONGDESKTOP_ACTIVITY_STAGED_API }, async t => {
+    const { createDeviceSessionApi } = require(path.resolve(process.env.KONGDESKTOP_ACTIVITY_STAGED_API));
     const f = await fixture(t);
     const activity = await f.start();
     const deviceId = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa';

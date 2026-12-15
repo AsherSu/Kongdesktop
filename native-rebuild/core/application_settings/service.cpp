@@ -2,7 +2,7 @@
 #include <utility>
 #include <algorithm>
 
-namespace lume::application_settings {
+namespace kongdesktop::application_settings {
 Service::Service(IPreferencesFile& file, IStartupRegistration& startup, std::wstring executable,
                  std::function<bool(const Preferences::PerformanceSettings&)> apply,
                  const Cancellation* cancellation, bool restoreStartup)

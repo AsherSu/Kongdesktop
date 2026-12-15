@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <string_view>
 
-namespace lume::clock {
+namespace kongdesktop::clock {
 // From AnalogClassic on they are square card clocks. CityCard shows the time,
 // the time zone's city and the date.
 // SevenSegment and Pixel are retired: their slots stay so that saved profiles
@@ -103,4 +103,4 @@ inline bool ValidAppearance(const Appearance& value) {
         value.material >= kMaterialNone && value.material <= kMaterialAcrylic &&
         ((value.width == 0 && value.height == 0) || (ValidCardExtent(value.width) && ValidCardExtent(value.height)));
 }
-}  // namespace lume::clock
+}  // namespace kongdesktop::clock

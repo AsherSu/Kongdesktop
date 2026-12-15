@@ -22,8 +22,8 @@
 #include <windows.h>
 
 namespace {
-using namespace lume;
-using namespace lume::shell;
+using namespace kongdesktop;
+using namespace kongdesktop::shell;
 
 bool passed = true;
 
@@ -398,7 +398,7 @@ void TestHostFailureDoesNotLeakIntoOtherFeatures() {
 }
 
 void TestLocalLyricsAreOnDemandAndScopedToImportedCurrentTrack() {
-    const auto root = std::filesystem::temp_directory_path() / "lume-session-lyrics-test";
+    const auto root = std::filesystem::temp_directory_path() / "kongdesktop-session-lyrics-test";
     std::filesystem::create_directories(root);
     const auto audio = root / "first.wav";
     const auto second = root / "second.wav";
@@ -461,7 +461,7 @@ void TestLocalLyricsAreOnDemandAndScopedToImportedCurrentTrack() {
 }
 
 void TestInFlightLyricsCancelOnTrackChangeVisibilityAndShutdown() {
-    const auto root = std::filesystem::temp_directory_path() / "lume-session-lyrics-flight-test";
+    const auto root = std::filesystem::temp_directory_path() / "kongdesktop-session-lyrics-flight-test";
     std::filesystem::create_directories(root);
     const auto audio = root / "first.wav", second = root / "second.wav";
     { std::ofstream file(audio); file << "audio fixture"; }
@@ -516,7 +516,7 @@ void TestInFlightLyricsCancelOnTrackChangeVisibilityAndShutdown() {
 }
 
 struct LyricsFixture {
-    std::filesystem::path root = std::filesystem::temp_directory_path() / "lume-lyrics-race-test";
+    std::filesystem::path root = std::filesystem::temp_directory_path() / "kongdesktop-lyrics-race-test";
     music::Track track;
     LyricsFixture() {
         std::filesystem::create_directories(root);
@@ -1301,11 +1301,11 @@ void WriteSilence(const std::filesystem::path& path, std::uint32_t milliseconds)
 void TestRealHostQueueAndEof() {
     wchar_t module[32768]{};
     const auto length = GetModuleFileNameW(nullptr, module, static_cast<DWORD>(std::size(module)));
-    const auto executable = std::filesystem::path(std::wstring(module, length)).parent_path() / L"LumeMusicHost.exe";
-    Check(std::filesystem::exists(executable), "real queue integration requires sibling LumeMusicHost.exe");
+    const auto executable = std::filesystem::path(std::wstring(module, length)).parent_path() / L"KongdesktopMusicHost.exe";
+    Check(std::filesystem::exists(executable), "real queue integration requires sibling KongdesktopMusicHost.exe");
     if (!std::filesystem::exists(executable)) return;
     const auto root = std::filesystem::temp_directory_path() /
-        ("lume-queue-" + std::to_string(GetCurrentProcessId()));
+        ("kongdesktop-queue-" + std::to_string(GetCurrentProcessId()));
     std::filesystem::create_directories(root);
     const auto first = root / "first.wav", second = root / "second.wav";
     WriteSilence(first, 600);
@@ -1522,9 +1522,9 @@ void TestRemoteResolutionAndCancellation() {
 
 void TestQishuiResolveFailures() {
     namespace fs = std::filesystem;
-    namespace diag = lume::platform::windows::diag;
+    namespace diag = kongdesktop::platform::windows::diag;
     const auto previous = diag::Directory();
-    const auto root = fs::temp_directory_path() / ("lume-music-diag-" +
+    const auto root = fs::temp_directory_path() / ("kongdesktop-music-diag-" +
         std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
     diag::Initialize(root);
     auto host = std::make_shared<HostFixture>();
@@ -1551,7 +1551,7 @@ void TestQishuiResolveFailures() {
     session.Shutdown();
     Check(host->starts == 0, "rejected sources never start the playback host");
     if (!previous.empty()) diag::Initialize(previous);
-    std::ifstream input(root / "lume.log", std::ios::binary);
+    std::ifstream input(root / "kongdesktop.log", std::ios::binary);
     const std::string log((std::istreambuf_iterator<char>(input)), {});
     input.close();
     for (const auto* code : {"not-playable", "protected-audio", "preview-only", "service"})
@@ -1560,7 +1560,7 @@ void TestQishuiResolveFailures() {
     Check(log.find("sentinel") == log.npos && log.find("https://") == log.npos,
           "log excludes exception text and signed source URLs");
     std::error_code cleanup;
-    fs::remove(root / "lume.log", cleanup);
+    fs::remove(root / "kongdesktop.log", cleanup);
     fs::remove(root, cleanup);
 }
 

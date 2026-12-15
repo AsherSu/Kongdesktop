@@ -5,7 +5,7 @@
 #include <optional>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 class DockSummonEdge {
 public:
     // A reserved strip (usually the Windows taskbar) keeps its whole hit
@@ -55,4 +55,4 @@ private:
 
     bool touching_ = true;
 };
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

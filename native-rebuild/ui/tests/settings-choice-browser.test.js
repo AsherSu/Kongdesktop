@@ -68,10 +68,6 @@ function installChoiceFixture({defaults,language}) {
         if(command.action==='snapshot')queueMicrotask(()=>receive(settings));
         else {if(pendingSettings)throw Error('Concurrent application settings writes');pendingSettings=command;}
       } else if(command?.scope==='account'&&command.action==='snapshot')queueMicrotask(()=>receive(account));
-      else if(typeof command==='string'&&command.startsWith('v1|dynamicIsland|topmost|')) {
-        island={...island,topmost:command.endsWith('|true'),result:'applied',saved:true};
-        queueMicrotask(()=>receive(island));
-      }
     },
   }};
 }
@@ -136,8 +132,8 @@ async function inspectPopup(page,popup,report,name) {
 }
 
 test('shared settings choices: real Edge popups, native acknowledgements and keyboard/lifecycle behavior',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:150000},async t=>{
-    const harness=await createBrowserHarness(process.env.LUME_SETTINGS_CHOICE_OUTPUT||
+  {skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:150000},async t=>{
+    const harness=await createBrowserHarness(process.env.KONGDESKTOP_SETTINGS_CHOICE_OUTPUT||
       fileURLToPath(new URL('../../../build-artifacts/native-rebuild/browser/settings-choice/',import.meta.url)));
     harness.report.scope='Desktop style accents and application selection colors, native acknowledgements and keyboard navigation';
     try {
@@ -277,11 +273,13 @@ test('shared settings choices: real Edge popups, native acknowledgements and key
             report.cases.push('language visible selection, exact native message, failed rollback, live busy close/reopen, localization');
 
             await page.evaluate(()=>choiceFixture.navigate('dynamicIsland'));await page.locator('[data-tab="settings"]').click();
-            const legacy=page.locator('#dynamicIsland-layer');await legacy.click();
-            const legacyPopup=page.locator('#dynamicIsland-layer-options');await legacyPopup.waitFor({state:'visible'});
+            assert.equal(await page.locator('#dynamicIsland-layer-options').count(),0);
+            await page.evaluate(()=>choiceFixture.navigate('clock'));
+            const legacy=page.locator('#clock-style');await legacy.click();
+            const legacyPopup=page.locator('#clock-style-options');await legacyPopup.waitFor({state:'visible'});
             await inspectPopup(page,legacyPopup,report,'existing-select-open');
-            await legacyPopup.locator('[data-select-value="above"]').click();
-            assert.equal(await page.evaluate(()=>choiceFixture.commands.filter(c=>c==='v1|dynamicIsland|topmost|true').length),1);
+            await legacyPopup.locator('[data-select-value="mond"]').click();
+            assert.equal(await page.evaluate(()=>choiceFixture.commands.filter(c=>c==='v1|clock|style|mond').length),1);
             await legacy.click();await page.keyboard.press('Escape');assert.equal(await legacy.getAttribute('aria-expanded'),'false');
             report.cases.push('existing custom select retains native command with neutral menu and matching desktop blue selection');
             assert.deepEqual(report.errors,[]);assert.deepEqual(report.remote,[]);

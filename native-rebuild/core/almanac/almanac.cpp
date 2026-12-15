@@ -1,7 +1,7 @@
 #include "core/almanac/almanac.h"
 #include "core/calendar/lunar_calendar.h"
 #include <cstdint>
-namespace lume::almanac {
+namespace kongdesktop::almanac {
 namespace {
 #include "core/almanac/almanac_data.inc"
 #include "core/almanac/almanac_directions.inc"

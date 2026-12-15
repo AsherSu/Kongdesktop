@@ -1,5 +1,5 @@
 import {toggle,escapeHTML as h} from './dom.js';
-import {settingsFrame,settingsReset,settingsResetButton,settingsSelect,syncSettingsControlBusy,syncSettingsPending,validScreenNames,settingsScreenName,settingsScreenButtons,syncSettingsScreens} from './settings-frame.js';
+import {settingsFrame,settingsReset,settingsResetButton,syncSettingsControlBusy,syncSettingsPending,validScreenNames,settingsScreenName,settingsScreenButtons,syncSettingsScreens} from './settings-frame.js';
 import {glassSettingsSection} from './glass-settings.js';
 import {t} from './localization.js';
 import {expandedWidgetPicker,syncExpandedWidgetPicker,validExpandedLayout,expandedSelectionSummary,decodeExpandedLayout,encodeExpandedLayout} from './expanded-widgets.js';
@@ -88,7 +88,8 @@ export function validIslandPreview(m) {
 const materialOptions=()=>[['none',t('纯黑','Black')],['liquid-glass',t('液态玻璃','Liquid glass')],['frosted-glass',t('磨砂玻璃','Frosted glass')],['acrylic',t('亚克力材质','Acrylic')]];
 const sizeOptions=()=>[['small',t('小','Small')],['standard',t('标准','Standard')],['large',t('大','Large')]];
 const behaviorToggles=()=>[
-  ['autoHide',t('空闲时隐藏','Hide when idle')],
+  ['autoHide',t('空闲时隐藏','Hide when idle'),
+    t('空闲时缩到屏幕顶部，鼠标移到露出的边缘即可唤回。','Tuck the island against the top of the screen when idle. Hover over the visible edge to bring it back.')],
   ['autoPopupEnabled',t('播放弹出','Pop up on playback'),
     t('开始播放或切换歌曲、视频，以及复制内容时显示胶囊。','Show the island when a song or video starts or changes, or when you copy something.')],
 ];
@@ -205,9 +206,9 @@ export function islandPage(state,tab='settings') {
     `<div class="island-settings" data-island-settings>
       <section class="island-settings__section" aria-labelledby="island-settings-display">
         <h2 id="island-settings-display">${t('显示','Display')}</h2>
-        <div class="setting-row island-option island-settings__card island-settings__card--select">
-          <label for="dynamicIsland-layer">${t('显示层级','Display layer')}</label>${settingsSelect('dynamicIsland-layer',t('显示层级','Display layer'),p.topmost?'above':'desktop',[
-            ['desktop',t('桌面层','Desktop layer')],['above',t('应用上方','Above applications')]],disabled)}
+        <div class="setting-row island-option island-settings__card island-settings__card--toggle">
+          <span>${t('显示层级','Display layer')}</span>
+          <strong id="dynamicIsland-layer">${t('始终在应用上方','Always above applications')}</strong>
         </div>
       </section>
       <section class="island-settings__section" aria-labelledby="island-settings-behavior">
@@ -285,21 +286,9 @@ export function syncIslandControls(root,state) {
       syncBusy(button);
     });
   }
-  const layer=root.querySelector('#dynamicIsland-layer');
-  if(layer){
-    syncBusy(layer);
-    const value=p.topmost?'above':'desktop';
-    const options=root.querySelector('#dynamicIsland-layer-options');
-    options?.querySelectorAll('[data-select-value]').forEach(option=>{
-      const selected=option.dataset.selectValue===value;option.setAttribute('aria-selected',String(selected));
-      option.querySelector('span').textContent=selected?'✓':'';
-      if(selected)layer.querySelector('span').textContent=option.childNodes[0].textContent;
-      syncBusy(option);
-    });
-  }
   root.querySelectorAll('[data-action^="dynamicIsland-"]').forEach(button=>{
     const action=button.dataset.action.slice('dynamicIsland-'.length);
-    if(['toggle','lock','hideFullscreen','topmost','hover'].includes(action)||behavior.some(([key])=>key===action))return;
+    if(['toggle','lock','hover'].includes(action)||behavior.some(([key])=>key===action))return;
     syncBusy(button,disabled||(!['reset','resetAppearance'].includes(action)&&!p.enabled));
     if(['expand','collapse'].includes(action)) {
       button.dataset.action=`dynamicIsland-${p.expanded?'collapse':'expand'}`;

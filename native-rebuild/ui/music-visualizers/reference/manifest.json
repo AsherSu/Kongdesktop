@@ -253,8 +253,8 @@
     "src/components/visualizer/cadenza/VisualizerCadenza.tsx": "a616f1c7b65d90d73c00034f670e0e6b8bc70bae51ab732dc263c9588e49a3b8",
     "src/components/visualizer/classic/Visualizer.tsx": "a029211907deae93c219cb398d1ed09be47ee1613c34b99e5dd696a34eba6155",
     "src/components/visualizer/colorMix.ts": "f577a088ad103a23a945184f5bd378a941481e42dc063a220c51c205c0007c96",
-    "src/components/visualizer/fume/VisualizerFume.tsx": "a989bc96b836c558912c2e3432a613ad407fdaa20d237a7df6186f00712c98d6",
-    "src/components/visualizer/FumeBackground.ts": "15aa6ba72f2e3459cc3a27a8a3e497e539e4737089271fa65a247e2925f3d962",
+    "src/components/visualizer/fume/VisualizerFume.tsx": "34bdde8de717a0ce7dc4fe37c29cf782b713ecb9fe28dc92b44c13d6b6a8c12c",
+    "src/components/visualizer/FumeBackground.ts": "28f9c2ad9a7163faaad5f60a7452cb916d58ba20cdc2d5772ee0e3b3fb7bbc11",
     "src/components/visualizer/monet/AudioOverlay.tsx": "9bbd2b0798b51a1be20409008e46856e6a3b9d827f9435b7fbf8ec8649195c09",
     "src/components/visualizer/monet/MonetFloatingDecor.tsx": "0cb2ed17af7c967a434c30893cac5d5b5b5daba48f080098447a102522011ac6",
     "src/components/visualizer/monet/monetLyricsModel.ts": "85b27c09500cb70f391d6cab046024a0af3d82cf534a8796137892520b616e99",
@@ -295,7 +295,7 @@
     "src/components/visualizer/sonnet/sonnetTypographyLayout.ts": "3cf6b3744ee0f00f2efbb1b4b415fd21f86e7c3e7b9ef01e7b458614759bd3b7",
     "src/components/visualizer/sonnet/sonnetTypographyRoles.ts": "0839797a6124fbb08066c0244567676a96328cea96e7bdd0b037d72c0fc0151d",
     "src/components/visualizer/sonnet/types.ts": "cb8c68032362752542f2db210314f6f27d434f6c76b2f716a5d6df3bc2328017",
-    "src/components/visualizer/sonnet/VisualizerSonnet.tsx": "8bd235023b875bdec95f7dff3f5ca6690cb9c2ac0c4fd9d99f12dfb90d8d0234",
+    "src/components/visualizer/sonnet/VisualizerSonnet.tsx": "9ed6a6eb9cfd51aed14b497a1976e165bae4b84b1db04455391f3e2a24654fa2",
     "src/components/visualizer/tilt/VisualizerTilt.tsx": "dbf24907cd584f2ec7810aa6e9d810d36ece71385b301192d71b0677e2acc8ba",
     "src/components/visualizer/wordColoring.ts": "6491d485a14a0551b57b59ca3f2b846e31d213bde027f3a4c98448bda0c9afc9",
     "src/services/baseThemes.ts": "5d83b212316fb7cea4a217b3c7c9d000794a1588a9005025348834fb2b48fda0",
@@ -307,14 +307,14 @@
     "src/utils/lyrics/sentenceLayout.ts": "db83e77361a755500e11bc04abe50ace8ae142a980e3ea86628380e3b9fff7e3"
   },
   "adapters": {
-    "src/entry.tsx": "1ddd4db61304931a3c8ecdbdcfb3c3ed4a6a87e89c7eb79e38a01d85a152af12",
-    "src/protocol.js": "99b64b48a761c0449bc0adc4a11c7273e76cf04b14b56ba523647f4da6e6f801",
+    "src/entry.tsx": "f6d18976af3b177d734b5b90cb86ffcdd118d53ab64e2b39f8c3fc9c6f8df740",
+    "src/protocol.js": "04cc5f916c7c4dbfb00b8e42d14885dd31f25ce7109c1639c6a50dba412f08fc",
     "src/Shell.tsx": "311703cfe7093ed2426a3d74797ad589d901f42c2d64392afc7d6093300222ee",
-    "src/bridges.js": "13646309f3067f8d7be8dff62dae7b31610c1bdc08343a6e6eacc15dd457558b",
-    "index.html": "1596a579130e7a1885be843db8b5920cfd8c22b196cc09c2aec3bb831b958c07",
+    "src/bridges.js": "ac10cf92a2c07137896f7e4d314106d348d75588a3f945f4bad83f0d5a9aa599",
+    "index.html": "83e20ddf69268627f738d3096ab78077f54bbbc8f226f46bd6ce2652cc8821b1",
     "../../music-preference-values.js": "f6e83e403df1005a632d4a8ec55f1406a0ac721139437ebc4b7ff7135a10d1fa"
   },
-  "buildScriptSha256": "d2661547c439b71a779b9047b872d9cfffd50432471fe7a7ce0d32c62af23400",
+  "buildScriptSha256": "109f5a23c74874a52bc3dcac56f8e75c024ac747dd49232eea45cb2766641fca",
   "adaptations": [
     "Backported from Folia 0.7.21 (bf7f24a): Tilt segment handler runs in a layout effect; Sonnet display trees are destroyed node by node (Graphics contexts and GPU buffers released); Fume per-glyph measure cache is capped at 2048 entries.",
     "VisualizerShell alias retains original classes, ref, opacity, font stack and geometry; only external background, effects registry and system chrome removed.",
@@ -328,14 +328,14 @@
     "Monet AudioOverlay clears and returns when every supplied audio input is zero, suppressing the original synthetic idle spectrum.",
     "Monet absent artwork uses an undefined image src instead of an empty document URL; portrait geometry is unchanged.",
     "Fume paused clock changes redraw once and snap to the existing target camera; playing camera/layout logic is unchanged.",
-    "Sonnet initialization failures also emit lume-reference-renderer-error to the iframe host.",
+    "Sonnet initialization failures also emit kongdesktop-reference-renderer-error to the iframe host.",
     "Sonnet theme updates reuse Pixi, clear and rebuild the original bounded scene/credits/overlay caches, and release/reload icon textures with stale-load guards; camera, program, ticker and canvas survive."
   ],
   "forbiddenImportGraph": [],
   "crossModeImports": [],
   "provenanceOnly": [
     "src/components/visualizer/VisualizerShell.tsx",
-    "src/components/visualizer/lumeTopVisualCompositor.ts",
+    "src/components/visualizer/kongdesktopTopVisualCompositor.ts",
     "src/components/liquid-glass/LiquidGlassWebGLSceneBridge.ts",
     "src/utils/lyrics/parserCore.ts",
     "src/stores/useSettingsUiStore.ts",
@@ -3764,8 +3764,8 @@
     },
     {
       "path": "chunks/chunk-NWUU2L3H.js",
-      "bytes": 14971,
-      "sha256": "f487f12197abf2d24274ca23a15da3a2c58471e64a4bfd4641e2cb86e23485df"
+      "bytes": 15027,
+      "sha256": "1ae7f9b7da4e7666de4f2fe50562ce263df31d69b8c7210ea88a1f56b119bf44"
     },
     {
       "path": "chunks/chunk-NZLE2WMY.js",
@@ -3789,8 +3789,8 @@
     },
     {
       "path": "chunks/chunk-SOWJCLLG.js",
-      "bytes": 9394,
-      "sha256": "39a9943e00ff9fc4bb7b845e296a674e7814a42bf425ee937fcb3f164e3debb2"
+      "bytes": 9401,
+      "sha256": "aded7815fafbbfbd46da0a15d9df2f122a9a346b4bf69b37e392e3ce0f265247"
     },
     {
       "path": "chunks/chunk-TBEP6LZB.js",
@@ -3844,8 +3844,8 @@
     },
     {
       "path": "entry.js",
-      "bytes": 651731,
-      "sha256": "5c40452c6db95d44977c278e9525613eeb601132432c3ba8d8417049e880abf9"
+      "bytes": 651766,
+      "sha256": "c920c54ba14f5a410b39c4a7ae37fcd92c3d5f9635d4703d7e5cb5016e9e7f8a"
     },
     {
       "path": "licenses/@babel/parser/LICENSE",
@@ -4064,8 +4064,8 @@
     },
     {
       "path": "mode-fume.js",
-      "bytes": 99746,
-      "sha256": "a55e097e936f9bbc28f46677f0cfe314dd0196c5851bbeae431f2388fdad39a2"
+      "bytes": 99802,
+      "sha256": "5f925e8408ff92d40095305d2f11a26385b19cffb9099ff0b6485e64fc16f4aa"
     },
     {
       "path": "mode-monet.js",
@@ -4079,8 +4079,8 @@
     },
     {
       "path": "mode-sonnet.js",
-      "bytes": 9728,
-      "sha256": "831e86eea6a650419fa045b7b424d8be7754d4c8c17c40852aecff602df57e20"
+      "bytes": 9777,
+      "sha256": "2d378bd7df87e9457a951264dfec2bf4f3b8c652ce5c4cdeddaa8b5bf73e2b9d"
     },
     {
       "path": "mode-tilt.js",
@@ -4104,8 +4104,8 @@
     },
     {
       "path": "source/build-metafile.json",
-      "bytes": 3590974,
-      "sha256": "74a64e1e2c67bace4fc4517e1347e40e5fd4810a8a68d8d443407b70dd6ba111"
+      "bytes": 3591016,
+      "sha256": "62540c421e71aeb6fecee49f33d95151404877b6ffbc726f1a4bac94d7656b5d"
     },
     {
       "path": "source/generated/defaults.ts",
@@ -4149,13 +4149,13 @@
     },
     {
       "path": "source/upstream/src/components/visualizer/fume/VisualizerFume.tsx",
-      "bytes": 124502,
-      "sha256": "a989bc96b836c558912c2e3432a613ad407fdaa20d237a7df6186f00712c98d6"
+      "bytes": 124565,
+      "sha256": "34bdde8de717a0ce7dc4fe37c29cf782b713ecb9fe28dc92b44c13d6b6a8c12c"
     },
     {
       "path": "source/upstream/src/components/visualizer/FumeBackground.ts",
-      "bytes": 5588,
-      "sha256": "15aa6ba72f2e3459cc3a27a8a3e497e539e4737089271fa65a247e2925f3d962"
+      "bytes": 5595,
+      "sha256": "28f9c2ad9a7163faaad5f60a7452cb916d58ba20cdc2d5772ee0e3b3fb7bbc11"
     },
     {
       "path": "source/upstream/src/components/visualizer/monet/AudioOverlay.tsx",
@@ -4359,8 +4359,8 @@
     },
     {
       "path": "source/upstream/src/components/visualizer/sonnet/VisualizerSonnet.tsx",
-      "bytes": 10901,
-      "sha256": "8bd235023b875bdec95f7dff3f5ca6690cb9c2ac0c4fd9d99f12dfb90d8d0234"
+      "bytes": 10964,
+      "sha256": "9ed6a6eb9cfd51aed14b497a1976e165bae4b84b1db04455391f3e2a24654fa2"
     },
     {
       "path": "source/upstream/src/components/visualizer/tilt/VisualizerTilt.tsx",

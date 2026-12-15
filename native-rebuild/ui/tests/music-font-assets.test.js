@@ -5,7 +5,7 @@ import {mountMusicVisualizer} from '../music-visualizer.js';
 import {mountReference} from '../music-visualizers/reference-host.js';
 import {DEFAULT_MUSIC_PREFERENCES} from '../music-preference-values.js';
 
-const asset=value=>{const id=value.padStart(32,'0');return {id,family:`LumeImportedFont_${id}`,extension:'woff2',size:4};};
+const asset=value=>{const id=value.padStart(32,'0');return {id,family:`KongdesktopImportedFont_${id}`,extension:'woff2',size:4};};
 const response=()=>new Response(new Uint8Array(4));
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
 function documentFixture(load=async face=>face) {
@@ -61,15 +61,15 @@ test('metadata defines only bounded immutable local assets, never arbitrary fetc
   assert.equal(urls.length,0);
   await assert.rejects(manager.ensureFont(document,asset('de').family),/unavailable/);
   await manager.ensureFont(document,good.family);
-  assert.equal(urls[0][0],`https://lume-fonts.local/${good.id}.woff2`);
+  assert.equal(urls[0][0],`https://kongdesktop-fonts.local/${good.id}.woff2`);
   assert.equal(urls[0][1].redirect,'error');
   assert.equal(document.fonts.size,1);
   manager.dispose();
   assert.equal(document.fonts.size,0);
   await assert.rejects(manager.ensureFont(document,good.family),{name:'AbortError'});
   assert.equal(isMusicImportedFontFamily(good.family),true);
-  assert.equal(isMusicImportedFontFamily('LumeImportedFont_abc'),false);
-  assert.equal(isMusicImportedFontFamily('LumeImportedFont_abc/evil'),false);
+  assert.equal(isMusicImportedFontFamily('KongdesktopImportedFont_abc'),false);
+  assert.equal(isMusicImportedFontFamily('KongdesktopImportedFont_abc/evil'),false);
 });
 
 test('each document owns its face; concurrent leases share decoding and binary fetch',async()=>{
@@ -293,7 +293,7 @@ test('reference font readiness publishes latest state in place and discards comp
     ensureFont:(document,family,{signal})=>new Promise(resolve=>pending.push({document,family,signal,resolve})),
   });
   listeners.get('message')({source:frame.contentWindow,origin:new URL(frame.src).origin,
-    data:{type:'lume-lyric-stage-ready'}});
+    data:{type:'kongdesktop-lyric-stage-ready'}});
   const preferences={...initial.preferences,fontFamily:font.family};
   controller.update({...initial,currentTime:10,preferences});
   assert.equal(messages.at(-1).state.preferences,undefined,'old family stays applied during decode');

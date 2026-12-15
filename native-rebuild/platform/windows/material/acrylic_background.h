@@ -4,7 +4,7 @@
 #include <memory>
 #include <windows.h>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 
 struct AcrylicSettings {
     std::uint32_t color = 0x203942;
@@ -13,7 +13,7 @@ struct AcrylicSettings {
     unsigned grain = 12;
 };
 
-inline constexpr UINT LumeAcrylicChangedMessage = WM_APP + 0x6b2;
+inline constexpr UINT KongdesktopAcrylicChangedMessage = WM_APP + 0x6b2;
 
 void SetAcrylicSettings(std::uint32_t scope, const AcrylicSettings* settings);
 AcrylicSettings AcrylicSettingsFor(std::uint32_t scope);

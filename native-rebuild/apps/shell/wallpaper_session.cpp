@@ -29,7 +29,7 @@
 #include <mutex>
 #include <set>
 #include <thread>
-namespace lume::shell {
+namespace kongdesktop::shell {
 bool detail::WallpaperDisplayCovered(const RECT& display,const std::vector<WallpaperCoverageWindow>& windows,
                                      bool desktopForeground) {
     if(desktopForeground)return false;
@@ -135,10 +135,10 @@ bool SafeFrameDirectory(const fs::path& directory) {
     return attributes!=INVALID_FILE_ATTRIBUTES&&(attributes&FILE_ATTRIBUTE_DIRECTORY)&&
         !(attributes&FILE_ATTRIBUTE_REPARSE_POINT);
 }
-using lume::text::Wide;
-using lume::text::Utf8;
-std::string Kind(lume::wallpaper::MediaKind value) {
-    return value==lume::wallpaper::MediaKind::Video?"video":"image";
+using kongdesktop::text::Wide;
+using kongdesktop::text::Utf8;
+std::string Kind(kongdesktop::wallpaper::MediaKind value) {
+    return value==kongdesktop::wallpaper::MediaKind::Video?"video":"image";
 }
 std::string ChooseMedia(HWND owner) {
     IFileOpenDialog* dialog=nullptr;
@@ -304,11 +304,11 @@ struct WallpaperSession::Impl {
     std::unique_ptr<MpvProcessController> controller;
     WallpaperMediaServer media;
     LocalSettingsFileStore files;
-    lume::wallpaper::PlaybackPreferencesStore preferencesStore{files};
-    lume::wallpaper::PlaybackPreferences preferences;
-    lume::wallpaper::Library library;
-    lume::wallpaper::CatalogCache catalogCache;
-    std::vector<lume::wallpaper::CatalogItem> catalog;
+    kongdesktop::wallpaper::PlaybackPreferencesStore preferencesStore{files};
+    kongdesktop::wallpaper::PlaybackPreferences preferences;
+    kongdesktop::wallpaper::Library library;
+    kongdesktop::wallpaper::CatalogCache catalogCache;
+    std::vector<kongdesktop::wallpaper::CatalogItem> catalog;
     std::vector<MpvDisplay> displays;
     std::map<std::uint64_t,std::string> errors;
     std::map<std::uint64_t,unsigned> retries;
@@ -320,7 +320,7 @@ struct WallpaperSession::Impl {
     std::set<std::uint64_t> pendingGpuRefresh;
     std::set<std::uint64_t> lockSuppressed;
     std::uint64_t observedResumeGeneration=0;
-    // Right after sign-in Lume can start before Explorer has a desktop to
+    // Right after sign-in Kongdesktop can start before Explorer has a desktop to
     // attach to. Until this tick that case is retried every DesktopRetryMs and
     // does not count as one of the three retries for a failing player.
     ULONGLONG desktopWaitUntil=0;
@@ -440,7 +440,7 @@ struct WallpaperSession::Impl {
     bool imageCatalogKnown=false,videoCatalogKnown=false;
     std::vector<std::pair<std::string,std::string>> pendingDownloadRecords;
     struct Admission {
-        lume::wallpaper::CatalogItem item;
+        kongdesktop::wallpaper::CatalogItem item;
         std::string source;
         std::uint64_t generation;
         std::uint64_t cancellation;
@@ -691,19 +691,19 @@ struct WallpaperSession::Impl {
         }
         if(post&&window&&!stopping)PostMessageW(window,NotifyMessage,0,0);
     }
-    std::string Url(const lume::wallpaper::LibraryEntry& entry)const {
+    std::string Url(const kongdesktop::wallpaper::LibraryEntry& entry)const {
         const auto found=mediaUrls.find(entry.item.id);
         if(found!=mediaUrls.end())return found->second;
-        if(!entry.protectedMedia)return "https://lume-wallpaper.local/"+fs::u8path(entry.localPath).filename().u8string();
+        if(!entry.protectedMedia)return "https://kongdesktop-wallpaper.local/"+fs::u8path(entry.localPath).filename().u8string();
         return {};
     }
-    lume::wallpaper::LibraryResult ResolveProtected(const lume::wallpaper::LibraryEntry& entry) {
+    kongdesktop::wallpaper::LibraryResult ResolveProtected(const kongdesktop::wallpaper::LibraryEntry& entry) {
         if(const auto it=mediaUrls.find(entry.item.id);it!=mediaUrls.end())return {true,entry.item.id,it->second,{}};
         std::string failure;
         auto reader=net::EncryptedMediaReader::Open(options.root,entry.localPath,failure);
         if(!reader)return {false,entry.item.id,{},failure};
         WallpaperMediaSource source;source.bytes=reader->Size();
-        source.extension=lume::wallpaper::MediaExtension(entry.item);
+        source.extension=kongdesktop::wallpaper::MediaExtension(entry.item);
         if(!source.extension.empty()&&source.extension.front()=='.')source.extension.erase(0,1);
         if(source.extension=="jpg"||source.extension=="jpeg")source.contentType="image/jpeg";
         else if(source.extension=="png")source.contentType="image/png";
@@ -718,7 +718,7 @@ struct WallpaperSession::Impl {
         net::StaticImageSource staticSource{source.bytes,source.read};
         auto url=media.Register(entry.item.id,std::move(source));
         if(url.empty())return {false,entry.item.id,{},"WALLPAPER_MEDIA_SERVER"};
-        if(entry.item.kind==lume::wallpaper::MediaKind::Image) {
+        if(entry.item.kind==kongdesktop::wallpaper::MediaKind::Image) {
             const auto slash=url.rfind('/');
             const auto prefix=slash==std::string::npos?std::string{}:url.substr(0,slash+1);
             if(!controller->AllowMediaUrlPrefix(prefix)||
@@ -747,7 +747,7 @@ struct WallpaperSession::Impl {
         UpdateResourceMonitor();
         if(complete){catalogDirty=true;libraryDirty=true;}
         Json items=Json::array(),local=Json::array(),screens=Json::array();
-        std::map<std::string,const lume::wallpaper::LibraryEntry*> storedById;
+        std::map<std::string,const kongdesktop::wallpaper::LibraryEntry*> storedById;
         if(catalogDirty)for(const auto& entry:library.Items())storedById.emplace(entry.item.id,&entry);
         if(catalogDirty)for(const auto& item:catalog) {
             const auto found=storedById.find(item.id);
@@ -811,17 +811,17 @@ struct WallpaperSession::Impl {
         }
         if(post&&window&&!stopping)PostMessageW(window,NotifyMessage,0,0);
     }
-    bool StartPlayback(const lume::wallpaper::PlaybackPreference& pref,bool updateStill=true) {
+    bool StartPlayback(const kongdesktop::wallpaper::PlaybackPreference& pref,bool updateStill=true) {
         const bool started=StartPlaybackOnce(pref);
         if(started&&updateStill)ApplySignInStill(pref);
         diag::Log("wallpaper",started?"display "+std::to_string(pref.display)+" playing "+pref.wallpaperId:
             "display "+std::to_string(pref.display)+" failed to play "+pref.wallpaperId+": "+errors[pref.display]);
         return started;
     }
-    bool StartPlaybackOnce(const lume::wallpaper::PlaybackPreference& pref) {
+    bool StartPlaybackOnce(const kongdesktop::wallpaper::PlaybackPreference& pref) {
         const auto entry=library.Find(pref.wallpaperId);
         if(!entry){errors[pref.display]="WALLPAPER_LIBRARY_NOT_FOUND";return false;}
-        if(!playerAvailable&&entry->item.kind==lume::wallpaper::MediaKind::Video) {
+        if(!playerAvailable&&entry->item.kind==kongdesktop::wallpaper::MediaKind::Video) {
             errors[pref.display]="WALLPAPER_PLAYER_MISSING";return false;
         }
         if(options.verification&&!options.verificationParent){errors[pref.display]="WALLPAPER_SYSTEM_EFFECTS_DISABLED";return false;}
@@ -844,7 +844,7 @@ struct WallpaperSession::Impl {
         if(!controller->SetFit(pref.display,pref.cover)||
             !controller->SetVolume(pref.display,pref.volume)||
             !controller->Command(pref.display,(pref.paused||autoPause)?
-                lume::wallpaper::MpvCommand::Pause:lume::wallpaper::MpvCommand::Resume)) {
+                kongdesktop::wallpaper::MpvCommand::Pause:kongdesktop::wallpaper::MpvCommand::Resume)) {
             errors[pref.display]=controller->LastError();controller->Stop(pref.display);return false;
         }
         errors[pref.display].clear();
@@ -856,11 +856,11 @@ struct WallpaperSession::Impl {
             lastPlayerRebuildAt[pref.display]=GetTickCount64();
             lastPlayerGpuGeneration[pref.display]=refreshGeneration;
             pendingGpuRefresh.erase(pref.display);
-        }else if(entry->item.kind!=lume::wallpaper::MediaKind::Video)pendingGpuRefresh.erase(pref.display);
+        }else if(entry->item.kind!=kongdesktop::wallpaper::MediaKind::Video)pendingGpuRefresh.erase(pref.display);
         if(autoPause&&!pref.paused)automaticPause.insert(pref.display);else automaticPause.erase(pref.display);
         return true;
     }
-    bool Save(const lume::wallpaper::PlaybackPreferences& next) {
+    bool Save(const kongdesktop::wallpaper::PlaybackPreferences& next) {
         if(!writable||!preferencesStore.Save(SettingsPath(),next)){error="WALLPAPER_SAVE_FAILED";return false;}
         preferences=next;loadStatus="loaded";error.clear();return true;
     }
@@ -912,15 +912,15 @@ struct WallpaperSession::Impl {
             if(Save(next)){controller->Stop(command.display);errors.erase(command.display);automaticPause.erase(command.display);lockSuppressed.erase(command.display);healthySince.erase(command.display);RestoreSystemWallpaper(command.display);}
         } else {
             const auto original=*pref;bool applied=false;
-            if(command.action==Action::Pause){pref->paused=true;applied=controller->Command(command.display,lume::wallpaper::MpvCommand::Pause);}
-            else if(command.action==Action::Resume){pref->paused=false;applied=controller->Command(command.display,lume::wallpaper::MpvCommand::Resume);}
+            if(command.action==Action::Pause){pref->paused=true;applied=controller->Command(command.display,kongdesktop::wallpaper::MpvCommand::Pause);}
+            else if(command.action==Action::Resume){pref->paused=false;applied=controller->Command(command.display,kongdesktop::wallpaper::MpvCommand::Resume);}
             else if(command.action==Action::Fit){pref->cover=command.flag;applied=controller->SetFit(command.display,command.flag);}
             else if(command.action==Action::Volume){pref->volume=command.volume;applied=controller->SetVolume(command.display,command.volume);}
             if(!applied)error=controller->LastError();
             else if(!Save(next)) {
                 controller->SetFit(original.display,original.cover);controller->SetVolume(original.display,original.volume);
                 controller->Command(original.display,(original.paused||automaticPause.count(original.display))?
-                    lume::wallpaper::MpvCommand::Pause:lume::wallpaper::MpvCommand::Resume);
+                    kongdesktop::wallpaper::MpvCommand::Pause:kongdesktop::wallpaper::MpvCommand::Resume);
             }else if(command.action==Action::Pause||command.action==Action::Resume){
                 automaticPause.erase(command.display);
                 if(command.action==Action::Resume)lockSuppressed.erase(command.display);
@@ -966,17 +966,17 @@ struct WallpaperSession::Impl {
             ApplyOnDisplays(command.id,targets);
         }else RequestDownload(command.id,std::move(targets),requestCancellation);
     }
-    void AcceptCatalog(lume::wallpaper::CatalogResult result,bool loading=false) {
+    void AcceptCatalog(kongdesktop::wallpaper::CatalogResult result,bool loading=false) {
         catalogError=result.error;
         if(result.imageCatalogLoaded||result.videoCatalogLoaded) {
             auto merged=std::move(result.items);
             for(const auto& previous:catalog) {
-                const bool replaced=previous.kind==lume::wallpaper::MediaKind::Image?
+                const bool replaced=previous.kind==kongdesktop::wallpaper::MediaKind::Image?
                     result.imageCatalogLoaded:result.videoCatalogLoaded;
                 if(!replaced)merged.push_back(previous);
             }
             std::set<std::string> names;
-            bool valid=merged.size()<=lume::wallpaper::kMaxLibraryItems;
+            bool valid=merged.size()<=kongdesktop::wallpaper::kMaxLibraryItems;
             for(const auto& item:merged) {
                 auto id=item.id;
                 std::transform(id.begin(),id.end(),id.begin(),[](unsigned char c){
@@ -993,7 +993,7 @@ struct WallpaperSession::Impl {
             videoCatalogKnown=videoCatalogKnown||result.videoCatalogLoaded;
             // Persist the latest complete in-memory collections. A failed
             // collection or disk write must not roll back the other collection.
-            lume::wallpaper::CatalogResult cacheValue{catalog,{},imageCatalogKnown,videoCatalogKnown};
+            kongdesktop::wallpaper::CatalogResult cacheValue{catalog,{},imageCatalogKnown,videoCatalogKnown};
             const auto saved=catalogCache.Save(cacheValue);
             if(!saved.ok)catalogError="WALLPAPER_CATALOG_CACHE_SAVE:"+saved.error;
             catalogDirty=true;catalogStatus=loading?"loading":"ready";
@@ -1029,7 +1029,7 @@ struct WallpaperSession::Impl {
         if(requestCancellation!=operationCancellation)return;
         const auto selected=std::find_if(catalog.begin(),catalog.end(),[&](const auto& i){return i.id==id;});
         if(selected==catalog.end()){error="WALLPAPER_CATALOG_NOT_FOUND";Publish();return;}
-        if(!applyTargets.empty()&&!playerAvailable&&selected->kind==lume::wallpaper::MediaKind::Video) {
+        if(!applyTargets.empty()&&!playerAvailable&&selected->kind==kongdesktop::wallpaper::MediaKind::Video) {
             error="WALLPAPER_PLAYER_MISSING";Publish();return;
         }
         if(IsDownloaded(id)){Publish();return;}
@@ -1091,7 +1091,7 @@ struct WallpaperSession::Impl {
         }
         Publish();
     }
-    void BeginDownload(const lume::wallpaper::CatalogItem& item,std::vector<std::uint64_t> applyTargets,
+    void BeginDownload(const kongdesktop::wallpaper::CatalogItem& item,std::vector<std::uint64_t> applyTargets,
                        std::uint64_t requestCancellation) {
         networkBusy=true;pendingApplyTargets=std::move(applyTargets);
         const auto generation=++downloadGeneration;
@@ -1111,7 +1111,7 @@ struct WallpaperSession::Impl {
         Publish();
         StartDownload(item,generation);
     }
-    void StartDownload(lume::wallpaper::CatalogItem item,std::uint64_t generation) {
+    void StartDownload(kongdesktop::wallpaper::CatalogItem item,std::uint64_t generation) {
         network=std::thread([this,item,generation] {
             net::DownloadOptions setup;setup.protectedWriter=net::MakeProtectedWriterFactory(options.root);
             ULONGLONG last=0;
@@ -1163,7 +1163,7 @@ struct WallpaperSession::Impl {
         if (network.joinable()) network.join();
         networkBusy=true; cancel=false; error.clear(); Publish();
         network=std::thread([this,imported=std::move(imported),requestCancellation] {
-            lume::wallpaper::Library isolated(options.root);
+            kongdesktop::wallpaper::Library isolated(options.root);
             std::string failure;
             const auto remember=[&](const std::string& value){if(failure.empty())failure=value;};
             const auto cancelled=[&]{
@@ -1299,7 +1299,7 @@ struct WallpaperSession::Impl {
             // Power/display notifications still request fresh GPU resources,
             // and EnsurePlayback below recovers a stalled or failed player.
             if(pendingGpuRefresh.count(pref.display)&&!shouldPause&&entry&&
-                entry->item.kind==lume::wallpaper::MediaKind::Video&&controller->IsRunning(pref.display)){
+                entry->item.kind==kongdesktop::wallpaper::MediaKind::Video&&controller->IsRunning(pref.display)){
                 const auto previous=lastPlayerRebuildAt.find(pref.display);
                 const auto builtGeneration=lastPlayerGpuGeneration.find(pref.display);
                 if(previous!=lastPlayerRebuildAt.end()&&now-previous->second<ResumeCoalesceMs&&
@@ -1383,11 +1383,11 @@ struct WallpaperSession::Impl {
         Heartbeat();
         ReleaseMedia();if(changed)Publish();
     }
-    // Windows shows its own desktop wallpaper from sign-in until Lume starts.
-    // Make that a still of the Lume wallpaper (a video's first frame), so the
+    // Windows shows its own desktop wallpaper from sign-in until Kongdesktop starts.
+    // Make that a still of the Kongdesktop wallpaper (a video's first frame), so the
     // desktop looks right at once and the live wallpaper simply takes over.
     // frames.json keeps which still each display has and the user's own
-    // wallpaper, put back when the Lume wallpaper is removed.
+    // wallpaper, put back when the Kongdesktop wallpaper is removed.
     fs::path FramesDirectory()const{return fs::u8path(options.root)/"frames";}
     void LoadFrames() {
         if(framesLoaded)return;
@@ -1482,7 +1482,7 @@ struct WallpaperSession::Impl {
         std::error_code ec;
         return fs::equivalent(path.parent_path(),FramesDirectory(),ec);
     }
-    void ApplySignInStill(const lume::wallpaper::PlaybackPreference& pref){
+    void ApplySignInStill(const kongdesktop::wallpaper::PlaybackPreference& pref){
         if(options.verification)return;
         const auto display=std::find_if(displays.begin(),displays.end(),[&](const auto& d){return d.id==pref.display;});
         if(display==displays.end())return;
@@ -1700,7 +1700,7 @@ struct WallpaperSession::Impl {
         actorFinished=CreateEventW(nullptr,TRUE,FALSE,nullptr);
         if(!actorFinished){CloseHandle(wake);wake=nullptr;return false;}
         WNDCLASSEXW klass{};klass.cbSize=sizeof(klass);klass.hInstance=instance;klass.lpfnWndProc=WindowProc;
-        klass.lpszClassName=L"LumeNativeWallpaperSession";
+        klass.lpszClassName=L"KongdesktopNativeWallpaperSession";
         if(!RegisterClassExW(&klass)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS){
             CloseHandle(wake);wake=nullptr;CloseHandle(actorFinished);actorFinished=nullptr;return false;
         }

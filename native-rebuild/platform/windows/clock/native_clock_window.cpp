@@ -4,9 +4,9 @@
 #include "platform/windows/clock/clock_renderer.h"
 #include "platform/windows/material/acrylic_foreground.h"
 #include "platform/windows/widget_ui/StdAfx.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
-#include "platform/windows/widget_ui/LumeWidgetPositionEditor.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetMenu.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetColorPicker.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetPositionEditor.h"
 #include "platform/windows/widget_ui/resource.h"
 #include "platform/windows/widget_ui/widget_snap_protocol.h"
 #include "platform/windows/widget_ui/desktop_level.h"
@@ -15,9 +15,9 @@
 #include <cstring>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
-constexpr wchar_t kClass[]=L"LumeNativeDesktopClock";
+constexpr wchar_t kClass[]=L"KongdesktopNativeDesktopClock";
 constexpr UINT_PTR kRefreshTimer=1;
 constexpr UINT_PTR kSnapTimer=2;
 constexpr UINT_PTR kDragSnapTimer=3;
@@ -74,7 +74,7 @@ bool NativeClockWindow::Start() {
     cls.hCursor=LoadCursorW(nullptr,IDC_ARROW); cls.lpszClassName=kClass;
     if(!RegisterClassExW(&cls) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) { renderer_.reset(); return false; }
     suspended_=false;
-    window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,kClass,L"Lume Clock",WS_POPUP,
+    window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,kClass,L"Kongdesktop Clock",WS_POPUP,
         appearance_.x,appearance_.y,1,1,nullptr,nullptr,instance_,this);
     if(!window_) { renderer_.reset(); return false; }
     if(!window_layer::Register(window_,window_layer::Kind::Desktop)){Stop();return false;}
@@ -300,7 +300,7 @@ void NativeClockWindow::UpdateMaterial(float cornerRadius) {
     const bool attached=material_.State()!=WidgetMaterialState::Detached;
     if(attached && attachedMaterial_==appearance_.material && attachedRadius_==cornerRadius &&
        attachedSize_.cx==size_.cx && attachedSize_.cy==size_.cy) return;
-    LumeMaterialParameters p{};p.size=sizeof(p);p.owner=window_;
+    KongdesktopMaterialParameters p{};p.size=sizeof(p);p.owner=window_;
     p.frosted=appearance_.material==clock::kMaterialFrosted;p.opticalProfile=p.frosted ? 1u : 6u;
     p.lightForeground=1;p.studioScope=glassScope_;p.cornerRadius=cornerRadius;
     BOOL animation=TRUE;SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&animation,0);p.reducedMotion=!animation;
@@ -349,7 +349,7 @@ void NativeClockWindow::ShowMenu(POINT position) {
     menuOpen_=true;
     const auto alive=alive_;
     const HWND owner=window_;
-    const UINT command=LumeWidgetMenu::Show(owner,position,appearance_.x,appearance_.y,
+    const UINT command=KongdesktopWidgetMenu::Show(owner,position,appearance_.x,appearance_.y,
                                           clock::CurrentScalePercent(appearance_,style_),
                                           appearance_.locked,static_cast<int>(style_),appearance_.material,true);
     if(!*alive) return;
@@ -358,25 +358,25 @@ void NativeClockWindow::ShowMenu(POINT position) {
     bool accepted=true;
     if(command>=15 && command<15+clock::kStyleCount) action={clock::ActionType::SelectStyle,static_cast<int>(command)-15};
     else if(command>=7 && command<=9) action={clock::ActionType::Material,static_cast<int>(command)-7};
-    else if(command==LumeWidgetMenu::AcrylicCommand) action={clock::ActionType::Material,clock::kMaterialAcrylic};
-    else if(command>=IDM_LUME_WIDGET_SIZE_FIRST && command<=IDM_LUME_WIDGET_SIZE_LAST)
-        action={clock::ActionType::Scale,50+(static_cast<int>(command)-IDM_LUME_WIDGET_SIZE_FIRST)*10};
-    else if(command==LumeWidgetMenu::CreateCommand) action={clock::ActionType::Create};
+    else if(command==KongdesktopWidgetMenu::AcrylicCommand) action={clock::ActionType::Material,clock::kMaterialAcrylic};
+    else if(command>=IDM_KONGDESKTOP_WIDGET_SIZE_FIRST && command<=IDM_KONGDESKTOP_WIDGET_SIZE_LAST)
+        action={clock::ActionType::Scale,50+(static_cast<int>(command)-IDM_KONGDESKTOP_WIDGET_SIZE_FIRST)*10};
+    else if(command==KongdesktopWidgetMenu::CreateCommand) action={clock::ActionType::Create};
     else if(command==IDM_CLOSESKIN) action={clock::ActionType::Enable,0};
-    else if(command==IDM_LUME_WIDGET_LOCK) action={clock::ActionType::Lock,appearance_.locked ? 0 : 1};
+    else if(command==IDM_KONGDESKTOP_WIDGET_LOCK) action={clock::ActionType::Lock,appearance_.locked ? 0 : 1};
     else if(command==11) action={clock::ActionType::OpenSettings};
-    else if(command==IDM_LUME_WIDGET_POSITION) {
+    else if(command==IDM_KONGDESKTOP_WIDGET_POSITION) {
         int x=appearance_.x,y=appearance_.y;
-        accepted=LumeWidgetPositionEditor::Show(owner,x,y);
+        accepted=KongdesktopWidgetPositionEditor::Show(owner,x,y);
         action={clock::ActionType::Position,x,y};
-    } else if(command==IDM_LUME_WIDGET_COLOR) {
-        LumeWidgetColor color{static_cast<BYTE>((appearance_.color>>16)&255),static_cast<BYTE>((appearance_.color>>8)&255),
+    } else if(command==IDM_KONGDESKTOP_WIDGET_COLOR) {
+        KongdesktopWidgetColor color{static_cast<BYTE>((appearance_.color>>16)&255),static_cast<BYTE>((appearance_.color>>8)&255),
                               static_cast<BYTE>(appearance_.color&255),static_cast<BYTE>(appearance_.alpha)};
-        accepted=LumeWidgetColorPicker::Show(owner,color);
+        accepted=KongdesktopWidgetColorPicker::Show(owner,color);
         action={clock::ActionType::Color,(color.red<<16)|(color.green<<8)|color.blue,color.alpha};
-    } else if(command==IDM_LUME_WIDGET_CENTER) {
+    } else if(command==IDM_KONGDESKTOP_WIDGET_CENTER) {
         menuOpen_=false; Center(); return;
-    } else if(command==IDM_LUME_WIDGET_CENTER_HORIZONTAL) {
+    } else if(command==IDM_KONGDESKTOP_WIDGET_CENTER_HORIZONTAL) {
         menuOpen_=false; CenterHorizontally(); return;
     } else accepted=false;
     if(!*alive) return;
@@ -423,8 +423,8 @@ LRESULT CALLBACK NativeClockWindow::WindowProc(HWND window,UINT message,WPARAM w
         if(wparam==kRefreshTimer) { KillTimer(window,kRefreshTimer); self->Paint(); self->ArmRefreshTimer(); }
         return 0;
     case WM_TIMECHANGE: self->Paint(); self->ArmRefreshTimer(); return 0;
-    case LumeMaterialStatusChangedMessage: self->Paint(); return 0;
-    case LumeAcrylicChangedMessage:
+    case KongdesktopMaterialStatusChangedMessage: self->Paint(); return 0;
+    case KongdesktopAcrylicChangedMessage:
         if(self->appearance_.material==clock::kMaterialAcrylic) self->Paint();
         return 0;
     case WM_SETTINGCHANGE:
@@ -530,4 +530,4 @@ LRESULT CALLBACK NativeClockWindow::WindowProc(HWND window,UINT message,WPARAM w
     }
     return DefWindowProcW(window,message,wparam,lparam);
 }
-} // namespace lume::platform::windows
+} // namespace kongdesktop::platform::windows

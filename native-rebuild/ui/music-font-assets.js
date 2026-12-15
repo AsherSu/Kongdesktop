@@ -1,13 +1,13 @@
 import {DEFAULT_MUSIC_PREFERENCES,validMusicPreferences} from './music-preference-values.js';
 
-const FAMILY=/^LumeImportedFont_[a-f0-9]{32}$/;
+const FAMILY=/^KongdesktopImportedFont_[a-f0-9]{32}$/;
 const MAX_BYTES=50*1024*1024;
 const abortError=()=>new DOMException('Font operation cancelled','AbortError');
 export const isMusicImportedFontFamily=family=>typeof family==='string'&&FAMILY.test(family);
 export const validMusicFontLabel=label=>typeof label==='string'&&label.trim().length>0&&
   !/[\\/:]/.test(label)&&validMusicPreferences({...DEFAULT_MUSIC_PREFERENCES,fontFamily:label});
 
-// Native metadata only: {id:<32 lowercase hex>,family:"LumeImportedFont_<id>",extension,size,label}.
+// Native metadata only: {id:<32 lowercase hex>,family:"KongdesktopImportedFont_<id>",extension,size,label}.
 // URLs are derived, never accepted from messages. No preferences or native transport live here.
 export function createMusicFontAssets({fetch:fetchFont=(...args)=>globalThis.fetch(...args)}={}) {
   let assets=new Map(),disposed=false;
@@ -28,7 +28,7 @@ export function createMusicFontAssets({fetch:fetchFont=(...args)=>globalThis.fet
       entry={controller:new AbortController(),users:0};
       binaries.set(asset.id,entry);
       entry.promise=(async()=>{
-        const response=await fetchFont(`https://lume-fonts.local/${asset.id}.${asset.extension}`,
+        const response=await fetchFont(`https://kongdesktop-fonts.local/${asset.id}.${asset.extension}`,
           {signal:entry.controller.signal,credentials:'omit',redirect:'error'});
         if(!response.ok)throw new Error('Font asset unavailable');
         const length=response.headers?.get('content-length');
@@ -145,7 +145,7 @@ export function createMusicFontAssets({fetch:fetchFont=(...args)=>globalThis.fet
       let total=0;
       for(const asset of next) {
         if(!asset || typeof asset.id!=='string' || !/^[a-f0-9]{32}$/.test(asset.id) ||
-          asset.family!==`LumeImportedFont_${asset.id}` ||
+          asset.family!==`KongdesktopImportedFont_${asset.id}` ||
           !['woff','woff2','ttf','otf'].includes(asset.extension) ||
           !Number.isSafeInteger(asset.size)||asset.size<=0||asset.size>MAX_BYTES ||
           replacement.has(asset.family))throw new TypeError('Invalid font asset');

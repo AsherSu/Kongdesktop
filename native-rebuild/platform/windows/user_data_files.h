@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::platform::windows::user_data {
+namespace kongdesktop::platform::windows::user_data {
 namespace fs = std::filesystem;
 
 // Users can select an existing folder. Only the files owned by these stores
@@ -90,4 +90,4 @@ inline bool Inventory(const fs::path& root, std::vector<fs::path>& files) {
     }
     return true;
 }
-}  // namespace lume::platform::windows::user_data
+}  // namespace kongdesktop::platform::windows::user_data

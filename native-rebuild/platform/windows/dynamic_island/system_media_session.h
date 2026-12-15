@@ -7,7 +7,7 @@
 #include <string_view>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 class SystemMediaSession final {
 public:
     SystemMediaSession();

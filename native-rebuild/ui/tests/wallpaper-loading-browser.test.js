@@ -8,7 +8,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('wallpaper loading recovery with production CSP and real image decoding',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:45000,
+  skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:45000,
 },async t=>{
   const root=fileURLToPath(new URL('../',import.meta.url));
   const html=await readFile(path.join(root,'index.html'),'utf8');
@@ -24,8 +24,8 @@ test('wallpaper loading recovery with production CSP and real image decoding',{
     }catch{res.writeHead(404).end();}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
-  const browser=await chromium.launch({headless:true,executablePath:process.env.LUME_BROWSER_EXECUTABLE});
+  const {chromium}=createRequire(import.meta.url)(process.env.KONGDESKTOP_PLAYWRIGHT_DIR||path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KONGDESKTOP_BROWSER_EXECUTABLE});
   try{
     const page=await browser.newPage({viewport:{width:1000,height:650}});
     const cover=await readFile(path.join(root,'assets/black-texture.webp'));
@@ -89,12 +89,12 @@ test('wallpaper loading recovery with production CSP and real image decoding',{
     await page.waitForFunction(()=>document.querySelector('.wallpaper-detail-underlay')?.naturalWidth>0);
     const evidence=path.resolve(root,'../../build-artifacts/wallpaper-loading');await mkdir(evidence,{recursive:true});
     await page.screenshot({path:path.join(evidence,'progressive-detail.png')});
-    if(process.env.LUME_UI_TEST_VIDEO)await t.test('full app buffers beyond 12 seconds, plays without downloading and switches to local after download',async()=>{
+    if(process.env.KONGDESKTOP_UI_TEST_VIDEO)await t.test('full app buffers beyond 12 seconds, plays without downloading and switches to local after download',async()=>{
       const app=await browser.newPage({viewport:{width:1100,height:720}});
-      const video=await readFile(process.env.LUME_UI_TEST_VIDEO);
+      const video=await readFile(process.env.KONGDESKTOP_UI_TEST_VIDEO);
       const errors=[];app.on('pageerror',error=>errors.push(error.message));
       let remoteVideoRequests=0;
-      await app.route(/^https:\/\/(static\.lumedesktop\.com|lume-wallpaper\.local)\//,async route=>{
+      await app.route(/^https:\/\/(static\.lumedesktop\.com|kongdesktop-wallpaper\.local)\//,async route=>{
         const url=new URL(route.request().url()),isVideo=url.pathname.endsWith('.mp4');
         if(isVideo&&url.hostname==='static.lumedesktop.com'){
           remoteVideoRequests++;
@@ -131,13 +131,13 @@ test('wallpaper loading recovery with production CSP and real image decoding',{
       await app.evaluate(()=>window.emitFlow({download:{id:'flow',status:'running',received:256,total:1024,error:''}}));
       assert.equal(await app.locator('.wallpaper-preview-video').evaluate(v=>v===window.flowVideo),true);
       await app.evaluate(()=>{
-        const item=window.flow.catalog[0],url='https://lume-wallpaper.local/downloaded.mp4';
+        const item=window.flow.catalog[0],url='https://kongdesktop-wallpaper.local/downloaded.mp4';
         const {libraryId,...cached}=item;
         window.emitFlow({catalog:[{...item,libraryId:'flow',url}],library:[{...cached,url,missing:false,official:true}],
           download:{id:'flow',status:'complete',received:1024,total:1024,error:''}});
       });
       await app.waitForFunction(()=>{const video=document.querySelector('.wallpaper-preview-video');
-        return video?.dataset.ready==='true'&&video.src.includes('lume-wallpaper.local');});
+        return video?.dataset.ready==='true'&&video.src.includes('kongdesktop-wallpaper.local');});
       assert.deepEqual(errors,[]);
       await app.screenshot({path:path.join(evidence,'app-preview-downloaded.png')});
       await app.close();

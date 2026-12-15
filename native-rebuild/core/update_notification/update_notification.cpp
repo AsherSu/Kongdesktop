@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace lume::update_notification {
+namespace kongdesktop::update_notification {
 namespace {
 constexpr std::int64_t MaxTimestamp = 253402300799999LL;
 bool ValidTimestamp(std::int64_t utcMillis) {

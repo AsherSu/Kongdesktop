@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
-using namespace lume::application_settings;
+using namespace kongdesktop::application_settings;
 namespace {
 void Check(bool ok, const char* reason) {
     if (!ok) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
@@ -34,7 +34,7 @@ int main() {
         R"({"version":"1.2.0","runtime":["native-win32"],"channel":"native-verification"})",
         R"({"version":"1.2.0","runtime":"native-win32","channel":1})"
     }) Check(EvaluateManifest(body).update.status == "incompatible", "new version requires explicit string identity, never a coerced one");
-    const std::string valid = R"({"version":"1.1.7","runtime":"native-win32","channel":"native-verification","downloadUrl":"https://www.lumedesktop.com/LumeSetup-1.1.7.exe","sha256":")" +
+    const std::string valid = R"({"version":"1.1.7","runtime":"native-win32","channel":"native-verification","downloadUrl":"https://www.lumedesktop.com/KongdesktopSetup-1.1.7.exe","sha256":")" +
         std::string(64, 'a') + R"(","size":1024})";
     const auto release = EvaluateManifest(valid, "1.0.7");
     Check(release.update.status == "available" && release.update.version == "1.1.7" && release.error.empty() && release.installer.size == 1024,

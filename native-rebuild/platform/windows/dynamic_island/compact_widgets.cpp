@@ -10,7 +10,7 @@
 #include <wincodec.h>
 #include <wrl/client.h>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 using W=dynamic_island::CompactWidget;
 using Microsoft::WRL::ComPtr;

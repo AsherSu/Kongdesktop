@@ -3,8 +3,8 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
-using namespace lume::application_settings;
-using namespace lume::update_notification;
+using namespace kongdesktop::application_settings;
+using namespace kongdesktop::update_notification;
 namespace {
 void Check(bool value, const char* reason) { if (!value) throw std::runtime_error(reason); }
 struct File final : IPreferencesFile {
@@ -61,7 +61,7 @@ void NewReleaseSameDay() {
 void OldAndInstalled() {
     File file; Policy policy(file); int shown = 0;
     Check(policy.Load(), "load old release fixture");
-    const auto old = EvaluateManifest(R"({"version":"1.0.1","downloadUrl":"https://lumedesktop.com/downloads/LumeSetup-1.0.1.exe"})");
+    const auto old = EvaluateManifest(R"({"version":"1.0.1","downloadUrl":"https://lumedesktop.com/downloads/KongdesktopSetup-1.0.1.exe"})");
     Check(policy.Complete(false, old, Today, [&](const Notice&) { ++shown; return true; }) && shown == 0,
           "official older Electron manifest stays silent automatically");
     Check(!policy.AutomaticDue(Today), "successful current check is persisted");

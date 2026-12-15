@@ -13,7 +13,7 @@
 #include <thread>
 #include <vector>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace {
 // Login hosts used by the self-check, in the order a sign-in reaches them (as
 // Folia's SELF_CHECK_HOSTS): the QR fetch first, then what confirming needs.
@@ -687,4 +687,4 @@ bool MusicProviderAccountSession::IsCurrent(const MusicProviderCredentialLease& 
     return entry.generation.load() == lease.generation && impl_->IdentityAvailableLocked(entry) &&
         entry.committed.userId == lease.userId;
 }
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

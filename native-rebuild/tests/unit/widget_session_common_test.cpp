@@ -4,7 +4,7 @@
 #include <cstring>
 #include <iostream>
 
-using namespace lume;
+using namespace kongdesktop;
 using platform::windows::WidgetAction;
 using platform::windows::WidgetMaterialState;
 namespace ws = shell::widget_session;

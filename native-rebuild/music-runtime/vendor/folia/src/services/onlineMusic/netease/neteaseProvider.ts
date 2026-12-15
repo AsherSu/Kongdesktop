@@ -292,7 +292,7 @@ const otherArtistNamesOf = (raw: unknown): string => {
     return renamed ? names.join(', ') : '';
 };
 
-import { lumeSongMembership } from '../lumeMembership';
+import { kongdesktopSongMembership } from '../kongdesktopMembership';
 
 export const normalizeNeteaseSong = (raw: unknown): UnifiedSong => {
     const normalized = typeof neteaseApi.normalizeSongResult === 'function'
@@ -324,7 +324,7 @@ export const normalizeNeteaseSong = (raw: unknown): UnifiedSong => {
             providerId: 'netease',
             mediaId: String(normalized.id),
             ...(isCloud ? { variant: 'cloud' } : {}),
-            providerData: { ...(otherArtistNames ? { otherArtistNames } : {}), ...lumeSongMembership('netease', raw) },
+            providerData: { ...(otherArtistNames ? { otherArtistNames } : {}), ...kongdesktopSongMembership('netease', raw) },
         },
     };
 };

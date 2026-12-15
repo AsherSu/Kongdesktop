@@ -8,7 +8,7 @@
 #include <cctype>
 #include <limits>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 using Json = nlohmann::json;
 constexpr wchar_t FeedHost[] = L"static.lumedesktop.com";
@@ -26,7 +26,7 @@ struct InternetHandle {
 };
 
 std::optional<std::string> FetchFeed() {
-    InternetHandle session(WinHttpOpen(L"Lume/1.1.7 (Island messages)",
+    InternetHandle session(WinHttpOpen(L"Kongdesktop/1.1.7 (Island messages)",
         WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session.value) return {};
     WinHttpSetTimeouts(session.value, 3000, 3000, 5000, 5000);

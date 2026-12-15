@@ -8,7 +8,7 @@ import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {DEFAULT_MUSIC_PREFERENCES} from '../music-preference-values.js';
 
-test('subtitle tracks render in order and react to the selected mode', {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
+test('subtitle tracks render in order and react to the selected mode', {skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:180000},async()=>{
   const ui=fileURLToPath(new URL('../',import.meta.url));
   const server=createServer(async(req,res)=>{try{
     const pathname=new URL(req.url,'http://localhost').pathname;
@@ -18,13 +18,13 @@ test('subtitle tracks render in order and react to the selected mode', {skip:pro
   }catch{res.writeHead(404).end();}});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin=`http://127.0.0.1:${server.address().port}`;
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+  const {chromium}=createRequire(import.meta.url)(process.env.KONGDESKTOP_PLAYWRIGHT_DIR||path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
   const browser=await chromium.launch({channel:'msedge'});
   try{for(const mode of ['nebbia','machi','hanabi','cappella','partita']){
     const page=await browser.newPage();page.on('pageerror',e=>console.error(mode,e.message));page.on('console',m=>{if(m.type()==='error')console.error(mode,m.text())});
     await page.goto(origin);await page.evaluate(mode=>{const f=document.createElement('iframe');f.width=900;f.height=550;document.body.append(f);
-      window.addEventListener('message',e=>{if(e.data.type==='lume-lyric-stage-ready')window.ready=true});f.src='/music-visualizers/reference'+(mode==='partita'?'':'-next')+'/index.html#'+mode;
-      window.send=state=>f.contentWindow.postMessage({type:'lume-lyric-stage',mode,state},location.origin);},mode);
+      window.addEventListener('message',e=>{if(e.data.type==='kongdesktop-lyric-stage-ready')window.ready=true});f.src='/music-visualizers/reference'+(mode==='partita'?'':'-next')+'/index.html#'+mode;
+      window.send=state=>f.contentWindow.postMessage({type:'kongdesktop-lyric-stage',mode,state},location.origin);},mode);
     await page.waitForFunction(()=>window.ready);const frame=page.frames()[1];
     const lines=[{fullText:'Original words',translation:'Translated words',romanization:'Romanized words',startTime:0,endTime:12,words:[]}];
     for(const [choice,expected] of [['both',['Romanized words','Translated words']],['romanization',['Romanized words']],['translation',['Translated words']],['none',[]],['both',['Translated words']]]){

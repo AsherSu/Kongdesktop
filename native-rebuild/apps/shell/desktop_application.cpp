@@ -2,7 +2,7 @@
 #include "platform/windows/folia_runtime_download.h"
 #include "apps/shell/desktop_service_lifecycle.h"
 #include "platform/windows/text_util.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/kongdesktop_window_ids.h"
 #include "platform/windows/ui_stall_trace.h"
 #include "apps/shell/calendar_session.h"
 #include "platform/windows/music_desktop_controls.h"
@@ -51,7 +51,7 @@
 #include "platform/windows/shell_activation.h"
 #include "platform/windows/music_system_fonts.h"
 #include "platform/windows/widget_ui/desktop_level.h"
-#include "platform/windows/widget_ui/LumeWidgetPositionEditor.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetPositionEditor.h"
 #include "apps/shell/picker_graphics.h"
 #include "apps/shell/widget_instances.h"
 #include "apps/shell/clock_session.h"
@@ -72,11 +72,11 @@
 #include <utility>
 #include <type_traits>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 using namespace platform::windows;
 namespace {
-using lume::text::Utf8;
-using lume::text::Wide;
+using kongdesktop::text::Utf8;
+using kongdesktop::text::Wide;
 TaskbarPaths TaskbarConfiguration(const DesktopApplicationOptions& options) {
     auto paths=options.taskbarPaths;
     if(options.verification)paths.allowSystemEffects=false;
@@ -218,7 +218,7 @@ struct DesktopApplication::State {
             (localNow?std::optional<calendar::Date>{localNow->date}:std::nullopt);
         if(!date)return;
         const auto schedule=todo::DefaultSchedule(*date,now,time);if(!schedule)return;
-        todo::TaskView existing;existing.id="lume-countdown";existing.title=current.title;existing.schedule=*schedule;existing.day=*date;
+        todo::TaskView existing;existing.id="kongdesktop-countdown";existing.title=current.title;existing.schedule=*schedule;existing.day=*date;
         if(current.reminder){existing.reminder.kind=todo::ReminderKind::Relative;existing.reminder.leadMilliseconds=0;}
         todo::Command seed;seed.type=todo::CommandType::Update;seed.id=existing.id;
         std::optional<TodoSheetWindow::CountdownAppearance> appearance;
@@ -266,7 +266,7 @@ struct DesktopApplication::State {
             (localNow?std::optional<calendar::Date>{localNow->date}:std::nullopt);
         if(!date)return;
         const auto schedule=todo::DefaultSchedule(*date,now,time);if(!schedule)return;
-        todo::TaskView existing;existing.id="lume-countdown-widget";existing.title=current.title;existing.schedule=*schedule;existing.day=*date;
+        todo::TaskView existing;existing.id="kongdesktop-countdown-widget";existing.title=current.title;existing.schedule=*schedule;existing.day=*date;
         todo::Command seed;seed.type=todo::CommandType::Update;seed.id=existing.id;
         OpenIslandSheet(std::move(seed),std::move(existing),now,owner,TodoSheetWindow::Mode::Countdown,
             [this,date,title=current.title,save=std::move(save)](const todo::Command& command){
@@ -525,7 +525,7 @@ struct DesktopApplication::State {
                     SetGamePreferences(settings);
                 }
                 Post(message);
-                if(!exiting){dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
+                if(!exiting){dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");kongdesktop::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");kongdesktop::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
             },
             [this](const application_settings::Preferences::PerformanceSettings& settings) {
                 return wallpaper.SetPerformanceSettings(settings);
@@ -598,7 +598,7 @@ struct DesktopApplication::State {
         if(BuiltInMusicEnabled())window.ConfigureMusicFonts(musicFonts.AssetDirectory().wstring(),
             [this](std::wstring_view filename){return musicFonts.AssetSize(filename);});
         window.SetInterfaceScale(applicationSettings.Preferences().interfaceScale);
-        window.ConfigureThreadWake(lume::window_ids::ShellWakeMessage,[this]{DrainPendingWork();});
+        window.ConfigureThreadWake(kongdesktop::window_ids::ShellWakeMessage,[this]{DrainPendingWork();});
         window.ConfigureApplicationCommands([this](std::wstring_view message){
             if(exiting)return;
             if(const auto report=ParseDiagnosticReportCommand(message)) {
@@ -648,7 +648,7 @@ struct DesktopApplication::State {
         // Each widget has its own glass settings and corner radius; the page
         // edits those of the widget it shows.
         {
-            namespace scope=lume::platform::windows::glass_scope;
+            namespace scope=kongdesktop::platform::windows::glass_scope;
             const auto reset=[this](uint32_t which){glassSettings.ResetScope(which);glassSettings.Flush();};
             const auto changed=[this]{if(!exiting)Post(glassSettings.State());};
             weather.SetGlassKind(scope::Weather,reset,changed);
@@ -785,7 +785,7 @@ struct DesktopApplication::State {
         value.create=[this]{CreateMusicDesktop();};
         return value;
     }
-    // The session number of another program's music in a music widget; Lume's
+    // The session number of another program's music in a music widget; Kongdesktop's
     // own sessions count up from one.
     static constexpr std::uint64_t kExternalMusicSession=0xFFFFFFFFFFFFFF00ull;
     bool MusicWidgetOnDesktop()const{
@@ -794,7 +794,7 @@ struct DesktopApplication::State {
         return false;
     }
     // What another player is playing, as the music widget's snapshot; nothing
-    // while Lume has a track of its own or no other player is active.
+    // while Kongdesktop has a track of its own or no other player is active.
     std::optional<music::MusicSnapshot> ExternalMusic(const music::MusicSnapshot& own){
         if(own.current||options.verification||!MusicWidgetOnDesktop())return std::nullopt;
         const auto media=systemMedia.Snapshot();
@@ -815,7 +815,7 @@ struct DesktopApplication::State {
         for(auto& extra:musicDesktopExtras)if(extra&&extra->Enabled())extra->Update(shown,other.has_value());
     }
     // Once a second: another player's track, position and state are only
-    // learnt by asking. Lume's own playback arrives through DrainPendingWork.
+    // learnt by asking. Kongdesktop's own playback arrives through DrainPendingWork.
     inline static State* externalMusicOwner=nullptr;
     static void CALLBACK ExternalMusicTick(HWND,UINT,UINT_PTR,DWORD){
         auto* self=externalMusicOwner;
@@ -850,8 +850,8 @@ struct DesktopApplication::State {
     std::unique_ptr<MusicDesktopSession> MakeMusicDesktopExtra(std::size_t index){
         auto value=DesktopMusicOptions();
         value.path=MusicDesktopExtraPath(index);
-        value.glassScope=lume::platform::windows::glass_scope::ForInstance(
-            lume::platform::windows::glass_scope::Music,static_cast<std::uint32_t>(index+1));
+        value.glassScope=kongdesktop::platform::windows::glass_scope::ForInstance(
+            kongdesktop::platform::windows::glass_scope::Music,static_cast<std::uint32_t>(index+1));
         value.mediaControls=false;
         value.notify={};
         auto session=std::make_unique<MusicDesktopSession>(appInstance,std::move(value),
@@ -1013,7 +1013,7 @@ struct DesktopApplication::State {
             ?L"{\"version\":1,\"type\":\"reminder-status\",\"available\":true}"
             :L"{\"version\":1,\"type\":\"reminder-status\",\"available\":false}");
     }
-    void Wake(){if(thread)PostThreadMessageW(thread,lume::window_ids::ShellWakeMessage,0,0);}
+    void Wake(){if(thread)PostThreadMessageW(thread,kongdesktop::window_ids::ShellWakeMessage,0,0);}
     void RecordDiagnosticMessage(std::string_view bytes) {diagnosticOperations.Record(bytes);}
     void Post(const std::wstring& message){
         TraceState(message);
@@ -1053,7 +1053,7 @@ struct DesktopApplication::State {
         auto& last=tracedStates[type];
         if(signature.empty()||last==signature)return;
         last=signature;
-        lume::platform::windows::diag::Log("state",type+signature);
+        kongdesktop::platform::windows::diag::Log("state",type+signature);
     }
     nlohmann::json ModuleStates() {
         auto modules=nlohmann::json::object();
@@ -1074,10 +1074,10 @@ struct DesktopApplication::State {
     DiagnosticReportInput DiagnosticInput(const std::string& note) {
         DiagnosticReportInput input;
         input.dataDirectory=std::filesystem::u8path(options.applicationSettings.dataDirectory);
-        input.logDirectory=lume::platform::windows::diag::Directory();
+        input.logDirectory=kongdesktop::platform::windows::diag::Directory();
         wchar_t executable[MAX_PATH]{};
         if(GetModuleFileNameW(nullptr,executable,MAX_PATH))input.installDirectory=std::filesystem::path(executable).parent_path();
-        input.version=lume::application_settings::CurrentVersion;
+        input.version=kongdesktop::application_settings::CurrentVersion;
         input.note=note;
         input.modules=ModuleStates();
         return input;
@@ -1110,12 +1110,12 @@ struct DesktopApplication::State {
     }
     void LogChecks(const std::vector<SelfCheck>& checks) {
         for(const auto& check:checks)
-            lume::platform::windows::diag::Log("self-check",std::string(CheckStatusName(check.status))+" "+check.id+": "+check.detail);
+            kongdesktop::platform::windows::diag::Log("self-check",std::string(CheckStatusName(check.status))+" "+check.id+": "+check.detail);
     }
     // Startup: tell the user once about each new set of problems, not every boot.
     void NotifyChecks(const std::vector<SelfCheck>& checks) {
         const auto signature=SelfCheckSignature(checks);
-        const auto folder=lume::platform::windows::diag::Directory();
+        const auto folder=kongdesktop::platform::windows::diag::Directory();
         if(folder.empty())return;
         const auto file=folder/L"self-check-notified.txt";
         std::string previous;
@@ -1125,7 +1125,7 @@ struct DesktopApplication::State {
         if(signature.empty()||!diagnosticTray||options.verification||exiting)return;
         std::string titles;
         for(const auto& check:checks)if(check.status==CheckStatus::Problem)titles+=(titles.empty()?"":"、")+check.title;
-        diagnosticTray->ShowNotice(L"Lume 自检发现问题",Wide("“"+titles+"”可能无法正常工作。点击查看原因和解决办法。"));
+        diagnosticTray->ShowNotice(L"Kongdesktop 自检发现问题",Wide("“"+titles+"”可能无法正常工作。点击查看原因和解决办法。"));
     }
     void DrainReport() {
         const auto result=diagnosticJobs.Drain();
@@ -1152,7 +1152,7 @@ struct DesktopApplication::State {
         }
     }
     void OpenLogFolder() {
-        const auto folder=lume::platform::windows::diag::Directory();
+        const auto folder=kongdesktop::platform::windows::diag::Directory();
         if(!folder.empty())ShellExecuteW(nullptr,L"open",folder.c_str(),nullptr,nullptr,SW_SHOWNORMAL);
     }
     void NotifyDiagnosticIssue() {
@@ -1401,7 +1401,7 @@ struct DesktopApplication::State {
         struct StopExternalMusic{UINT_PTR timer;~StopExternalMusic(){if(timer)KillTimer(nullptr,timer);externalMusicOwner=nullptr;}} stopExternalMusic{externalMusicTimer};
         const auto initialized=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);if(FAILED(initialized))return 1;
         // Display permissions must be ready before any restored widget can show.
-        lume::platform::windows::desktop_level::Watcher desktopLevel;
+        kongdesktop::platform::windows::desktop_level::Watcher desktopLevel;
         if(!options.verification) {
             SetGamePreferences(applicationSettings.Preferences());
             window_layer::balancedPolicy=[this](const auto& context){return ObserveGame(context);};
@@ -1409,10 +1409,10 @@ struct DesktopApplication::State {
             // suppression disabled while resource balancing still runs.
             desktopLevel.Start(instance, false);
         }
-        lume::platform::windows::window_layer::observer=[](HWND window, auto kind, bool hidden){
-            DWORD pid=0;const auto& state=lume::platform::windows::window_layer::context;
+        kongdesktop::platform::windows::window_layer::observer=[](HWND window, auto kind, bool hidden){
+            DWORD pid=0;const auto& state=kongdesktop::platform::windows::window_layer::context;
             GetWindowThreadProcessId(state.foreground,&pid);
-            lume::platform::windows::diag::Log("window-policy", "role="+std::to_string(static_cast<int>(kind))+
+            kongdesktop::platform::windows::diag::Log("window-policy", "role="+std::to_string(static_cast<int>(kind))+
                 (hidden?" suppressed":" restored")+" foregroundPid="+std::to_string(pid)+
                 " protectedDisplays="+std::to_string(state.allDisplays?-1:static_cast<int>(state.fullscreen.size()))+
                 " topmost="+std::to_string((GetWindowLongPtrW(window,GWL_EXSTYLE)&WS_EX_TOPMOST)!=0)+
@@ -1434,7 +1434,7 @@ struct DesktopApplication::State {
             diagnostics::FeatureEnabled?std::function<void()>([this]{ObserveNativeEffects();}):std::function<void()>{});
         diagnosticTray=trayAvailable?&tray:nullptr;
         // The tray window lives on this UI thread: it answers the hang probe.
-        if(trayAvailable&&!options.verification)lume::platform::windows::diag::StartHangWatch(tray.Window());
+        if(trayAvailable&&!options.verification)kongdesktop::platform::windows::diag::StartHangWatch(tray.Window());
         if(trayAvailable&&!options.verification)StartDiagnosticJob(DiagnosticJob::StartupCheck,{});
         if(!options.initialLoginCallback.empty()) {
             account.HandleCallback(options.initialLoginCallback);
@@ -1464,13 +1464,13 @@ struct DesktopApplication::State {
             // editor's repost. PostQuitMessage is synthesized only after pending
             // messages, so a filtered PeekMessage is not a reliable drain.
             // Opening and drag summaries share the bounded diagnostic frame log.
-            if(const auto directory=lume::platform::windows::diag::Directory();!directory.empty())
-                lume::platform::windows::ui_stall::SetLogPath((directory/L"launchpad-frames.log").wstring());
+            if(const auto directory=kongdesktop::platform::windows::diag::Directory();!directory.empty())
+                kongdesktop::platform::windows::ui_stall::SetLogPath((directory/L"launchpad-frames.log").wstring());
             while((!exiting||awaitingQuit)&&!opening&&(options.startHidden||lifecycle.HasWork())&&trayAvailable){
                 MSG message{};const int got=GetMessageW(&message,nullptr,0,0);
                 if(got<=0){exiting=true;awaitingQuit=false;break;}
-                if(message.message==lume::window_ids::ShellWakeMessage){DrainPendingWork();continue;}
-                TranslateMessage(&message);lume::platform::windows::ui_stall::Run(message);
+                if(message.message==kongdesktop::window_ids::ShellWakeMessage){DrainPendingWork();continue;}
+                TranslateMessage(&message);kongdesktop::platform::windows::ui_stall::Run(message);
             }
             showManager=opening;
         }while(!exiting&&opening);
@@ -1508,11 +1508,11 @@ struct DesktopApplication::State {
     std::string dockCoverKey;
     std::shared_ptr<const platform::windows::WidgetBitmap> dockCover;
     DynamicIslandSession dynamicIsland;
-    lume::platform::windows::MusicCoverResolver islandCovers{[this]{Wake();}};
+    kongdesktop::platform::windows::MusicCoverResolver islandCovers{[this]{Wake();}};
     IslandMediaAdapter islandMediaAdapter{
         [this](const music::Track& track){return islandCovers.Resolve(track);},
         [this]{return music.CurrentLyrics();},LyricCuesOf};
-    lume::platform::windows::TodoSheetWindow islandEditor;
+    kongdesktop::platform::windows::TodoSheetWindow islandEditor;
     IslandTodoAdapter islandTodos{todos};
     // One protocol for every page that shows the shared to-do board.
     TodoBoard todoBoard{todos.get(),[this](const std::string& id,calendar::Date day){OpenIslandTodoEditor(id,day);}};
@@ -1584,40 +1584,40 @@ HWND DesktopApplication::ManagerHandle()const{return state_->window.Handle();}
 bool DesktopApplication::ManagerReady()const{return state_->ready&&state_->window.Handle();}
 }
 int RunDesktopApplication(HINSTANCE instance){
-    const auto launch=lume::platform::windows::CurrentShellLaunch();
-    if(launch.kind==lume::platform::windows::ShellLaunchKind::Invalid)return 2;
-    HANDLE singleton=CreateMutexW(nullptr,TRUE,L"Local\\LumeNativeShell1021");
+    const auto launch=kongdesktop::platform::windows::CurrentShellLaunch();
+    if(launch.kind==kongdesktop::platform::windows::ShellLaunchKind::Invalid)return 2;
+    HANDLE singleton=CreateMutexW(nullptr,TRUE,L"Local\\KongdesktopNativeShell1021");
     if(!singleton)return 1;
     if(GetLastError()==ERROR_ALREADY_EXISTS){
-        HWND existing=FindWindowW(lume::window_ids::TrayClass,nullptr);
-        if(launch.kind==lume::platform::windows::ShellLaunchKind::LoginCallback) {
+        HWND existing=FindWindowW(kongdesktop::window_ids::TrayClass,nullptr);
+        if(launch.kind==kongdesktop::platform::windows::ShellLaunchKind::LoginCallback) {
             const auto deadline=GetTickCount64()+2000;
-            while(!existing&&GetTickCount64()<deadline){Sleep(40);existing=FindWindowW(lume::window_ids::TrayClass,nullptr);}
-            const bool forwarded=lume::platform::windows::ForwardLoginActivation(existing,launch.callback);
+            while(!existing&&GetTickCount64()<deadline){Sleep(40);existing=FindWindowW(kongdesktop::window_ids::TrayClass,nullptr);}
+            const bool forwarded=kongdesktop::platform::windows::ForwardLoginActivation(existing,launch.callback);
             CloseHandle(singleton);return forwarded?0:2;
         }
-        if(existing&&launch.kind!=lume::platform::windows::ShellLaunchKind::TrayOnly)PostMessageW(existing,lume::window_ids::TrayOpenMessage,0,0);
+        if(existing&&launch.kind!=kongdesktop::platform::windows::ShellLaunchKind::TrayOnly)PostMessageW(existing,kongdesktop::window_ids::TrayOpenMessage,0,0);
         CloseHandle(singleton);return 0;
     }
-    lume::shell::DesktopApplicationOptions options;
+    kongdesktop::shell::DesktopApplicationOptions options;
     // Before anything resolves a data path: honour a folder chosen in Settings.
     std::string dataMoveError;
-    lume::platform::windows::ApplyPendingDataMove(dataMoveError);
-    if(const auto dataRoot=lume::platform::windows::GetUserDataRootPath();!dataRoot.empty())
-        lume::platform::windows::diag::Initialize(std::filesystem::u8path(dataRoot)/L"Diagnostics");
-    lume::platform::windows::diag::InstallCrashHandler();
-    if(!dataMoveError.empty())lume::platform::windows::diag::Log("app","data directory: "+dataMoveError);
-    lume::platform::windows::diag::Log("app",std::string("Lume ")+lume::application_settings::CurrentVersion+" started"+
-        (launch.kind==lume::platform::windows::ShellLaunchKind::TrayOnly?" at sign-in (tray only)":"")+", pid "+std::to_string(GetCurrentProcessId()));
+    kongdesktop::platform::windows::ApplyPendingDataMove(dataMoveError);
+    if(const auto dataRoot=kongdesktop::platform::windows::GetUserDataRootPath();!dataRoot.empty())
+        kongdesktop::platform::windows::diag::Initialize(std::filesystem::u8path(dataRoot)/L"Diagnostics");
+    kongdesktop::platform::windows::diag::InstallCrashHandler();
+    if(!dataMoveError.empty())kongdesktop::platform::windows::diag::Log("app","data directory: "+dataMoveError);
+    kongdesktop::platform::windows::diag::Log("app",std::string("Kongdesktop ")+kongdesktop::application_settings::CurrentVersion+" started"+
+        (launch.kind==kongdesktop::platform::windows::ShellLaunchKind::TrayOnly?" at sign-in (tray only)":"")+", pid "+std::to_string(GetCurrentProcessId()));
     // The environment once per run, off the startup path.
     std::thread([]{
         try {
-            const auto system=lume::shell::DescribeSystem();
-            lume::platform::windows::diag::Log("app","environment "+nlohmann::json{{"windows",system["windows"]},{"gpus",system["hardware"]["gpus"]},
+            const auto system=kongdesktop::shell::DescribeSystem();
+            kongdesktop::platform::windows::diag::Log("app","environment "+nlohmann::json{{"windows",system["windows"]},{"gpus",system["hardware"]["gpus"]},
                 {"displays",system["displays"]},{"appearance",system["appearance"]},{"shell",system["shell"]}}.dump(-1,' ',false,nlohmann::json::error_handler_t::replace));
         } catch(...) {}
     }).detach();
-    options.startHidden=launch.kind==lume::platform::windows::ShellLaunchKind::TrayOnly;
+    options.startHidden=launch.kind==kongdesktop::platform::windows::ShellLaunchKind::TrayOnly;
     // Temporary product visibility only; saved radial and notes files remain
     // untouched so both features can be restored for the next iteration.
     options.radialVisible=false;
@@ -1626,38 +1626,38 @@ int RunDesktopApplication(HINSTANCE instance){
     // started, its preferences kept.
     options.minimizeVisible=false;
     options.initialLoginCallback=launch.callback;
-    options.applicationSettings.preferencesPath=lume::platform::windows::GetApplicationSettingsPath();
+    options.applicationSettings.preferencesPath=kongdesktop::platform::windows::GetApplicationSettingsPath();
     // The settings page only displays these; resolved here so the session stays
     // free of platform dependencies.
-    options.applicationSettings.dataDirectory=lume::platform::windows::GetUserDataRootPath();
-    options.applicationSettings.pendingDataDirectory=lume::platform::windows::PendingDataDirectory();
+    options.applicationSettings.dataDirectory=kongdesktop::platform::windows::GetUserDataRootPath();
+    options.applicationSettings.pendingDataDirectory=kongdesktop::platform::windows::PendingDataDirectory();
     options.applicationSettings.dataDirectoryError=dataMoveError;
-    options.applicationSettings.setDataDirectory=lume::platform::windows::SetDataDirectoryChoice;
+    options.applicationSettings.setDataDirectory=kongdesktop::platform::windows::SetDataDirectoryChoice;
     options.applicationSettings.wallpaperDirectory=[](const std::string& preferred){
-        return lume::platform::windows::GetWallpaperRootPath(preferred);
+        return kongdesktop::platform::windows::GetWallpaperRootPath(preferred);
     };
-    options.diagnosticsPath=lume::platform::windows::GetDiagnosticsPath();
+    options.diagnosticsPath=kongdesktop::platform::windows::GetDiagnosticsPath();
     if(!options.applicationSettings.preferencesPath.empty())
         options.glassSettingsPath=(std::filesystem::u8path(options.applicationSettings.preferencesPath).parent_path()/L"glass-settings.json").u8string();
     if(!options.applicationSettings.preferencesPath.empty())
         options.updateNotification.statePath=(std::filesystem::u8path(options.applicationSettings.preferencesPath).parent_path()/L"update-notification.json").u8string();
-    options.accountOptions.storageDirectory=lume::platform::windows::GetAccountRootPath();
-    options.clockPreferencesPath=lume::platform::windows::GetUiPreferencesPath();
-    options.calendarPreferencesPath=lume::platform::windows::GetCalendarPreferencesPath();
-    options.performancePreferencesPath=lume::platform::windows::GetPerformancePreferencesPath();
-    options.pomodoroPreferencesPath=lume::platform::windows::GetPomodoroPreferencesPath();
-    options.countdownPreferencesPath=lume::platform::windows::GetCountdownPreferencesPath();
-    options.momentsPreferencesPath=lume::platform::windows::GetMomentsPreferencesPath();
-    options.spectrumPreferencesPath=lume::platform::windows::GetSpectrumPreferencesPath();
-    options.almanacPreferencesPath=lume::platform::windows::GetAlmanacPreferencesPath();
-    options.todayTodoPreferencesPath=lume::platform::windows::GetTodayTodoPreferencesPath();
-    options.weatherPreferencesPath=lume::platform::windows::GetWeatherPreferencesPath();
-    options.organizerPreferencesPath=lume::platform::windows::GetOrganizerPreferencesPath();
-    options.radial.preferencesPath=lume::platform::windows::GetRadialPreferencesPath();
-    options.dock.preferencesPath=lume::platform::windows::GetDockPreferencesPath();
-    options.dynamicIslandPreferencesPath=lume::platform::windows::GetDynamicIslandPreferencesPath();
-    options.desktopIconsPreferencesPath=lume::platform::windows::GetDesktopIconsPreferencesPath();
-    options.taskbarPaths.stateFile=lume::platform::windows::GetTaskbarPreferencesPath();
+    options.accountOptions.storageDirectory=kongdesktop::platform::windows::GetAccountRootPath();
+    options.clockPreferencesPath=kongdesktop::platform::windows::GetUiPreferencesPath();
+    options.calendarPreferencesPath=kongdesktop::platform::windows::GetCalendarPreferencesPath();
+    options.performancePreferencesPath=kongdesktop::platform::windows::GetPerformancePreferencesPath();
+    options.pomodoroPreferencesPath=kongdesktop::platform::windows::GetPomodoroPreferencesPath();
+    options.countdownPreferencesPath=kongdesktop::platform::windows::GetCountdownPreferencesPath();
+    options.momentsPreferencesPath=kongdesktop::platform::windows::GetMomentsPreferencesPath();
+    options.spectrumPreferencesPath=kongdesktop::platform::windows::GetSpectrumPreferencesPath();
+    options.almanacPreferencesPath=kongdesktop::platform::windows::GetAlmanacPreferencesPath();
+    options.todayTodoPreferencesPath=kongdesktop::platform::windows::GetTodayTodoPreferencesPath();
+    options.weatherPreferencesPath=kongdesktop::platform::windows::GetWeatherPreferencesPath();
+    options.organizerPreferencesPath=kongdesktop::platform::windows::GetOrganizerPreferencesPath();
+    options.radial.preferencesPath=kongdesktop::platform::windows::GetRadialPreferencesPath();
+    options.dock.preferencesPath=kongdesktop::platform::windows::GetDockPreferencesPath();
+    options.dynamicIslandPreferencesPath=kongdesktop::platform::windows::GetDynamicIslandPreferencesPath();
+    options.desktopIconsPreferencesPath=kongdesktop::platform::windows::GetDesktopIconsPreferencesPath();
+    options.taskbarPaths.stateFile=kongdesktop::platform::windows::GetTaskbarPreferencesPath();
     if(!options.taskbarPaths.stateFile.empty())
         options.taskbarPaths.cacheRoot=std::filesystem::u8path(options.taskbarPaths.stateFile).parent_path()/L"native-taskbar-runtime";
     std::wstring executable(32768,L'\0');
@@ -1668,15 +1668,15 @@ int RunDesktopApplication(HINSTANCE instance){
         options.wallpaperOptions.executable=(std::filesystem::path(executable).parent_path()/L"wallpaper-runtime"/L"mpv.exe").wstring();
     }
     options.taskbarPaths.allowSystemEffects=true;
-    options.minimizePreferencesPath=lume::platform::windows::GetMinimizePreferencesPath();
-    const auto dataRoot=lume::platform::windows::GetUserDataRootPath();
+    options.minimizePreferencesPath=kongdesktop::platform::windows::GetMinimizePreferencesPath();
+    const auto dataRoot=kongdesktop::platform::windows::GetUserDataRootPath();
     if(!dataRoot.empty()) {
         const auto directory=std::filesystem::u8path(dataRoot);
         options.musicDesktop.path=(directory/L"music-widget.json").u8string();
         options.notesPath=(directory/L"notes.json").u8string();
         options.notesWidgetPath=(directory/L"notes-widget.json").u8string();
         try {
-            std::thread([directory]{lume::platform::windows::RemoveRetiredFoliaCache(directory);}).detach();
+            std::thread([directory]{kongdesktop::platform::windows::RemoveRetiredFoliaCache(directory);}).detach();
         } catch(const std::system_error&) {
             // Retry on a subsequent launch if this worker could not start.
         }
@@ -1685,16 +1685,16 @@ int RunDesktopApplication(HINSTANCE instance){
     // explicit choice from Settings wins, otherwise it follows the program.
     std::string wallpaperDirectory;
     if(!options.applicationSettings.preferencesPath.empty()){
-        lume::platform::windows::LocalSettingsFileStore settingsFile;
+        kongdesktop::platform::windows::LocalSettingsFileStore settingsFile;
         std::string bytes;
         if(settingsFile.Read(options.applicationSettings.preferencesPath,bytes)){
-            const auto decoded=lume::application_settings::DecodePreferences(bytes);
+            const auto decoded=kongdesktop::application_settings::DecodePreferences(bytes);
             if(decoded.error.empty())wallpaperDirectory=decoded.preferences.wallpaperDirectory;
         }
     }
-    options.wallpaperOptions.root=lume::platform::windows::GetWallpaperRootPath(wallpaperDirectory);
+    options.wallpaperOptions.root=kongdesktop::platform::windows::GetWallpaperRootPath(wallpaperDirectory);
     int result=1;
-    {lume::shell::DesktopApplication app(instance,std::move(options));result=app.Run();}
-    lume::platform::windows::diag::Log("app","exited, code "+std::to_string(result));
+    {kongdesktop::shell::DesktopApplication app(instance,std::move(options));result=app.Run();}
+    kongdesktop::platform::windows::diag::Log("app","exited, code "+std::to_string(result));
     ReleaseMutex(singleton);CloseHandle(singleton);return result;
 }

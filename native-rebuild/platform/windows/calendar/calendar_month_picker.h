@@ -3,7 +3,7 @@
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include <windows.h>
 #include <functional>
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 class CalendarMonthPicker final {
 public:
     CalendarMonthPicker()=default;

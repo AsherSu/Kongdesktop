@@ -32,9 +32,9 @@ test('eight quick fonts and default remain, and the system picker follows loaded
 });
 
 test('initial imported font markup hides its internal alias in both visible and proxy labels',()=>{
-  const family=`LumeImportedFont_${'a'.repeat(32)}`;
+  const family=`KongdesktopImportedFont_${'a'.repeat(32)}`;
   const markup=musicSettings({loaded:true,preferences:{...DEFAULT_MUSIC_PREFERENCES,fontFamily:family}});
   assert.match(markup,new RegExp(`<option value="${family}" selected>已导入字体</option>`));
   assert.match(markup,/<button[^>]*data-music-font-trigger="quick"[^>]*>已导入字体<\/button>/);
-  assert.doesNotMatch(markup,/>LumeImportedFont_/);
+  assert.doesNotMatch(markup,/>KongdesktopImportedFont_/);
 });

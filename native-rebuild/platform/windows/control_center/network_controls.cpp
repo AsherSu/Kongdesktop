@@ -13,9 +13,9 @@
 #include <mutex>
 #include <set>
 
-namespace lume::platform::windows::control_center {
+namespace kongdesktop::platform::windows::control_center {
 namespace {
-// Profiles Lume created in this session, removed again if they never connect.
+// Profiles Kongdesktop created in this session, removed again if they never connect.
 std::mutex createdMutex;
 std::set<std::wstring> created;
 
@@ -276,4 +276,4 @@ std::uint32_t AccentColor() {
         return (static_cast<std::uint32_t>(color.R) << 16) | (static_cast<std::uint32_t>(color.G) << 8) | color.B;
     } catch (...) { return 0x0067c0; }
 }
-}  // namespace lume::platform::windows::control_center
+}  // namespace kongdesktop::platform::windows::control_center

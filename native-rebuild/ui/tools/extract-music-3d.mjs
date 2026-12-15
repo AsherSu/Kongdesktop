@@ -35,7 +35,7 @@ const sourcePaths = [
 ];
 
 function loadEsbuild() {
-  const candidates = [process.env.LUME_ESBUILD_PATH];
+  const candidates = [process.env.KONGDESKTOP_ESBUILD_PATH];
   if (reference) {
     candidates.push(path.join(reference, 'node_modules/esbuild'));
     const pnpm = path.join(reference, 'node_modules/.pnpm');
@@ -51,10 +51,10 @@ function loadEsbuild() {
       const root = path.dirname(require.resolve(`${candidate}/package.json`));
       return {...loaded, license: readFileSync(path.join(root, 'LICENSE.md'))};
     } catch (error) {
-      if (candidate === process.env.LUME_ESBUILD_PATH || !['MODULE_NOT_FOUND', 'ERR_MODULE_NOT_FOUND'].includes(error.code)) throw error;
+      if (candidate === process.env.KONGDESKTOP_ESBUILD_PATH || !['MODULE_NOT_FOUND', 'ERR_MODULE_NOT_FOUND'].includes(error.code)) throw error;
     }
   }
-  throw new Error(`Set LUME_ESBUILD_PATH to an existing esbuild ${esbuildVersion} package directory; no installer is run.`);
+  throw new Error(`Set KONGDESKTOP_ESBUILD_PATH to an existing esbuild ${esbuildVersion} package directory; no installer is run.`);
 }
 
 // Exact, counted substitutions fail closed when the legacy implementation changes.

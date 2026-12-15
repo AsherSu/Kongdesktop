@@ -5,8 +5,8 @@
 #include <cstdlib>
 #include <iostream>
 
-using namespace lume::platform::windows;
-using lume::calendar::Material;
+using namespace kongdesktop::platform::windows;
+using kongdesktop::calendar::Material;
 
 namespace {
 void Check(bool ok, const char* why) {
@@ -18,8 +18,8 @@ void Check(bool ok, const char* why) {
 
 void CheckCalendarBackground() {
     CalendarRenderer renderer;
-    lume::calendar::CalendarModel model({2026, 11, 15});
-    lume::calendar::Preferences prefs;
+    kongdesktop::calendar::CalendarModel model({2026, 11, 15});
+    kongdesktop::calendar::Preferences prefs;
     for (unsigned dpi : {96u, 120u, 144u, 192u}) {
         for (auto material : {Material::LiquidGlass, Material::FrostedGlass, Material::Solid}) {
             prefs.ActiveAppearance().material = material;

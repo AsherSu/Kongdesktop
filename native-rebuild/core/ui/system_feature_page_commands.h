@@ -4,7 +4,7 @@
 #include "core/minimize_animation/minimize_animation.h"
 #include <optional>
 
-namespace lume::ui {
+namespace kongdesktop::ui {
 inline std::optional<taskbar::Preferences> TaskbarPreferencesForPage(
     PageCommand command,taskbar::Preferences next) {
     switch(command) {

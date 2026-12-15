@@ -20,8 +20,8 @@ function dependency(name) {
     return require(path.join(store,entry,'node_modules',name));
   }
 }
-const esbuild=process.env.LUME_ESBUILD_PATH
-  ? createRequire(import.meta.url)(process.env.LUME_ESBUILD_PATH):dependency('esbuild');
+const esbuild=process.env.KONGDESKTOP_ESBUILD_PATH
+  ? createRequire(import.meta.url)(process.env.KONGDESKTOP_ESBUILD_PATH):dependency('esbuild');
 const prefix='src/components/liquid-glass/';
 const files=['LiquidGlassRenderer.ts','liquidGlassShaders.ts','liquidGlassPreset.ts',
   'liquidGlassModel.ts','LiquidGlassSceneComposition.ts','sceneOverflow.ts','LiquidGlassSceneCapture.ts'];

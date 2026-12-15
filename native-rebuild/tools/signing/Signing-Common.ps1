@@ -1,6 +1,6 @@
 # Shared by packaging and the Inno Setup callback. Only public certificate
 # selectors are accepted; the registered key provider owns the private key.
-function Initialize-LumeSigningPowerShellModules {
+function Initialize-KongdesktopSigningPowerShellModules {
     # A Windows PowerShell child of pwsh/Inno can inherit a module search path
     # that omits its own system modules. Select this host's built-in modules
     # explicitly for certificates, hashing, JSON and file I/O, without relying
@@ -21,12 +21,12 @@ function Initialize-LumeSigningPowerShellModules {
     }
 }
 
-function Initialize-LumeSigningSecurityModule {
+function Initialize-KongdesktopSigningSecurityModule {
     # Preserve the existing standalone provider probe entry point.
-    Initialize-LumeSigningPowerShellModules
+    Initialize-KongdesktopSigningPowerShellModules
 }
 
-function Find-LumeSigningSdkTool {
+function Find-KongdesktopSigningSdkTool {
     param([Parameter(Mandatory=$true)][string]$Name, [string]$ExplicitPath)
     if ($ExplicitPath) {
         $resolved = (Resolve-Path -LiteralPath $ExplicitPath -ErrorAction Stop).Path
@@ -46,7 +46,7 @@ function Find-LumeSigningSdkTool {
     throw "$Name was not found. Install the Windows SDK or provide its exact path."
 }
 
-function Assert-LumeSigningCertificate {
+function Assert-KongdesktopSigningCertificate {
     param([Parameter(Mandatory=$true)]$Certificate)
     if (-not $Certificate.HasPrivateKey) { throw 'The code-signing certificate has no usable registered private-key provider.' }
     $now = Get-Date
@@ -68,13 +68,13 @@ function Assert-LumeSigningCertificate {
     try {
         $chain.ChainPolicy.RevocationMode = [Security.Cryptography.X509Certificates.X509RevocationMode]::Online
         # OidCollection.Add returns an index. Do not leak it into the caller's
-        # pipeline: New-LumeCodeSigningContext must return exactly one object.
+        # pipeline: New-KongdesktopCodeSigningContext must return exactly one object.
         [void]$chain.ChainPolicy.ApplicationPolicy.Add([Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.3'))
         if (-not $chain.Build($Certificate)) { throw 'The signing certificate does not have an already trusted, valid code-signing chain.' }
     } finally { $chain.Dispose() }
 }
 
-function New-LumeCodeSigningContext {
+function New-KongdesktopCodeSigningContext {
     param(
         [Parameter(Mandatory=$true)][string]$CertificateThumbprint,
         [ValidateSet('CurrentUser','LocalMachine')][string]$CertificateStoreLocation = 'CurrentUser',
@@ -87,42 +87,42 @@ function New-LumeCodeSigningContext {
             $TimestampUrl.UserInfo -or -not $TimestampUrl.Host -or $TimestampUrl.Fragment) {
         throw 'TimestampUrl must be an HTTP(S) RFC 3161 endpoint without credentials or a fragment.'
     }
-    Initialize-LumeSigningPowerShellModules
+    Initialize-KongdesktopSigningPowerShellModules
     $certificate = Get-Item -LiteralPath ("Cert:\$CertificateStoreLocation\My\$thumbprint") -ErrorAction Stop
-    Assert-LumeSigningCertificate $certificate
+    Assert-KongdesktopSigningCertificate $certificate
     return [pscustomobject]@{
         Thumbprint = $thumbprint
         Subject = $certificate.Subject
         CertificateStoreLocation = $CertificateStoreLocation
         TimestampUrl = $TimestampUrl.AbsoluteUri
-        SignToolPath = Find-LumeSigningSdkTool 'signtool.exe' $SignToolPath
+        SignToolPath = Find-KongdesktopSigningSdkTool 'signtool.exe' $SignToolPath
     }
 }
 
-function Get-LumeOwnedSigningFiles {
+function Get-KongdesktopOwnedSigningFiles {
     param([switch]$WithoutMusicHost)
     # Shell build products. Sign-TaskbarPayload.ps1 handles the forked taskbar
     # binaries before CMake pins the signed payload hashes.
-    $files = @('LumeLauncher.exe', 'LumeShell.exe', 'LumeMusicHost.exe', 'LumeIconHost.exe', 'LumeGlass.dll',
-        'LumeMinimizeHost32.exe', 'LumeMinimizeHost64.exe', 'LumeMinimizeHook32.dll', 'LumeMinimizeHook64.dll',
-        'LumeSetupShutdown.exe', 'lume-mpv-stream.dll')
-    if ($WithoutMusicHost) { return @($files | Where-Object { $_ -ne 'LumeMusicHost.exe' }) }
+    $files = @('KongdesktopLauncher.exe', 'KongdesktopShell.exe', 'KongdesktopMusicHost.exe', 'KongdesktopIconHost.exe', 'KongdesktopGlass.dll',
+        'KongdesktopMinimizeHost32.exe', 'KongdesktopMinimizeHost64.exe', 'KongdesktopMinimizeHook32.dll', 'KongdesktopMinimizeHook64.dll',
+        'KongdesktopSetupShutdown.exe', 'kongdesktop-mpv-stream.dll')
+    if ($WithoutMusicHost) { return @($files | Where-Object { $_ -ne 'KongdesktopMusicHost.exe' }) }
     return $files
 }
 
-function Write-LumeSigningCMakeCache {
+function Write-KongdesktopSigningCMakeCache {
     param([Parameter(Mandatory=$true)]$Context, [Parameter(Mandatory=$true)][string]$Path)
     # CMake bracket arguments preserve quotes, semicolons and Unicode in the DN.
     # Never splice the Subject into a shell command or a quoted CMake string.
     $delimiter = '===='
     while ($Context.Subject.Contains(']' + $delimiter + ']')) { $delimiter += '=' }
-    $content = 'set(LUME_NOTIFICATION_IDENTITY ON CACHE BOOL "" FORCE)' + "`n" +
-        'set(LUME_NOTIFICATION_IDENTITY_PUBLISHER [' + $delimiter + '[' + $Context.Subject + ']' + $delimiter +
+    $content = 'set(KONGDESKTOP_NOTIFICATION_IDENTITY ON CACHE BOOL "" FORCE)' + "`n" +
+        'set(KONGDESKTOP_NOTIFICATION_IDENTITY_PUBLISHER [' + $delimiter + '[' + $Context.Subject + ']' + $delimiter +
         '] CACHE STRING "Exact signing certificate Subject" FORCE)' + "`n"
     [IO.File]::WriteAllText([IO.Path]::GetFullPath($Path), $content, [Text.UTF8Encoding]::new($false))
 }
 
-function Assert-LumeSignedFile {
+function Assert-KongdesktopSignedFile {
     param([Parameter(Mandatory=$true)][string]$Path, [Parameter(Mandatory=$true)]$Context)
     $resolved = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
     $signature = Get-AuthenticodeSignature -LiteralPath $resolved
@@ -144,7 +144,7 @@ function Assert-LumeSignedFile {
     }
 }
 
-function Invoke-LumeCodeSignFile {
+function Invoke-KongdesktopCodeSignFile {
     param([Parameter(Mandatory=$true)][string]$Path, [Parameter(Mandatory=$true)]$Context)
     $resolved = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
     if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) { throw "Signing input is not a file: $resolved" }
@@ -154,18 +154,18 @@ function Invoke-LumeCodeSignFile {
         $existing.SignerCertificate.Subject -ceq $Context.Subject -and $existing.TimeStamperCertificate
     if (-not $reused) {
         $arguments = @('sign', '/fd', 'SHA256', '/sha1', $Context.Thumbprint, '/s', 'My',
-            '/tr', $Context.TimestampUrl, '/td', 'SHA256', '/d', 'Lume')
+            '/tr', $Context.TimestampUrl, '/td', 'SHA256', '/d', 'Kongdesktop')
         if ($Context.CertificateStoreLocation -eq 'LocalMachine') { $arguments += '/sm' }
         $arguments += $resolved
         & $Context.SignToolPath @arguments | ForEach-Object { Write-Host $_ }
         if ($LASTEXITCODE -ne 0) { throw "SignTool signing failed ($LASTEXITCODE): $resolved" }
     }
-    $record = Assert-LumeSignedFile $resolved $Context
+    $record = Assert-KongdesktopSignedFile $resolved $Context
     Add-Member -InputObject $record -NotePropertyName action -NotePropertyValue $(if ($reused) {'verified-existing'} else {'signed'})
     return $record
 }
 
-function Assert-LumeRetainedSigningRecord {
+function Assert-KongdesktopRetainedSigningRecord {
     param([Parameter(Mandatory=$true)]$Record, [Parameter(Mandatory=$true)]$Context,
         [Parameter(Mandatory=$true)][string]$EvidenceDirectory)
     $prefix = [IO.Path]::GetFullPath($EvidenceDirectory).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
@@ -174,12 +174,12 @@ function Assert-LumeRetainedSigningRecord {
             $Record.sha256 -notmatch '^[A-Fa-f0-9]{64}$' -or $Record.retainedSha256 -cne $Record.sha256) {
         throw 'The retained compiler input does not match its signing evidence.'
     }
-    $verified = Assert-LumeSignedFile -Path $retained -Context $Context
+    $verified = Assert-KongdesktopSignedFile -Path $retained -Context $Context
     if ($verified.sha256 -cne $Record.sha256) { throw 'The retained signed compiler input was changed after its callback.' }
     return $verified
 }
 
-function New-LumeInnoSigningCommand {
+function New-KongdesktopInnoSigningCommand {
     param([Parameter(Mandatory=$true)][string]$PowerShellPath, [Parameter(Mandatory=$true)][string]$HelperPath)
     foreach ($path in @($PowerShellPath, $HelperPath)) {
         if ($path -match '[\x00-\x1f"]') { throw 'An Inno signing command path contains invalid characters.' }

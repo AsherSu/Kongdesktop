@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 
 class LocalSettingsFileStore final : public settings::IFileStore {
 public:
@@ -58,4 +58,4 @@ std::string GetApplicationSettingsPath();
 std::string GetDiagnosticsPath();
 std::string GetAccountRootPath();
 
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

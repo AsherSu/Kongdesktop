@@ -1,6 +1,6 @@
 #include "platform/windows/dock/dock_sources.h"
 #include "platform/windows/dock/dock_animation_targets.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/kongdesktop_window_ids.h"
 #include "platform/windows/organizer/organizer_drop_target.h"
 #include "platform/windows/organizer/organizer_text.h"
 #include "platform/windows/shell_location.h"
@@ -19,7 +19,7 @@
 #include <map>
 #include <set>
 
-namespace lume::platform::windows::dock_sources {
+namespace kongdesktop::platform::windows::dock_sources {
 namespace {
 std::wstring KnownFolder(REFKNOWNFOLDERID id) {
     PWSTR raw = nullptr;
@@ -495,4 +495,4 @@ ULONG WatchDesktop(HWND window, UINT message) {
 void StopWatching(ULONG registration) {
     if (registration) SHChangeNotifyDeregister(registration);
 }
-}  // namespace lume::platform::windows::dock_sources
+}  // namespace kongdesktop::platform::windows::dock_sources

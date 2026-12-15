@@ -1,7 +1,7 @@
 #include "apps/shell/moments_session.h"
 #include "apps/shell/widget_shell.h"
 #include "platform/windows/moments/moments_player.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetMenu.h"
 #include "platform/windows/widget_ui/widget_corner.h"
 #include "vendor/nlohmann/json.hpp"
 #include <shellapi.h>
@@ -11,7 +11,7 @@
 #include <cmath>
 #include <random>
 #include <utility>
-namespace lume::shell {
+namespace kongdesktop::shell {
 using namespace platform::windows;
 namespace {
 constexpr UINT_PTR kTick=0x7103;
@@ -137,7 +137,7 @@ struct MomentsSession::Impl{
         random(static_cast<unsigned>(GetTickCount64())),cover(CoverPath()){}
     WidgetShellPorts Ports(){
         WidgetShellPorts ports;
-        ports.type="moments";ports.windowTitle=L"Lume 时光";
+        ports.type="moments";ports.windowTitle=L"Kongdesktop 时光";
         ports.enable=ui::PageCommand::MomentsEnable;ports.disable=ui::PageCommand::MomentsDisable;
         ports.liquid=ui::PageCommand::MomentsLiquidGlass;ports.frosted=ui::PageCommand::MomentsFrostedGlass;ports.none=ui::PageCommand::MomentsMaterialNone;ports.acrylic=ui::PageCommand::MomentsAcrylic;
         ports.reset=ui::PageCommand::MomentsReset;
@@ -146,11 +146,11 @@ struct MomentsSession::Impl{
         ports.dropFiles=true;
         ports.draw=[this](WidgetCanvas& canvas,float w,float h){Draw(canvas,w,h);};
         ports.menu=[this](HWND owner,POINT point,const widget::Preferences& prefs,bool canCreate){
-            return LumeWidgetMenu::ShowPanel(owner,point,{},L"时光样式",kStyleNames,stored.style,prefs.frosted,prefs.locked,canCreate?L"新建时光":nullptr,prefs.transparent,true,prefs.acrylic);
+            return KongdesktopWidgetMenu::ShowPanel(owner,point,{},L"时光样式",kStyleNames,stored.style,prefs.frosted,prefs.locked,canCreate?L"新建时光":nullptr,prefs.transparent,true,prefs.acrylic);
         };
         ports.command=[this](UINT command){
-            if(command>=LumeWidgetMenu::PanelStyleCommand&&command<LumeWidgetMenu::PanelStyleCommand+kStyles){
-                const bool ok=ApplyStyle(static_cast<int>(command-LumeWidgetMenu::PanelStyleCommand)+1);shell.Notify_(!ok);
+            if(command>=KongdesktopWidgetMenu::PanelStyleCommand&&command<KongdesktopWidgetMenu::PanelStyleCommand+kStyles){
+                const bool ok=ApplyStyle(static_cast<int>(command-KongdesktopWidgetMenu::PanelStyleCommand)+1);shell.Notify_(!ok);
             }
         };
         ports.square=[this]{return IsSquare(stored.style);};

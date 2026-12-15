@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 // Import an old DPAPI-decrypted account once; only a provider's fresh account read confirms it.
-const MARKER = 'LUME_LEGACY_MUSIC_MIGRATION_V1';
+const MARKER = 'KONGDESKTOP_LEGACY_MUSIC_MIGRATION_V1';
 const QQ_SESSION = 'QQ_API_AUTH_SESSION_V1';
 const KUGOU_SESSION = 'KUGOU_API_SESSION_V2';
 const sessionKey = provider => `online_provider:${provider}:cookie`;

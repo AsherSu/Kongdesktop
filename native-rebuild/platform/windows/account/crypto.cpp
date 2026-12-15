@@ -3,7 +3,7 @@
 #include <bcrypt.h>
 #include <cstring>
 #include <limits>
-namespace lume::account {
+namespace kongdesktop::account {
 namespace {
 struct Algorithm {
     BCRYPT_ALG_HANDLE handle = nullptr;

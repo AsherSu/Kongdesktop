@@ -8,7 +8,7 @@ import type {
     ProviderUser,
 } from '../../../types/onlineMusic';
 import { getOriginalCoverUrl } from '../../../utils/coverUrl';
-import { lumeSongMembership } from '../lumeMembership';
+import { kongdesktopSongMembership } from '../kongdesktopMembership';
 
 // src/services/onlineMusic/qq/qqNormalize.ts
 
@@ -158,7 +158,7 @@ export const normalizeQqSong = (raw: unknown): UnifiedSong => {
                 ['albumMid', albumMid],
                 ['mediaMid', mediaMid],
                 ['originalName', originalName && originalName !== name ? originalName : undefined],
-            ]), ...lumeSongMembership('qq', raw) },
+            ]), ...kongdesktopSongMembership('qq', raw) },
         },
     };
 };

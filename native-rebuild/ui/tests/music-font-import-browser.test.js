@@ -9,14 +9,14 @@ import {fileURLToPath} from 'node:url';
 import {DEFAULT_MUSIC_PREFERENCES} from '../music-preference-values.js';
 
 test('production app imports native font assets, hands off leases and restores confirmed metadata',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:120000},async()=>{
+  {skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:120000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
-  const {chromium}=createRequire(import.meta.url)(process.env.LUME_PLAYWRIGHT_DIR||
+  const {chromium}=createRequire(import.meta.url)(process.env.KONGDESKTOP_PLAYWRIGHT_DIR||
     path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
   const bytes=await readFile(path.join(ui,'assets/fonts/Quicksand.otf'));
   const id='a'.repeat(32),badId='b'.repeat(32);
-  const asset={id,family:`LumeImportedFont_${id}`,label:'Original Quicksand',extension:'otf',size:bytes.length};
-  const badAsset={id:badId,family:`LumeImportedFont_${badId}`,label:'Invalid font',extension:'woff2',size:4};
+  const asset={id,family:`KongdesktopImportedFont_${id}`,label:'Original Quicksand',extension:'otf',size:bytes.length};
+  const badAsset={id:badId,family:`KongdesktopImportedFont_${badId}`,label:'Invalid font',extension:'woff2',size:4};
   const server=createServer(async(req,res)=>{
     const pathname=new URL(req.url,'http://localhost').pathname;
     if(pathname==='/favicon.ico')return res.writeHead(204).end();
@@ -85,14 +85,14 @@ test('production app imports native font assets, hands off leases and restores c
       window.fontProbe={removed:[],published:[]};
       const remove=document.fonts.delete.bind(document.fonts);
       document.fonts.delete=face=>{
-        if(face.family.startsWith('LumeImportedFont_'))fontProbe.removed.push(face.family);
+        if(face.family.startsWith('KongdesktopImportedFont_'))fontProbe.removed.push(face.family);
         return remove(face);
       };
       if(window!==window.top) {
         window.addEventListener('message',event=>{
           const family=event.data?.state?.preferences?.fontFamily;
           if(event.source===parent && event.origin===location.origin &&
-            event.data?.type==='lume-lyric-stage' && family?.startsWith('LumeImportedFont_'))
+            event.data?.type==='kongdesktop-lyric-stage' && family?.startsWith('KongdesktopImportedFont_'))
             fontProbe.published.push({family,ready:[...document.fonts].some(face=>face.family===family&&face.status==='loaded')});
         });
         return;
@@ -109,7 +109,7 @@ test('production app imports native font assets, hands off leases and restores c
       }};
     });
     const childPending=new Promise(resolve=>releaseChild=resolve);
-    await page.route('https://lume-fonts.local/**',async route=>{
+    await page.route('https://kongdesktop-fonts.local/**',async route=>{
       const filename=new URL(route.request().url()).pathname;
       assert.ok([`/${id}.otf`,`/${badId}.woff2`].includes(filename),'only metadata-derived native font URLs');
       const body=filename===`/${id}.otf`?bytes:Buffer.alloc(4);
@@ -124,7 +124,7 @@ test('production app imports native font assets, hands off leases and restores c
         const {initialMusicState}=await import('./music.js');
         const {query,nav,lyrics,score,...native}=initialMusicState();
         const {validHostMessage}=await import('./bridge.js');
-        const track={id:'font-import',title:'Font import fixture',artist:'Lume',album:'Test',
+        const track={id:'font-import',title:'Font import fixture',artist:'Kongdesktop',album:'Test',
           source:'C:/fixture/font-import.mp3',artwork:'',duration:60};
         harness.receive({version:1,type:'navigate',page:'music'});
         const snapshot={...native,version:1,type:'music-state',session:19,revision:1,pageOpen:true,

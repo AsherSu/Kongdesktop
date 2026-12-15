@@ -12,15 +12,15 @@
 
 // Default target: link session.cpp + preferences/store + local_settings_file_store,
 // WITHOUT music_desktop_controls.cpp. This link-time double never creates windows.
-// Define LUME_MUSIC_DESKTOP_SESSION_REAL_CONTROLS and link real controls for a
+// Define KONGDESKTOP_MUSIC_DESKTOP_SESSION_REAL_CONTROLS and link real controls for a
 // second verification-only run. Neither mode shows widgets or registers OS SMTC.
-#ifndef LUME_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
+#ifndef KONGDESKTOP_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
 namespace {
 struct FakeControls {
-    lume::widget::Preferences prefs;
-    lume::platform::windows::MusicDesktopControls::CommandHandler command;
-    lume::platform::windows::MusicDesktopControls::WidgetHandler widget;
-    lume::platform::windows::MusicDesktopControls::MaterialHandler material;
+    kongdesktop::widget::Preferences prefs;
+    kongdesktop::platform::windows::MusicDesktopControls::CommandHandler command;
+    kongdesktop::platform::windows::MusicDesktopControls::WidgetHandler widget;
+    kongdesktop::platform::windows::MusicDesktopControls::MaterialHandler material;
     HWND window = nullptr;
     bool visible = false, registered = false, failMedia = false;
     int shows = 0, enables = 0, updates = 0, shutdowns = 0;
@@ -28,7 +28,7 @@ struct FakeControls {
     HRESULT result = S_FALSE;
 } fake;
 }
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 struct MusicDesktopControls::Impl {};
 MusicDesktopControls::MusicDesktopControls(HINSTANCE, CommandHandler command, WidgetHandler widget, WakeHandler)
     : impl_(std::make_unique<Impl>()) {
@@ -71,15 +71,15 @@ void MusicDesktopControls::Shutdown() {
     if (fake.window) DestroyWindow(fake.window);
     fake.window = nullptr;
 }
-} // namespace lume::platform::windows
+} // namespace kongdesktop::platform::windows
 #endif
 
 namespace {
 using Json = nlohmann::json;
-using lume::shell::MusicDesktopSession;
-using lume::shell::MusicDesktopSessionOptions;
-using lume::platform::windows::MusicDesktopControls;
-using lume::platform::windows::WidgetAction;
+using kongdesktop::shell::MusicDesktopSession;
+using kongdesktop::shell::MusicDesktopSessionOptions;
+using kongdesktop::platform::windows::MusicDesktopControls;
+using kongdesktop::platform::windows::WidgetAction;
 constexpr auto Path = "isolated/music-widget.json";
 const std::wstring Snapshot = LR"({"version":1,"scope":"music-desktop","action":"snapshot"})";
 const std::wstring Enable = LR"({"version":1,"scope":"music-desktop","action":"setEnabled","value":true})";
@@ -92,7 +92,7 @@ Json State(const MusicDesktopSession& session) {
     const auto text = session.State();
     return Json::parse(text.begin(), text.end());
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public kongdesktop::settings::IFileStore {
 public:
     bool Read(const std::string& path, std::string& out) const override {
         ++reads;
@@ -120,13 +120,13 @@ public:
     }
     bool Remove(const std::string& path) override { values.erase(path); return true; }
     void Seed(bool enabled) {
-        auto prefs = lume::widget::Defaults(MusicDesktopControls::Limits);
+        auto prefs = kongdesktop::widget::Defaults(MusicDesktopControls::Limits);
         prefs.enabled = enabled;
-        Expect(lume::widget::Encode(prefs, values[Path], MusicDesktopControls::Limits), "seed");
+        Expect(kongdesktop::widget::Encode(prefs, values[Path], MusicDesktopControls::Limits), "seed");
     }
-    lume::widget::Preferences Saved() const {
-        lume::widget::Preferences prefs;
-        Expect(lume::widget::Decode(values.at(Path), prefs, MusicDesktopControls::Limits), "decode saved");
+    kongdesktop::widget::Preferences Saved() const {
+        kongdesktop::widget::Preferences prefs;
+        Expect(kongdesktop::widget::Decode(values.at(Path), prefs, MusicDesktopControls::Limits), "decode saved");
         return prefs;
     }
     std::map<std::string, std::string> values;
@@ -183,9 +183,9 @@ void Verification() {
         session.HandleMessage(Disable);
         Expect(!files.Saved().enabled && State(session)["error"] == "", "guard recovers after exception");
 
-        lume::music::MusicSnapshot snapshot;
+        kongdesktop::music::MusicSnapshot snapshot;
         snapshot.session = 7;
-        snapshot.current = lume::music::Track{"id", "private title", "artist", "album",
+        snapshot.current = kongdesktop::music::Track{"id", "private title", "artist", "album",
                                              "C:/private/audio.mp3", "", 60, false, ""};
         session.Update(snapshot);
         const auto state = State(session);
@@ -194,7 +194,7 @@ void Verification() {
         Expect(session.State().find(L"private") == std::wstring::npos &&
                session.State().find(L"isolated") == std::wstring::npos, "no source/path/metadata disclosure");
         Expect(commands == 0, "update and visibility never issue playback commands");
-#ifndef LUME_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
+#ifndef KONGDESKTOP_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
         Expect(fake.shows == 0 && fake.enables == 0, "verification never calls native activation");
 #endif
         session.HandleMessage(Enable);
@@ -242,7 +242,7 @@ void Verification() {
         session.HandleMessage(Enable);
         Expect(State(session)["error"] == "path" && files.writes == writes && !session.Running(),
                "invalid path never falls back to real user settings or starts runtime");
-#ifndef LUME_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
+#ifndef KONGDESKTOP_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
         Expect(fake.enables == 0 && fake.shows == 0, "invalid path cannot create native resources");
 #endif
     }
@@ -288,8 +288,8 @@ void Protocol() {
     Expect(files.Saved().enabled, "valid protocol persists");
 }
 
-#ifndef LUME_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
-void Emit(WidgetAction action, const lume::widget::Preferences& value) {
+#ifndef KONGDESKTOP_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
+void Emit(WidgetAction action, const kongdesktop::widget::Preferences& value) {
     fake.prefs = value;
     if (action == WidgetAction::Close) fake.visible = false;
     const auto callback = fake.widget;
@@ -326,7 +326,7 @@ void NativeLifecycle() {
             notifications.push_back(state);
         }};
         MusicDesktopSession session(GetModuleHandleW(nullptr), std::move(options),
-            [&](const lume::ui::MusicPageCommand& command) {
+            [&](const kongdesktop::ui::MusicPageCommand& command) {
                 Expect(command.session == 42 && command.id == "track", "identity forwarded");
                 ++commands;
             }, [&] { ++settings; });
@@ -359,7 +359,7 @@ void NativeLifecycle() {
         Expect(notifications.back() == session.State() && Json::parse(notifications.back())["error"] == "save",
                "failed close notifies rollback result");
         files.failWrite = false;
-        prefs = lume::widget::Defaults(MusicDesktopControls::Limits);
+        prefs = kongdesktop::widget::Defaults(MusicDesktopControls::Limits);
         prefs.enabled = true;
         Emit(WidgetAction::Reset, prefs);
         Expect(!files.Saved().locked && !files.Saved().frosted && files.Saved().width == 320,
@@ -368,8 +368,8 @@ void NativeLifecycle() {
         Emit(WidgetAction::Settings, prefs);
         Emit(WidgetAction::Refresh, prefs);
         Expect(settings == 1 && files.writes == writes, "settings callback only");
-        lume::ui::MusicPageCommand command;
-        command.action = lume::ui::MusicAction::Next; command.id = "track"; command.session = 42;
+        kongdesktop::ui::MusicPageCommand command;
+        command.action = kongdesktop::ui::MusicAction::Next; command.id = "track"; command.session = 42;
         fake.command(command);
         Expect(commands == 1, "playback callback forwarded");
         prefs.enabled = false;
@@ -440,12 +440,12 @@ void MaterialSelection() {
     session.HandleMessage(Enable);
     Expect(session.Running() && IsWindow(fake.window), "material fixture has a live source");
     unsigned requests = 0;
-    lume::shell::NativeMaterialRequest selected;
+    kongdesktop::shell::NativeMaterialRequest selected;
     session.SetMaterialSelectionHandler([&](auto request) { ++requests; selected = std::move(request); });
     const auto before = files.values.at(Path);
     const bool previousMaterial = files.Saved().frosted;
     fake.material(previousMaterial ? WidgetAction::Liquid : WidgetAction::Frosted, fake.window);
-    Expect(requests == 1 && selected.target == lume::shell::NativeMaterialTarget::MusicDesktop &&
+    Expect(requests == 1 && selected.target == kongdesktop::shell::NativeMaterialTarget::MusicDesktop &&
         selected.source == fake.window && selected.id.empty() && files.values.at(Path) == before &&
         fake.prefs.frosted == previousMaterial, "native material intent does not apply or persist before host replay");
     auto moved = fake.prefs;
@@ -464,7 +464,7 @@ void MaterialSelection() {
         fake.prefs.frosted == !previousMaterial && fake.prefs.x == -520,
         "failed material persistence rolls back only the uncommitted appearance");
     files.failWrite = false;
-    auto wrong = selected; wrong.target = lume::shell::NativeMaterialTarget::Note;
+    auto wrong = selected; wrong.target = kongdesktop::shell::NativeMaterialTarget::Note;
     Expect(!session.HandleMaterialSelection(wrong), "other typed target rejected");
     wrong = selected; wrong.id = "n-other";
     Expect(!session.HandleMaterialSelection(wrong), "singleton rejects foreign note identity");
@@ -486,7 +486,7 @@ void MaterialSelection() {
 BOOL CALLBACK NoNativeWindow(HWND window, LPARAM count) {
     wchar_t name[128]{};
     GetClassNameW(window, name, 128);
-    if (std::wstring(name) == L"LumeMusicMediaDispatch" || std::wstring(name) == L"LumeNativeDesktopWidget")
+    if (std::wstring(name) == L"KongdesktopMusicMediaDispatch" || std::wstring(name) == L"KongdesktopNativeDesktopWidget")
         ++*reinterpret_cast<int*>(count);
     return TRUE;
 }
@@ -496,7 +496,7 @@ BOOL CALLBACK NoNativeWindow(HWND window, LPARAM count) {
 int main() {
     Verification();
     Protocol();
-#ifndef LUME_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
+#ifndef KONGDESKTOP_MUSIC_DESKTOP_SESSION_REAL_CONTROLS
     NativeLifecycle();
     AddedWidget();
     MaterialSelection();

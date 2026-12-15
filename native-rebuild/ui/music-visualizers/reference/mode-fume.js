@@ -14,11 +14,11 @@ import {
 } from "./chunks/chunk-FIS2XO7C.js";
 import {
   VisualizerSubtitleOverlay_default,
-  captureLumeTopVisualFrame,
-  getLumeEmbeddedTopInset,
-  getLumeFullBleedLayerStyle,
+  captureKongdesktopTopVisualFrame,
+  getKongdesktopEmbeddedTopInset,
+  getKongdesktopFullBleedLayerStyle,
   publishLiquidGlassWebGLSceneFrame,
-  registerLumeTopVisualLayer,
+  registerKongdesktopTopVisualLayer,
   unregisterLiquidGlassWebGLSceneCanvas
 } from "./chunks/chunk-NWUU2L3H.js";
 import {
@@ -1356,7 +1356,7 @@ var VisualizerFume = (props) => {
   } = props;
   const viewportRef = (0, import_react.useRef)(null);
   const canvasRef = (0, import_react.useRef)(null);
-  const topInset = getLumeEmbeddedTopInset();
+  const topInset = getKongdesktopEmbeddedTopInset();
   const currentLineIndexRef = (0, import_react.useRef)(currentLineIndex);
   const cameraInitializedRef = (0, import_react.useRef)(false);
   const cameraRetargetRef = (0, import_react.useRef)({
@@ -1565,7 +1565,7 @@ var VisualizerFume = (props) => {
     topVisualCanvas.style.visibility = "hidden";
     topVisualCanvas.style.pointerEvents = "none";
     canvas.parentElement?.appendChild(topVisualCanvas);
-    const topVisualLayer = registerLumeTopVisualLayer({
+    const topVisualLayer = registerKongdesktopTopVisualLayer({
       canvas: topVisualCanvas,
       order: 20,
       role: "lyrics"
@@ -2202,7 +2202,7 @@ var VisualizerFume = (props) => {
       }
       context.restore();
       publishLiquidGlassWebGLSceneFrame(canvas);
-      if (captureLumeTopVisualFrame(canvas, topVisualCanvas, topInset)) {
+      if (captureKongdesktopTopVisualFrame(canvas, topVisualCanvas, topInset)) {
         topVisualLayer.requestFrame();
       }
       if (!paused) {
@@ -2268,7 +2268,7 @@ var VisualizerFume = (props) => {
               transition: { duration: 0.45, ease: "easeOut" },
               className: "absolute inset-x-0 bottom-0",
               style: {
-                ...getLumeFullBleedLayerStyle(topInset),
+                ...getKongdesktopFullBleedLayerStyle(topInset),
                 width: renderViewport.width,
                 height: renderViewport.height
               },

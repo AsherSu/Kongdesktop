@@ -13,17 +13,17 @@ inline void Expect(bool value, const char *message) {
         std::exit(1);
     }
 }
-class Utc final : public lume::todo::ILocalTimePort {
+class Utc final : public kongdesktop::todo::ILocalTimePort {
   public:
-    std::optional<lume::todo::Millis> FromLocal(const lume::todo::LocalDateTime &x) const override {
-        if (!lume::todo::ValidLocal(x))
+    std::optional<kongdesktop::todo::Millis> FromLocal(const kongdesktop::todo::LocalDateTime &x) const override {
+        if (!kongdesktop::todo::ValidLocal(x))
             return {};
-        const auto y = static_cast<lume::todo::Millis>(x.date.year - 1);
-        lume::todo::Millis days =
-            365 * y + y / 4 - y / 100 + y / 400 + lume::calendar::DayOfYear(x.date) - 1 - 719162;
+        const auto y = static_cast<kongdesktop::todo::Millis>(x.date.year - 1);
+        kongdesktop::todo::Millis days =
+            365 * y + y / 4 - y / 100 + y / 400 + kongdesktop::calendar::DayOfYear(x.date) - 1 - 719162;
         return days * 86400000 + x.hour * 3600000 + x.minute * 60000 + x.second * 1000 + x.millisecond;
     }
-    std::optional<lume::todo::LocalDateTime> ToLocal(lume::todo::Millis x) const override {
+    std::optional<kongdesktop::todo::LocalDateTime> ToLocal(kongdesktop::todo::Millis x) const override {
         auto days = x / 86400000;
         auto rest = x % 86400000;
         if (rest < 0) {
@@ -32,20 +32,20 @@ class Utc final : public lume::todo::ILocalTimePort {
         }
         if (days < -719162 || days > 2932896)
             return {};
-        auto date = lume::calendar::AddDays({1970, 1, 1}, static_cast<int>(days));
+        auto date = kongdesktop::calendar::AddDays({1970, 1, 1}, static_cast<int>(days));
         if (!date)
             return {};
-        return lume::todo::LocalDateTime{*date, static_cast<int>(rest / 3600000),
+        return kongdesktop::todo::LocalDateTime{*date, static_cast<int>(rest / 3600000),
                                          static_cast<int>(rest / 60000 % 60),
                                          static_cast<int>(rest / 1000 % 60), static_cast<int>(rest % 1000)};
     }
 };
-inline lume::todo::Millis At(int year, int month, int day, int hour = 0, int minute = 0, int second = 0,
+inline kongdesktop::todo::Millis At(int year, int month, int day, int hour = 0, int minute = 0, int second = 0,
                              int ms = 0) {
     Utc utc;
     return *utc.FromLocal({{year, month, day}, hour, minute, second, ms});
 }
-class Files final : public lume::settings::IFileStore {
+class Files final : public kongdesktop::settings::IFileStore {
   public:
     std::map<std::string, std::string> data;
     mutable std::vector<std::string> calls;
@@ -88,11 +88,11 @@ class Files final : public lume::settings::IFileStore {
         return true;
     }
 };
-inline lume::todo::Command Add(lume::todo::Scope scope) {
-    lume::todo::Command c;
+inline kongdesktop::todo::Command Add(kongdesktop::todo::Scope scope) {
+    kongdesktop::todo::Command c;
     c.scope = std::move(scope);
     c.patch.title = "  task  ";
-    c.patch.schedule = lume::todo::Schedule{At(2026, 9, 25, 9), At(2026, 9, 25, 10)};
+    c.patch.schedule = kongdesktop::todo::Schedule{At(2026, 9, 25, 9), At(2026, 9, 25, 10)};
     return c;
 }
 } // namespace todo_test

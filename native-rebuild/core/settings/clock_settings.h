@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace lume::settings {
+namespace kongdesktop::settings {
 
 struct ClockSettings {
     bool enabled = false;
@@ -14,4 +14,4 @@ struct ClockSettings {
     const clock::Appearance& Active() const { return profiles[clock::Index(clock::ParseStyle(style))]; }
 };
 
-}  // namespace lume::settings
+}  // namespace kongdesktop::settings

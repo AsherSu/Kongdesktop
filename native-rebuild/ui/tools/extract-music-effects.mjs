@@ -120,7 +120,7 @@ function starSource() {
   let body = section(starHost, '        const renderer =', '\n    }, []);');
   body = '        renderer =' + body;
   body = replace(body, '        const river = new StarRiverParticles();\n        riverRef.current = river;', '        river = new StarRiverParticles();');
-  body = replace(body, "        const layer = registerLumeTopVisualLayer({ canvas, order: 10, role: 'effect' });", '');
+  body = replace(body, "        const layer = registerKongdesktopTopVisualLayer({ canvas, order: 10, role: 'effect' });", '');
   body = replace(body, '        const observer =', '        observer =');
   body = replace(body, '        let frame = 0;', '');
   body = replace(body, '        const draw = (now: number) => {', '        const draw = (now: number) => {\n            if (disposed) return;\n            try {');
@@ -183,7 +183,7 @@ function rainSource() {
     var backgroundDirty = false, backgroundDirtyBlur = false;
     var lastBackgroundBlur = 0;
     var onBackgroundFrame = function() { backgroundDirty = true; backgroundDirtyBlur = true; };
-    resources.background.addEventListener?.('lume-glass-media-frame', onBackgroundFrame);`);
+    resources.background.addEventListener?.('kongdesktop-glass-media-frame', onBackgroundFrame);`);
   text = replace(text, '      if (!lastTime) lastTime = now;', `      // Flush the final changed background even when a video pauses between blur updates.
       if (backgroundDirtyBlur && now - lastBackgroundBlur >= 50) {
         backgroundDirtyBlur = false;
@@ -216,7 +216,7 @@ function rainSource() {
       running = false;
       cleanup = true;
       cancelAnimationFrame(frame);
-      resources.background.removeEventListener?.('lume-glass-media-frame', onBackgroundFrame);
+      resources.background.removeEventListener?.('kongdesktop-glass-media-frame', onBackgroundFrame);
       if (resizeObserver) resizeObserver.disconnect();
       if (onResize) window.removeEventListener('resize', onResize);
       if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext();

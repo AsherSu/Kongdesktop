@@ -5,7 +5,7 @@
 #include <charconv>
 #include <set>
 #include <stdexcept>
-namespace lume::wallpaper {
+namespace kongdesktop::wallpaper {
 namespace {
 using Json=nlohmann::json;
 constexpr std::size_t MaxBytes=65536;

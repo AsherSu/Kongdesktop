@@ -4,7 +4,7 @@
 #include <map>
 #include <set>
 
-namespace lume::account {
+namespace kongdesktop::account {
 namespace {
 std::vector<std::uint32_t> Scalars(std::string_view s) {
     std::vector<std::uint32_t> result;

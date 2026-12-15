@@ -593,22 +593,22 @@
     "v0.7.29/src/utils/themeColorMath.ts": "7be0de8b34909ca4432365303a5934db628e010fba3c30764bd03dc9da4e3253"
   },
   "adapters": {
-    "src/entry.tsx": "f43baff40b6f5b8c05ffc5ef1f12807de79587f487afb4db36dd68db29db655f",
-    "src/protocol.js": "b86e48d0d98a4e616ac8a7688d18dab55079e7b7df44bad970634f1ef6a5513c",
-    "index.html": "1596a579130e7a1885be843db8b5920cfd8c22b196cc09c2aec3bb831b958c07",
+    "src/entry.tsx": "74e614d37b0f70e3653bfad1d7604242c4889f2a8e1bd724e2e7c219ca9ef27d",
+    "src/protocol.js": "eebf7b40bdb941923ec2cd7e24c6b5da0cf0e0380545330cc8b89727acd77aa7",
+    "index.html": "83e20ddf69268627f738d3096ab78077f54bbbc8f226f46bd6ce2652cc8821b1",
     "../../music-preference-values.js": "f6e83e403df1005a632d4a8ec55f1406a0ac721139437ebc4b7ff7135a10d1fa",
-    "../reference/src/protocol.js": "99b64b48a761c0449bc0adc4a11c7273e76cf04b14b56ba523647f4da6e6f801"
+    "../reference/src/protocol.js": "04cc5f916c7c4dbfb00b8e42d14885dd31f25ce7109c1639c6a50dba412f08fc"
   },
-  "buildScriptSha256": "110f0dc3b04d66d6b04eb2f987f0260407e7cdb1cb78e4d6d9e989c19a2cc637",
+  "buildScriptSha256": "2b0d465953311cc218a9ef413d6986fbe0b71ca9ccc34c1e80ab44cd5525f40b",
   "adaptations": [
     "VisualizerShell resolves to the reference stage Shell: original classes, ref, opacity and font stack; the Folia app background, stage layers, player chrome and hotspots are not part of the stage.",
     "LiquidGlass and topVisual compositor imports resolve to no-op registration bridges; renderer canvases and effects are retained.",
     "react-i18next and src/i18n/config resolve to a key-returning translator; on-stage text uses the reference stage labels.",
     "stores/useVisualizerSettingsStore is replaced by the upstream default settings (smart beat off); the Folia settings registry is not bundled.",
     "services/temperaLayerImages is replaced by an empty image pool (Folia stores user canvas images in IndexedDB).",
-    "services/analysis/drumHits is replaced by a module reporting no drum hits (Lume has no separated drum stem); Pendolo beat effects use the smart beat path or stay idle.",
+    "services/analysis/drumHits is replaced by a module reporting no drum hits (Kongdesktop has no separated drum stem); Pendolo beat effects use the smart beat path or stay idle.",
     "parserCore is reduced to INTERLUDE_FULL_TEXT, buildTimedWords (exact AST declarations) and isInterludeLine; line-timed words are marked estimated-from-line.",
-    "The lyric theme is the upstream DEFAULT_THEME (secondary colour kept) with Lume lyric colour as primary and accent, karaoke colour, font family and animation intensity preferences, using the reference bundle mapping.",
+    "The lyric theme is the upstream DEFAULT_THEME (secondary colour kept) with Kongdesktop lyric colour as primary and accent, karaoke colour, font family and animation intensity preferences, using the reference bundle mapping.",
     "Vite import.meta.glob for Cappella avatars and emoji is expanded at build time into static imports of the same files."
   ],
   "modeBytes": {
@@ -1024,8 +1024,8 @@
     },
     {
       "path": "chunks/createHanabiPixiRuntime-PEOEAPM3.js",
-      "bytes": 167119,
-      "sha256": "f83fa2486a267f557ac5316d165427f0f3e721f92b0a816365aed9ffb37bd546"
+      "bytes": 167126,
+      "sha256": "fac187f959e32b752acb9eee7286196c29b2465c3c70d94e3514697e16474c75"
     },
     {
       "path": "chunks/createMachiRuntime-XXCW7WET.js",
@@ -1034,8 +1034,8 @@
     },
     {
       "path": "chunks/createTemperaPixiRuntime-CRKO56VY.js",
-      "bytes": 112951,
-      "sha256": "4a96f6308bb0e6efe43897b68508633cbe465fda23e0479c908a44b8130c6a1c"
+      "bytes": 112993,
+      "sha256": "0f268dca7dc4effa8b6271f2481b6aaba2d5964eac2b0525d4ab402d2571a4ed"
     },
     {
       "path": "chunks/lib-ZRN5JPLK.js",
@@ -1064,8 +1064,8 @@
     },
     {
       "path": "entry.js",
-      "bytes": 217874,
-      "sha256": "588f73827ac15f8dac9e11dd207f4e7ad4628161980628ad90a7071b6e619ee2"
+      "bytes": 217916,
+      "sha256": "a2c8c5de5ffb05d66de130c83896dbce7bb2135264ac06cacb751fb7eaa9c9d0"
     },
     {
       "path": "licenses/@chenglou/pretext/LICENSE",
@@ -1224,8 +1224,8 @@
     },
     {
       "path": "mode-nebbia.js",
-      "bytes": 178073,
-      "sha256": "7002861d22aaaaf5d13aff1b5e4333146563015184f91b70125050500034c3dc"
+      "bytes": 178087,
+      "sha256": "8364b69446d31acad7beb69dd865d0d78938b39fbc2b1a4833d8f98680ec12cd"
     },
     {
       "path": "mode-pendolo.js",
@@ -1254,8 +1254,8 @@
     },
     {
       "path": "source/generated/drum-hits.ts",
-      "bytes": 229,
-      "sha256": "8e7597db3bc7f8218fc8d7af5a9385119b6001aae332888d0109ae3b52002aff"
+      "bytes": 236,
+      "sha256": "c5af1df11442617dd61e8e2c74166f6f557c556aa4437067bd173b5de26aa46e"
     },
     {
       "path": "source/generated/gpu.ts",
@@ -1304,13 +1304,13 @@
     },
     {
       "path": "source/generated/tempera-images.ts",
-      "bytes": 160,
-      "sha256": "211a42ba1fa4f977ab051e730ab9b7be784c0fe882d179543bf93e81ba8316df"
+      "bytes": 167,
+      "sha256": "c5c6cf742487813172ac9e8fcae35368198d3bfbd0364e96358c2d884bf1e945"
     },
     {
       "path": "source/generated/visualizer-settings.ts",
-      "bytes": 515,
-      "sha256": "05c8b0a128a0655ae99ea46990f66668e256ec8f9b8f8347f932fee81352ba36"
+      "bytes": 522,
+      "sha256": "c6bfbdafd6c14826e107849cc14245d051e9f73d690b081aa301452ea5881582"
     },
     {
       "path": "source/generated/vocal.ts",

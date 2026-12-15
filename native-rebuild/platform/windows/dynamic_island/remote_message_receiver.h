@@ -10,7 +10,7 @@
 #include <thread>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 struct RemoteIslandMessage {
     std::string id, title, body;
     std::int64_t expiresAt = 0;

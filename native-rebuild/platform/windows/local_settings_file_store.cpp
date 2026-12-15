@@ -10,7 +10,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 
 bool LocalSettingsFileStore::ReadBounded(const std::string& path,std::size_t limit,std::string& out) const {
     if(path.empty())return false;
@@ -70,7 +70,7 @@ namespace {
 namespace fs = std::filesystem;
 bool Writable(const std::filesystem::path& folder);
 // The active and requested paths must survive a move of the settings file.
-constexpr wchar_t DataKey[] = L"Software\\Lume";
+constexpr wchar_t DataKey[] = L"Software\\Kongdesktop";
 constexpr wchar_t DataValue[] = L"DataDirectory";
 constexpr wchar_t PendingValue[] = L"PendingDataDirectory";
 constexpr wchar_t AccountValue[] = L"AccountDirectory";
@@ -104,7 +104,7 @@ std::filesystem::path LegacyDataRoot() {
     wchar_t value[32768]{};
     const DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", value, static_cast<DWORD>(std::size(value)));
     if (!length || length >= std::size(value)) return {};
-    return std::filesystem::path(value) / L"Lume";
+    return std::filesystem::path(value) / L"Kongdesktop";
 }
 fs::path InitialRoot(const fs::path& program, const fs::path& configured, bool startup) {
     const auto legacy = LegacyDataRoot();
@@ -139,7 +139,7 @@ const fs::path& DataRootWide() {
     static const auto initial = InitialRoot(ModuleFolder(), ReadRegistry(DataValue), false);
     return initial;
 }
-std::string PathUnderLume(const wchar_t* relative, bool createLeaf) {
+std::string PathUnderKongdesktop(const wchar_t* relative, bool createLeaf) {
     const auto& root = DataRootWide();
     if (root.empty()) return {};
     const std::filesystem::path target = root / relative;
@@ -155,7 +155,7 @@ std::string PathUnderLume(const wchar_t* relative, bool createLeaf) {
     }
     return result;
 }
-std::string PreferencesPath(const wchar_t* filename) { return PathUnderLume(filename, false); }
+std::string PreferencesPath(const wchar_t* filename) { return PathUnderKongdesktop(filename, false); }
 }
 std::string GetUiPreferencesPath() { return PreferencesPath(L"ui-preferences.json"); }
 std::string GetCalendarPreferencesPath() { return PreferencesPath(L"calendar-preferences.json"); }
@@ -175,7 +175,7 @@ std::string GetDesktopIconsPreferencesPath() { return PreferencesPath(L"desktop-
 std::string GetTaskbarPreferencesPath() { return PreferencesPath(L"taskbar-state.json"); }
 std::string GetMinimizePreferencesPath() { return PreferencesPath(L"minimize-animation-preferences.json"); }
 std::string GetMusicPreferencesPath() { return PreferencesPath(L"music-preferences.json"); }
-std::string GetMusicBackgroundRootPath() { return PathUnderLume(L"MusicBackground", true); }
+std::string GetMusicBackgroundRootPath() { return PathUnderKongdesktop(L"MusicBackground", true); }
 std::string GetMusicBackgroundPreferencesPath() {
     const auto root = GetMusicBackgroundRootPath();
     return root.empty() ? std::string{} : (std::filesystem::u8path(root) / "music-background.json").u8string();
@@ -197,7 +197,7 @@ bool Writable(const std::filesystem::path& folder) {
     std::filesystem::create_directories(folder, error);
     if (error) return false;
     static std::atomic_uint sequence{};
-    const auto probe = folder / (L".lume-write-probe-" + std::to_wstring(GetCurrentProcessId()) +
+    const auto probe = folder / (L".kongdesktop-write-probe-" + std::to_wstring(GetCurrentProcessId()) +
                                  L"-" + std::to_wstring(++sequence));
     const HANDLE file = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
         FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
@@ -232,7 +232,7 @@ bool MoveLibrary(const std::filesystem::path& from, const std::filesystem::path&
 std::string GetWallpaperRootPath() {
     wchar_t module[32768]{};
     const DWORD length = GetModuleFileNameW(nullptr, module, static_cast<DWORD>(std::size(module)));
-    if (!length || length >= std::size(module)) return PathUnderLume(L"Wallpapers", true);
+    if (!length || length >= std::size(module)) return PathUnderKongdesktop(L"Wallpapers", true);
     return GetWallpaperRootPathFor(std::filesystem::path(module).parent_path().wstring());
 }
 std::string GetWallpaperRootPathFor(const std::wstring& programFolder) {
@@ -241,7 +241,7 @@ std::string GetWallpaperRootPathFor(const std::wstring& programFolder) {
 std::string GetWallpaperRootPath(const std::string& preferred) {
     wchar_t module[32768]{};
     const DWORD length = GetModuleFileNameW(nullptr, module, static_cast<DWORD>(std::size(module)));
-    if (!length || length >= std::size(module)) return PathUnderLume(L"Wallpapers", true);
+    if (!length || length >= std::size(module)) return PathUnderKongdesktop(L"Wallpapers", true);
     return GetWallpaperRootPathFor(std::filesystem::path(module).parent_path().wstring(), preferred);
 }
 std::string GetWallpaperRootPathFor(const std::wstring& programFolder, const std::string& preferred) {
@@ -252,7 +252,7 @@ std::string GetWallpaperRootPathFor(const std::wstring& programFolder, const std
     }
     const auto legacy = Utf8Path(LegacyDataRoot() / L"Wallpapers");
     const auto target = std::filesystem::path(programFolder) / L"Wallpapers";
-    if (!Writable(target)) return legacy.empty() ? PathUnderLume(L"Wallpapers", true) : legacy;
+    if (!Writable(target)) return legacy.empty() ? PathUnderKongdesktop(L"Wallpapers", true) : legacy;
     std::error_code error;
     const auto old = std::filesystem::u8path(legacy);
     if (!legacy.empty() && std::filesystem::exists(old / "library.json", error) &&
@@ -297,7 +297,7 @@ std::string TransferData(const fs::path& from, const fs::path& to) {
     std::vector<fs::path> files;
     if (!user_data::Inventory(from, files)) return "data-move";
     std::error_code ec;
-    const auto stage = to / (L".lume-move-" + std::to_wstring(GetCurrentProcessId()) +
+    const auto stage = to / (L".kongdesktop-move-" + std::to_wstring(GetCurrentProcessId()) +
                              L"-" + std::to_wstring(GetTickCount64()));
     if (!fs::create_directory(stage, ec)) return "data-move";
     struct Staging {
@@ -401,4 +401,4 @@ std::string GetAccountRootPath() {
     return ec ? std::string{} : Utf8Path(account);
 }
 
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

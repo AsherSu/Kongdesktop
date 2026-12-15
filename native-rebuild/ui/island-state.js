@@ -4,7 +4,7 @@ import {defaultIslandNotificationPreferences,normalizeIslandNotificationPreferen
 // the page-state contract; unrelated state and DOM are never inspected here.
 export const initialIslandState = () => ({
   dynamicIsland:{enabled:false,running:false,locked:false,expanded:false,focusing:false,finished:false,remaining:0,
-    hideFullscreen:true,topmost:false,hover:false,hoverDelayMs:300,animationSpeed:'normal',bounce:'normal',autoHide:true,autoPopupEnabled:true,size:'standard',material:'none',shape:'capsule',leftWidget:0,rightWidget:0,screen:1,screens:[1],expandedLayout:1,clockStyle:'simple',calendarStyle:'default',countdownStyle:'standard',countdownDate:0,countdownTitle:'',countdownReminder:false},
+    hideFullscreen:false,topmost:true,hover:false,hoverDelayMs:300,animationSpeed:'normal',bounce:'normal',autoHide:true,autoPopupEnabled:true,size:'standard',material:'none',shape:'capsule',leftWidget:0,rightWidget:0,screen:1,screens:[1],expandedLayout:1,clockStyle:'simple',calendarStyle:'default',countdownStyle:'standard',countdownDate:0,countdownTitle:'',countdownReminder:false},
   dynamicIslandStatus:"loading",dynamicIslandError:"",dynamicIslandLoadStatus:"fresh",
   islandNotifications:{preferences:defaultIslandNotificationPreferences(),revision:0,loaded:'fresh',result:'snapshot',saved:false,error:'',availability:'not-connected',receiving:false},
   islandNotificationsStatus:'loading',

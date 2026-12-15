@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace lume::calendar {
+namespace kongdesktop::calendar {
 namespace {
 #include "core/calendar/lunar_data.inc"
 
@@ -35,4 +35,4 @@ LunarDetails LookupLunar(Date date) {
     }
     return result;
 }
-}  // namespace lume::calendar
+}  // namespace kongdesktop::calendar

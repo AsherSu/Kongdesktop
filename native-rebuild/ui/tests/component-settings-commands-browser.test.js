@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createBrowserHarness,createFixturePage} from './component-settings-browser.mjs';
 
 test('real component controls route selections and number commits through the command controller',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:30000,
+  skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:30000,
 },async()=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/decoupling-20261108-final/ui/browser-commands/',import.meta.url));
   const harness=await createBrowserHarness(output);
@@ -41,7 +41,7 @@ test('real component controls route selections and number commits through the co
 });
 
 test('weather cascades province, city, and district, then restores saved and legacy locations',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:30000,
+  skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:30000,
 },async()=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/weather-city-search/browser/',import.meta.url));
   const harness=await createBrowserHarness(output);
@@ -116,7 +116,7 @@ test('weather cascades province, city, and district, then restores saved and leg
 });
 
 test('calendar Style 4 routes all materials and restores its own defaults after native acknowledgement',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:30000,
+  skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:30000,
 },async()=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/calendar-current-style/browser/',import.meta.url));
   const harness=await createBrowserHarness(output);

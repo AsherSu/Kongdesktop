@@ -6,7 +6,7 @@
 #include <commctrl.h>
 #include <algorithm>
 #include <cmath>
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 WeatherTipText WeatherTips(const WeatherReading& reading,const weather::LocalTime& local){
     WeatherTipText tips;
     tips[8]=WeatherStatus(reading);

@@ -6,7 +6,7 @@
 #include <limits>
 #include <mutex>
 
-namespace lume::todo {
+namespace kongdesktop::todo {
 struct TodoRepository::Impl {
     settings::IFileStore &files;
     const ILocalTimePort &time;
@@ -279,4 +279,4 @@ CommandResult TodoRepository::Dispatch(const Command &command, Millis now) {
     }
     return result(Error::None, true, true);
 }
-} // namespace lume::todo
+} // namespace kongdesktop::todo

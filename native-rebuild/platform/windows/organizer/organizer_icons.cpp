@@ -11,7 +11,7 @@
 #include <string_view>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 std::atomic_uint workers{0};
 bool Local(const std::wstring& path){

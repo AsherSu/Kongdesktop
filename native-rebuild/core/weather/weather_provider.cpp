@@ -5,7 +5,7 @@
 #include <locale>
 #include <sstream>
 #include <stdexcept>
-namespace lume::weather {
+namespace kongdesktop::weather {
 namespace {
 using Json = nlohmann::json;
 constexpr Millis Ttl = 10 * 60000;
@@ -122,7 +122,7 @@ struct WeatherProvider::State {
         // MET Norway asks clients to identify themselves with a contactable
         // User-Agent. Keep the project URL in the shipped client so operators
         // can reach us without relying on a paid provider's page scraping.
-        request.headers = {{"User-Agent", "Lume/1.1.7 (Windows desktop weather; https://github.com/HloongDev/Lumedesktop)"},
+        request.headers = {{"User-Agent", "Kongdesktop/1.1.7 (Windows desktop weather; https://github.com/AsherSu/Kongdesktop)"},
             {"Accept", met ? "application/json" : "text/html, application/json"},
             {"Accept-Encoding", "gzip, deflate"}};
         if (!modified.empty() && SafeHeader(modified))

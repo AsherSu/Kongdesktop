@@ -88,7 +88,7 @@ test('host transfers preferences only on change and keeps one iframe',async()=>{
   const host={ownerDocument:{defaultView:window,createElement:()=>frame},replaceChildren(node){this.child=node;},dataset:{}};
   const initial={lines:[],current:null,currentTime:0,preferences:{...defaults}};
   const mounted=mountReference(host,initial,'partita');
-  const ready=()=>listeners.get('message')({source:frame.contentWindow,origin:new URL(frame.src).origin,data:{type:'lume-lyric-stage-ready'}});
+  const ready=()=>listeners.get('message')({source:frame.contentWindow,origin:new URL(frame.src).origin,data:{type:'kongdesktop-lyric-stage-ready'}});
   ready();assert.deepEqual(messages.at(-1).state.preferences,defaults);
   for(let i=0;i<120;i++){
     mounted.update({...initial,currentTime:i/60,preferences:{...defaults}});
@@ -115,8 +115,8 @@ test('reference host contract is present for every historical mode',()=>{
   assert.match(html,/src=["']\.\/entry\.js["']/);
   const entry=readFileSync(path.join(reference,'entry.js'),'utf8');
   for(const mode of modes)assert.match(entry,new RegExp(`['"]${mode}['"]`));
-  assert.match(entry,/lume-lyric-stage-ready/);
-  assert.match(entry,/lume-lyric-stage-error/);
+  assert.match(entry,/kongdesktop-lyric-stage-ready/);
+  assert.match(entry,/kongdesktop-lyric-stage-error/);
 });
 
 test('renderer adapters import the generated protocol included in the staged package',()=>{
@@ -207,7 +207,7 @@ test('word timing remains authored when supplied and CJK ordinary LRC is rendera
 test('messages require same-origin parent, valid type and fixed iframe mode',async()=>{
   const {acceptsMessage,localArtwork}=await import('../music-visualizers/reference/src/protocol.js');
   const parent={},origin='http://127.0.0.1:8080';
-  const valid={source:parent,origin,data:{type:'lume-lyric-stage',mode:'classic',state:{}}};
+  const valid={source:parent,origin,data:{type:'kongdesktop-lyric-stage',mode:'classic',state:{}}};
   assert.equal(acceptsMessage(valid,parent,origin,'classic'),true);
   for(const event of [{...valid,source:{}},{...valid,origin:'https://invalid.example'},
     {...valid,data:{...valid.data,mode:'sonnet'}},{...valid,data:{...valid.data,state:null}}]){
@@ -216,7 +216,7 @@ test('messages require same-origin parent, valid type and fixed iframe mode',asy
   assert.equal(localArtwork('https://remote.example/cover.jpg',origin),undefined);
   assert.equal(localArtwork('assets/music/forest.webp',origin+'/music.html'),origin+'/assets/music/forest.webp');
   const lease='http://127.0.0.1:49123/'+'a'.repeat(64)+'/media.png';
-  assert.equal(localArtwork(lease,'https://lume.local/music.html'),lease);
+  assert.equal(localArtwork(lease,'https://kongdesktop.local/music.html'),lease);
   for(const value of ['https://p1.music.126.net/cover.jpg','https://y.gtimg.cn/cover.jpg','https://imge.kugou.com/cover.jpg'])
     assert.equal(localArtwork(value,origin),value);
   for(const value of [lease+'?path=private',lease.replace('49123','99999'),
@@ -250,5 +250,5 @@ test('production CSP permits QQ and Kugou collection cover CDNs without arbitrar
   for(const origin of ['https://qpic.y.qq.com','https://img.kgimg.com'])
     assert.ok(origins.includes(origin),`Missing provider cover origin: ${origin}`);
   assert.ok(!origins.includes('*')&&!origins.includes('https:'));
-  assert.match(html,/connect-src 'self' https:\/\/lume-music\.local https:\/\/lume-fonts\.local http:\/\/127\.0\.0\.1:\*;/);
+  assert.match(html,/connect-src 'self' https:\/\/kongdesktop-music\.local https:\/\/kongdesktop-fonts\.local http:\/\/127\.0\.0\.1:\*;/);
 });

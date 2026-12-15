@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace detail {
 // Top-to-bottom visible window candidates after filtering hidden/cloaked and
 // non-application windows. Kept separate so desktop visibility is testable
@@ -66,8 +66,8 @@ struct WallpaperSessionOptions {
     std::string verificationResourceHistoryDirectory;
     unsigned verificationResourceHistoryIntervalMilliseconds=60000;
     // Isolated catalog fixtures can pause between the video and image lists.
-    std::function<lume::wallpaper::CatalogResult(const std::atomic<bool>&,
-        const std::function<void(const lume::wallpaper::CatalogResult&)>&)> verificationCatalogFetch;
+    std::function<kongdesktop::wallpaper::CatalogResult(const std::atomic<bool>&,
+        const std::function<void(const kongdesktop::wallpaper::CatalogResult&)>&)> verificationCatalogFetch;
     // Isolated cleanup fixtures supply Windows' wallpaper references without changing them.
     std::function<std::optional<std::vector<std::wstring>>()> verificationSystemWallpaperPaths;
 };

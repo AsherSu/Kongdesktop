@@ -9,7 +9,7 @@
 #include <windows.h>
 #include <functional>
 #include <memory>
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 class NativeCalendarWindow final {
 public:
     NativeCalendarWindow(HINSTANCE,std::function<void(calendar::Action)>,std::function<void()> onOpenSettings,std::function<calendar::Date()> todayProvider={});
@@ -26,7 +26,7 @@ public:
         return window_&&preferences_.MaterialChoice()==calendar::Material::Acrylic
             ? WidgetMaterialState::Ready : material_.State();
     }
-    LumeMaterialStatus MaterialStatus() const { return material_.Status(); }
+    KongdesktopMaterialStatus MaterialStatus() const { return material_.Status(); }
     void SetMaterialChanged(std::function<void()> callback) { onMaterialChanged_=std::move(callback); }
     const calendar::CalendarModel& Model() const { return model_; }
     const CalendarLayout& Layout() const { return layout_; }

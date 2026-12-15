@@ -6,7 +6,7 @@
 #include <iostream>
 
 namespace {
-using namespace lume;
+using namespace kongdesktop;
 bool passed=true;
 void Check(bool value,const char* reason) {
     if(!value){passed=false;std::cerr<<"FAIL: "<<reason<<'\n';}

@@ -73,7 +73,7 @@ function applyAnalysis(analysis, audioPower, audioBands) {
   audioBands.spectrum.set(Uint8Array.from({ length: 128 }, (_, index) => Math.round(analysis.bins[index >>> 2] * 255)));
 }
 function acceptsMessage(event, parent, origin, mode) {
-  return parent !== globalThis && event.source === parent && origin !== "null" && event.origin === origin && event.data?.type === "lume-lyric-stage" && MODES2.includes(event.data.mode) && event.data.mode === mode && event.data.state !== null && typeof event.data.state === "object" && !Array.isArray(event.data.state);
+  return parent !== globalThis && event.source === parent && origin !== "null" && event.origin === origin && event.data?.type === "kongdesktop-lyric-stage" && MODES2.includes(event.data.mode) && event.data.mode === mode && event.data.state !== null && typeof event.data.state === "object" && !Array.isArray(event.data.state);
 }
 function localArtwork(value, base) {
   if (typeof value !== "string" || !value || value.length > 262144) return void 0;

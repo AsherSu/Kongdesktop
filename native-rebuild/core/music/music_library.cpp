@@ -7,7 +7,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace lume::music {
+namespace kongdesktop::music {
 namespace {
 using Json = nlohmann::json;
 
@@ -223,4 +223,4 @@ std::optional<MusicSnapshot> MusicLibrary::DecodeQueue(std::string_view bytes) c
     } catch (...) { return {}; }
 }
 
-}  // namespace lume::music
+}  // namespace kongdesktop::music

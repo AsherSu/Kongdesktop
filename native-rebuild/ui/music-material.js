@@ -53,9 +53,9 @@ export function mountMusicMaterial(surface,{getScene=()=>null,root,visible=true,
   }
   function bindBackground(next){
     if(background===next)return;
-    background?.removeEventListener('lume-glass-media-frame',schedule);
+    background?.removeEventListener('kongdesktop-glass-media-frame',schedule);
     background=next;
-    background?.addEventListener('lume-glass-media-frame',schedule);
+    background?.addEventListener('kongdesktop-glass-media-frame',schedule);
   }
   function draw(){
     frame=null;

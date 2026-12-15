@@ -9,7 +9,7 @@
 
 namespace {
 namespace fs = std::filesystem;
-using namespace lume::platform::windows;
+using namespace kongdesktop::platform::windows;
 bool passed = true;
 void Check(bool value, const char* reason) {
     if (!value) { passed = false; std::cerr << "FAIL: " << reason << '\n'; }
@@ -55,7 +55,7 @@ int Fixture(const std::wstring& mode, const fs::path& marker) {
         return 9;
     }
     WNDCLASSW klass{}; klass.lpfnWndProc = DefWindowProcW;
-    klass.hInstance = GetModuleHandleW(nullptr); klass.lpszClassName = L"LumeNativeApplicationTray";
+    klass.hInstance = GetModuleHandleW(nullptr); klass.lpszClassName = L"KongdesktopNativeApplicationTray";
     if (!RegisterClassW(&klass)) return 3;
     const auto window = CreateWindowW(klass.lpszClassName, L"isolated", WS_POPUP, 0, 0, 0, 0,
         nullptr, nullptr, klass.hInstance, nullptr);
@@ -118,23 +118,23 @@ void Scenarios(const fs::path& self, const fs::path& helper, const fs::path& roo
         Check(RunInstallShutdownWorker(self, fs::path(quotedDirectory.wstring() + L"\\"), 2000) == expected,
             "supervisor preserves known results, rejects unknown codes and quotes directory arguments");
     }
-    const auto target = root / L"installed Lume";
-    const auto foreign = root / L"installed Lume-other";
-    CopyFixture(self, target / L"LumeShell.exe");
+    const auto target = root / L"installed Kongdesktop";
+    const auto foreign = root / L"installed Kongdesktop-other";
+    CopyFixture(self, target / L"KongdesktopShell.exe");
     CopyFixture(self, target / L"wallpaper-runtime" / L"mpv.exe");
-    CopyFixture(self, foreign / L"LumeShell.exe");
+    CopyFixture(self, foreign / L"KongdesktopShell.exe");
     CopyFixture(self, foreign / L"mpv.exe");
     Child otherShell, otherPlayer;
-    otherShell.Start(foreign / L"LumeShell.exe", L"--fixture stubborn " + Quoted(root / L"foreign-shell.ready"));
+    otherShell.Start(foreign / L"KongdesktopShell.exe", L"--fixture stubborn " + Quoted(root / L"foreign-shell.ready"));
     otherPlayer.Start(foreign / L"mpv.exe", L"--fixture stubborn " + Quoted(root / L"foreign-player.ready"));
     Check(Ready(root / L"foreign-shell.ready") && Ready(root / L"foreign-player.ready"), "foreign fixtures ready");
     for (const auto* mode : {L"normal", L"legacy"}) {
         const auto marker = root / (std::wstring(mode) + L".ready");
         Child shell;
-        shell.Start(target / L"LumeShell.exe", L"--fixture " + std::wstring(mode) + L" " + Quoted(marker));
+        shell.Start(target / L"KongdesktopShell.exe", L"--fixture " + std::wstring(mode) + L" " + Quoted(marker));
         Check(Ready(marker), "owned shell fixture ready");
         const auto started = GetTickCount64();
-        const auto result = StopInstalledLume(target / L".", {1200, 1000});
+        const auto result = StopInstalledKongdesktop(target / L".", {1200, 1000});
         Check(result == InstallShutdownResult::Stopped, "responsive and legacy loops exit without force");
         Check(!shell.Live() && fs::exists(marker.wstring() + L".clean"), "complete graceful fixture cleanup ran");
         Check(GetTickCount64() - started < 2600, "graceful operation is bounded");
@@ -142,29 +142,29 @@ void Scenarios(const fs::path& self, const fs::path& helper, const fs::path& roo
     }
     {
         Child shell, player;
-        shell.Start(target / L"LumeShell.exe", L"--fixture stubborn " + Quoted(root / L"stubborn.ready"));
+        shell.Start(target / L"KongdesktopShell.exe", L"--fixture stubborn " + Quoted(root / L"stubborn.ready"));
         player.Start(target / L"wallpaper-runtime" / L"mpv.exe", L"--fixture stubborn " + Quoted(root / L"player.ready"));
         Check(Ready(root / L"stubborn.ready") && Ready(root / L"player.ready"), "unresponsive fixtures ready");
         const auto started = GetTickCount64();
-        Check(StopInstalledLume(target, {300, 1000}) == InstallShutdownResult::Forced, "unresponsive owned processes receive bounded fallback");
+        Check(StopInstalledKongdesktop(target, {300, 1000}) == InstallShutdownResult::Forced, "unresponsive owned processes receive bounded fallback");
         Check(!shell.Live() && !player.Live(), "shell and installed player release their image files");
         Check(GetTickCount64() - started < 1800, "fallback shares one deadline instead of waiting per process");
-        Check(otherShell.Live() && otherPlayer.Live(), "fallback does not terminate other Lume or mpv");
+        Check(otherShell.Live() && otherPlayer.Live(), "fallback does not terminate other Kongdesktop or mpv");
     }
-    Check(StopInstalledLume(target) == InstallShutdownResult::Stopped, "repeat shutdown is idempotent");
-    Check(StopInstalledLume(root / L"not-created") == InstallShutdownResult::Stopped, "first installation has no previous process");
-    for (const auto& missing : {root / L"new Lume", root / L"new parent" / L"Lume \u6d4b\u8bd5"}) {
+    Check(StopInstalledKongdesktop(target) == InstallShutdownResult::Stopped, "repeat shutdown is idempotent");
+    Check(StopInstalledKongdesktop(root / L"not-created") == InstallShutdownResult::Stopped, "first installation has no previous process");
+    for (const auto& missing : {root / L"new Kongdesktop", root / L"new parent" / L"Kongdesktop \u6d4b\u8bd5"}) {
         for (const auto& path : {missing, missing / L".", fs::path(missing.wstring() + L"\\")}) {
-            Check(StopInstalledLume(path) == InstallShutdownResult::Stopped,
+            Check(StopInstalledKongdesktop(path) == InstallShutdownResult::Stopped,
                 "absent install directory accepts installer dot and trailing separator forms");
             Check(RunInstallShutdownWorker(helper, path) == InstallShutdownResult::Stopped,
                 "packaged worker accepts first-install directory before Inno creates it");
             Check(!fs::exists(missing), "pre-install shutdown does not create the install directory");
         }
     }
-    Check(StopInstalledLume({}) == InstallShutdownResult::InvalidDirectory, "empty directory rejected");
-    Check(StopInstalledLume(L".") == InstallShutdownResult::InvalidDirectory, "relative directory rejected");
-    Check(StopInstalledLume(root.root_path()) == InstallShutdownResult::InvalidDirectory, "volume root rejected");
+    Check(StopInstalledKongdesktop({}) == InstallShutdownResult::InvalidDirectory, "empty directory rejected");
+    Check(StopInstalledKongdesktop(L".") == InstallShutdownResult::InvalidDirectory, "relative directory rejected");
+    Check(StopInstalledKongdesktop(root.root_path()) == InstallShutdownResult::InvalidDirectory, "volume root rejected");
     Child cli;
     cli.Start(helper, L"--directory " + Quoted(target / L"."));
     Check(WaitForSingleObject(cli.process, 3000) == WAIT_OBJECT_0, "packaged helper command returns");

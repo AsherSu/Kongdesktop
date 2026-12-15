@@ -4,16 +4,16 @@ import {fileURLToPath} from 'node:url';
 import {createBrowserHarness} from './component-settings-browser.mjs';
 
 test('data folder cancellation, pending migration, errors and applied path in the real settings page',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:45000}, async()=>{
+  {skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:45000}, async()=>{
     const harness=await createBrowserHarness(fileURLToPath(new URL('../../../build-artifacts/native-rebuild/browser/application-directory/',import.meta.url)));
     try {
       const page=await harness.browser.newPage({viewport:{width:800,height:640},reducedMotion:'reduce'});
       page.setDefaultTimeout(5000);
-      const current='D:\\Lume\\Data',target='E:\\'+'个人文件\\'.repeat(60)+'Lume $& 数据';
+      const current='D:\\Kongdesktop\\Data',target='E:\\'+'个人文件\\'.repeat(60)+'Kongdesktop $& 数据';
       await page.addInitScript(dataDirectory=>{
         const listeners=new Set(),commands=[];
         let state={version:1,type:'app-settings-state',revision:1,language:'zh-CN',autostart:false,busy:false,error:'',
-          dataDirectory,wallpaperDirectory:'D:\\Lume\\Wallpapers',update:{status:'idle',version:'',progress:0},
+          dataDirectory,wallpaperDirectory:'D:\\Kongdesktop\\Wallpapers',update:{status:'idle',version:'',progress:0},
           performanceSettings:{fullscreenBehavior:'pause',focusBehavior:'ignore',batteryBehavior:'ignore',
             powerSaverBehavior:'ignore',remoteDesktopBehavior:'pause',restartAfterLockScreen:false,
             displayPausePolicy:'per-display',algorithm:'grid'}};
@@ -49,7 +49,7 @@ test('data folder cancellation, pending migration, errors and applied path in th
       await reply({pendingDataDirectory:target});
       assert.equal(await path.textContent(),current);
       assert.ok((await notice.textContent()).includes(target));
-      assert.match(await notice.textContent(),/完全退出 Lume 再启动/);
+      assert.match(await notice.textContent(),/完全退出 Kongdesktop 再启动/);
       assert.equal(await page.locator('[data-settings-text="dataFolderCancel"]').isVisible(),true);
       assert.equal(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
       assert.equal(await notice.evaluate(el=>el.getBoundingClientRect().bottom<=
@@ -64,10 +64,10 @@ test('data folder cancellation, pending migration, errors and applied path in th
       assert.match(await error.textContent(),/original folder/);
       assert.equal(await page.locator('[data-settings-text="dataFolderCancel"]').isVisible(),false);
       await reply({dataDirectoryError:'data-directory-unavailable'});
-      assert.match(await error.textContent(),/fallback folder.*original drive.*fully quit and restart Lume/);
-      assert.match(await downloads.textContent(),/restart Lume.*new wallpapers/);
+      assert.match(await error.textContent(),/fallback folder.*original drive.*fully quit and restart Kongdesktop/);
+      assert.match(await downloads.textContent(),/restart Kongdesktop.*new wallpapers/);
       await reply({language:'zh-CN'});
-      assert.match(await error.textContent(),/本次使用备用目录.*磁盘.*完全退出 Lume 后再启动/);
+      assert.match(await error.textContent(),/本次使用备用目录.*磁盘.*完全退出 Kongdesktop 后再启动/);
       await reply({dataDirectory:target,dataDirectoryError:''});
       assert.equal(await path.textContent(),target);
       assert.equal(await error.isVisible(),false);

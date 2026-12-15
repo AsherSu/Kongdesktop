@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <cstddef>
 
-namespace lume::platform::windows::organizer_icon_ipc {
+namespace kongdesktop::platform::windows::organizer_icon_ipc {
 constexpr std::uint32_t ContextMenuFinishedMessage=0x8000u+0x6c3u;
 constexpr long DockPreparing=0,DockShowing=1,DockCanceled=2;
 constexpr std::uint32_t Magic=0x4c554943;

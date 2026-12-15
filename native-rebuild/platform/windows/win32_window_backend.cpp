@@ -2,10 +2,10 @@
 
 #include <algorithm>
 
-namespace lume::window {
+namespace kongdesktop::window {
 namespace {
 
-constexpr wchar_t kWindowClassName[] = L"LumeNativeRebuildWindow";
+constexpr wchar_t kWindowClassName[] = L"KongdesktopWindow";
 
 }  // namespace
 
@@ -53,7 +53,7 @@ bool Win32WindowBackend::Create(WindowId id, WindowRole, const PhysicalRect& bou
     HWND window = CreateWindowExW(
         extendedStyle,
         kWindowClassName,
-        L"Lume",
+        L"Kongdesktop",
         WS_POPUP,
         bounds.x,
         bounds.y,
@@ -129,4 +129,4 @@ LRESULT CALLBACK Win32WindowBackend::WindowProc(HWND window, UINT message, WPARA
     return DefWindowProcW(window, message, wParam, lParam);
 }
 
-}  // namespace lume::window
+}  // namespace kongdesktop::window

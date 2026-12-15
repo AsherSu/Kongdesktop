@@ -39,7 +39,7 @@ const componentTitles = {
   minimize: ["macOS 最小化动画", "macOS minimize animation"],
 };
 // Optional DOM coverage uses the same existing development dependency as other UI tests.
-const jsdomPath = process.env.LUME_JSDOM_PATH || process.env.LUME_JSDOM;
+const jsdomPath = process.env.KONGDESKTOP_JSDOM_PATH || process.env.KONGDESKTOP_JSDOM;
 
 function renderCases(state = initialState()) {
   const cases = {
@@ -429,7 +429,7 @@ test("wallpaper error mappings preserve every Chinese message and resolve Englis
     [["WALLPAPER_CATALOG_OFFLINE"], "暂时无法更新官方目录，正在显示已缓存的壁纸", "Cannot update the official catalog. Showing cached wallpapers."],
     [["WALLPAPER_CATALOG_CACHE_SAVE"], "官方目录已更新，但本地缓存保存失败", "The official catalog was updated, but its local cache could not be saved."],
     [["WALLPAPER_PLAYER_EXITED"], "壁纸播放器意外退出，请点击“应用”重试", 'The wallpaper player exited unexpectedly. Click "Apply" to try again.'],
-    [["WALLPAPER_RUNTIME_FAILED"], "壁纸服务异常，请重新启动 Lume", "The wallpaper service failed. Restart Lume."],
+    [["WALLPAPER_RUNTIME_FAILED"], "壁纸服务异常，请重新启动 Kongdesktop", "The wallpaper service failed. Restart Kongdesktop."],
     [["WALLPAPER_BUSY", "busy"], "正在处理壁纸，请稍候", "Processing wallpaper. Please wait."],
     [["WALLPAPER_SAVE_FAILED", "save"], "壁纸设置保存失败，请重试", "Could not save wallpaper settings. Please try again."],
     [["WALLPAPER_FAVORITES_LOAD"], "本地喜欢记录读取失败，请重试", "Could not load local likes. Please try again."],
@@ -518,7 +518,7 @@ test("pending preview failures use the current language without changing error s
   const controller = createWallpaperPreviewController({
     getVideo: () => video, onError: text => messages.push(text), onChange: playing => changes.push(playing),
   });
-  const item = { id: "local-1", kind: "video", title: "时间", url: "https://lume-wallpaper.local/feedback.mp4" };
+  const item = { id: "local-1", kind: "video", title: "时间", url: "https://kongdesktop-wallpaper.local/feedback.mp4" };
   const surface = { view: "wallpaperDetail", nativeVisible: true, documentVisible: true, id: item.id };
   try {
     for (const language of ["en", "zh-CN", "en"]) {
@@ -553,7 +553,7 @@ test("running component DOM retains language through pending, error and confirme
   skip: !jsdomPath,
 }, () => {
   const { JSDOM } = createRequire(import.meta.url)(jsdomPath);
-  const dom = new JSDOM("<main></main>", { url: "https://lume.local/", pretendToBeVisual: true });
+  const dom = new JSDOM("<main></main>", { url: "https://kongdesktop.local/", pretendToBeVisual: true });
   const root = dom.window.document.querySelector("main");
   try {
     for (const [scope, page] of Object.entries(componentPages)) {
@@ -636,7 +636,7 @@ test("real app language callbacks rerender every component and roll back failed 
   const failures = [], virtualConsole = new VirtualConsole();
   virtualConsole.on("jsdomError", error => failures.push(error.message));
   const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-    { url: "https://lume.local/", pretendToBeVisual: true, virtualConsole });
+    { url: "https://kongdesktop.local/", pretendToBeVisual: true, virtualConsole });
   const originalGlobals = Object.fromEntries(["window", "document", "matchMedia"].map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   globalThis.window = dom.window;
@@ -731,7 +731,7 @@ async function withFeedbackApp(exercise, { startupFailure = false } = {}) {
   const failures = [], virtualConsole = new VirtualConsole();
   virtualConsole.on("jsdomError", error => failures.push(error.message));
   const dom = new JSDOM('<div id="app"><header id="titlebar"></header><main id="content"></main><div id="notice" hidden></div></div>',
-    { url: "https://lume.local/", pretendToBeVisual: true, virtualConsole });
+    { url: "https://kongdesktop.local/", pretendToBeVisual: true, virtualConsole });
   const originals = Object.fromEntries(["window", "document", "matchMedia"].map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   globalThis.window = dom.window;
@@ -807,7 +807,7 @@ test("real app fixed feedback and unavailable module titles switch languages wit
       version: 1, type: "wallpaper-state", ...initialState().wallpaper,
       revision: wallpaperRevision++, playerAvailable: true, catalogStatus: "ready",
       library: [{ id: "local-1", title: "时间", kind: "video", thumbnail: "",
-        url: "https://lume-wallpaper.local/feedback.mp4", bytes: 2048, missing: false }],
+        url: "https://kongdesktop-wallpaper.local/feedback.mp4", bytes: 2048, missing: false }],
       ...fields,
     });
     find('[data-view="desktopBeauty"]').click();

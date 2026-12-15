@@ -84,7 +84,7 @@ test('the actual host bridge deduplicates samples, rejects foreign readiness and
   const host={ownerDocument:document,replaceChildren(node){this.child=node;},dataset:{}};
   let state={lines:[],current,currentTime:0,duration:30,playing:true,visible:true,analysis:sample()};
   const mounted=mountReference(host,state,'monet');
-  const event={source:frame.contentWindow,origin:new URL(frame.src).origin,data:{type:'lume-lyric-stage-ready'}};
+  const event={source:frame.contentWindow,origin:new URL(frame.src).origin,data:{type:'kongdesktop-lyric-stage-ready'}};
   listeners.get('message')({...event,source:{}});
   listeners.get('message')({...event,origin:'https://invalid.example'});
   assert.equal(messages.length,0);
@@ -146,7 +146,7 @@ test('playback boundaries invalidate samples even before iframe readiness',()=>{
     state={...state,playing:true};
     mounted.update(state);
     assert.equal(messages.length,0);
-    listeners.get('message')({source:frame.contentWindow,origin:new URL(frame.src).origin,data:{type:'lume-lyric-stage-ready'}});
+    listeners.get('message')({source:frame.contentWindow,origin:new URL(frame.src).origin,data:{type:'kongdesktop-lyric-stage-ready'}});
     assert.deepEqual(messages.at(-1).state.analysis,EMPTY_ANALYSIS,boundary);
     mounted.update({...state,analysis:sample()});
     assert.equal(messages.at(-1).state.analysis.energy,0.5);

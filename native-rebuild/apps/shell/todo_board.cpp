@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <limits>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace {
 using Json = nlohmann::json;
 using platform::windows::WindowsLocalTime;
@@ -91,4 +91,4 @@ std::optional<std::wstring> TodoBoard::Handle(std::wstring_view raw) {
     if (!result.ok) return reject(todo::SheetErrorName(result.error));
     return State("applied", {}, requestId);
 }
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

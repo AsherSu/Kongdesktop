@@ -5,8 +5,8 @@
 #include <algorithm>
 #include <cstring>
 #include <utility>
-namespace lume::platform::windows {
-namespace { constexpr wchar_t kClass[]=L"LumeNativeCalendarMonthPicker"; }
+namespace kongdesktop::platform::windows {
+namespace { constexpr wchar_t kClass[]=L"KongdesktopNativeCalendarMonthPicker"; }
 CalendarMonthPicker::~CalendarMonthPicker() { closed_={}; Close(); }
 bool CalendarMonthPicker::Open(HINSTANCE instance,HWND owner,CalendarRect screen,unsigned dpi,const calendar::Preferences& p,calendar::Date selected,calendar::Date today,std::function<void(int,int)> select,std::function<void(bool)> closed,bool materialReady,uint32_t glassScope) {
     Close(); owner_=owner; preferences_=p; dpi_=dpi; width_=screen.width; height_=screen.height;glassScope_=glassScope;
@@ -115,7 +115,7 @@ LRESULT CALLBACK CalendarMonthPicker::WindowProc(HWND w,UINT m,WPARAM wp,LPARAM 
     if(m==WM_NCCREATE) {self=static_cast<CalendarMonthPicker*>(reinterpret_cast<CREATESTRUCTW*>(lp)->lpCreateParams);self->window_=w;SetWindowLongPtrW(w,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(self));}
     if(!self) return DefWindowProcW(w,m,wp,lp);
     switch(m) {
-    case LumeAcrylicChangedMessage:
+    case KongdesktopAcrylicChangedMessage:
         if(self->preferences_.MaterialChoice()==calendar::Material::Acrylic)self->Paint();
         return 0;
     case WM_ERASEBKGND:return 1;

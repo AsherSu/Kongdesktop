@@ -3,7 +3,7 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
-using namespace lume;
+using namespace kongdesktop;
 using platform::windows::WindowsLocalTime;
 namespace {
 void Check(bool ok,const char* name){if(!ok)throw std::runtime_error(name);}

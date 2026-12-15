@@ -11,8 +11,8 @@
 namespace {
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
-using lume::shell::MusicFontAssetSession;
-using lume::shell::MusicFontAssetSessionOptions;
+using kongdesktop::shell::MusicFontAssetSession;
+using kongdesktop::shell::MusicFontAssetSessionOptions;
 void Expect(bool ok, const char* why) {
     if (!ok) { std::cerr << why << '\n'; std::exit(1); }
 }
@@ -81,7 +81,7 @@ Json Request(MusicFontAssetSession& session, const char* action, const std::stri
     Expect(result["assets"].size() <= 8, "bounded asset count");
     for (const auto& asset : result["assets"]) {
         Expect(asset.size() == 5 && asset["family"] ==
-            "LumeImportedFont_" + asset.at("id").get<std::string>(), "metadata-only immutable alias");
+            "KongdesktopImportedFont_" + asset.at("id").get<std::string>(), "metadata-only immutable alias");
         Expect(asset.at("label").get<std::string>().find('\\') == std::string::npos &&
             !asset.contains("path") && !asset.contains("url"), "no private paths");
     }
@@ -192,7 +192,7 @@ void RealFontRoundTrip(const fs::path& root, const fs::path& source) {
 }
 
 int main() {
-    const auto root = UniqueTestDirectory(fs::temp_directory_path(), "lume-font-assets-");
+    const auto root = UniqueTestDirectory(fs::temp_directory_path(), "kongdesktop-font-assets-");
     const auto source = root / "source";
     fs::create_directory(source);
     RealFontRoundTrip(root, source);
@@ -477,7 +477,7 @@ int main() {
     Expect(Request(unsafe, "choose")["error"] == "load", "corrupt metadata never overwritten by choose");
     const auto cleanup = fs::weakly_canonical(root);
     Expect(cleanup.parent_path() == fs::weakly_canonical(fs::temp_directory_path()) &&
-        cleanup.filename().wstring().find(L"lume-font-assets-") == 0, "cleanup remains in isolated test directory");
+        cleanup.filename().wstring().find(L"kongdesktop-font-assets-") == 0, "cleanup remains in isolated test directory");
     fs::remove_all(cleanup);
     std::cout << "music imported font asset fixtures passed in isolated directory\n";
 }

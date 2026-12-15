@@ -8,11 +8,11 @@
 #include <utility>
 #include <filesystem>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace {
 constexpr UINT CompletedMessage = WM_APP + 0x351;
 constexpr UINT_PTR CompletionTimer = 1;
-constexpr wchar_t WindowClass[] = L"Lume.ApplicationSettings.Queue.v1";
+constexpr wchar_t WindowClass[] = L"Kongdesktop.ApplicationSettings.Queue.v1";
 using application_settings::Snapshot;
 using ui::ApplicationSettingsAction;
 struct Job {

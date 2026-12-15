@@ -8,7 +8,7 @@
 #include <cmath>
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace {
 using Json=nlohmann::json;
 namespace glass_scope=platform::windows::glass_scope;
@@ -17,29 +17,29 @@ using platform::windows::SetAcrylicSettings;
 
 struct Field {
     const char* key;
-    float LumeStudioSettings::*member;
+    float KongdesktopStudioSettings::*member;
 };
 // The page and the file use these names; blurEdge, a switch, is handled apart.
 constexpr Field Fields[]={
-    {"refThickness",&LumeStudioSettings::refThickness},{"refFactor",&LumeStudioSettings::refFactor},
-    {"refDistance",&LumeStudioSettings::refDistance},{"refDispersion",&LumeStudioSettings::refDispersion},
-    {"tintRed",&LumeStudioSettings::tintRed},{"tintGreen",&LumeStudioSettings::tintGreen},
-    {"tintBlue",&LumeStudioSettings::tintBlue},{"tintAlpha",&LumeStudioSettings::tintAlpha},
-    {"blurRadius",&LumeStudioSettings::blurRadius},
-    {"glareAngle",&LumeStudioSettings::glareAngle},{"glareFactor",&LumeStudioSettings::glareFactor},
-    {"glareRange",&LumeStudioSettings::glareRange},{"glareHardness",&LumeStudioSettings::glareHardness},
-    {"glareConvergence",&LumeStudioSettings::glareConvergence},
-    {"glareOppositeFactor",&LumeStudioSettings::glareOppositeFactor},
-    {"fresnelFactor",&LumeStudioSettings::fresnelFactor},{"fresnelRange",&LumeStudioSettings::fresnelRange},
-    {"fresnelHardness",&LumeStudioSettings::fresnelHardness},
-    {"darkEdgeFactor",&LumeStudioSettings::darkEdgeFactor},{"darkEdgeWidth",&LumeStudioSettings::darkEdgeWidth},
-    {"darkEdgeRange",&LumeStudioSettings::darkEdgeRange},{"darkEdgeFade",&LumeStudioSettings::darkEdgeFade},
-    {"darkEdgeSoftness",&LumeStudioSettings::darkEdgeSoftness},
-    {"darkEdgeLighting",&LumeStudioSettings::darkEdgeLighting},
-    {"shadowFactor",&LumeStudioSettings::shadowFactor},{"shadowExpand",&LumeStudioSettings::shadowExpand},
-    {"shadowX",&LumeStudioSettings::shadowX},{"shadowY",&LumeStudioSettings::shadowY},
-    {"frostTint",&LumeStudioSettings::frostTint},{"frostBlur",&LumeStudioSettings::frostBlur},
-    {"frostBrightness",&LumeStudioSettings::frostBrightness},
+    {"refThickness",&KongdesktopStudioSettings::refThickness},{"refFactor",&KongdesktopStudioSettings::refFactor},
+    {"refDistance",&KongdesktopStudioSettings::refDistance},{"refDispersion",&KongdesktopStudioSettings::refDispersion},
+    {"tintRed",&KongdesktopStudioSettings::tintRed},{"tintGreen",&KongdesktopStudioSettings::tintGreen},
+    {"tintBlue",&KongdesktopStudioSettings::tintBlue},{"tintAlpha",&KongdesktopStudioSettings::tintAlpha},
+    {"blurRadius",&KongdesktopStudioSettings::blurRadius},
+    {"glareAngle",&KongdesktopStudioSettings::glareAngle},{"glareFactor",&KongdesktopStudioSettings::glareFactor},
+    {"glareRange",&KongdesktopStudioSettings::glareRange},{"glareHardness",&KongdesktopStudioSettings::glareHardness},
+    {"glareConvergence",&KongdesktopStudioSettings::glareConvergence},
+    {"glareOppositeFactor",&KongdesktopStudioSettings::glareOppositeFactor},
+    {"fresnelFactor",&KongdesktopStudioSettings::fresnelFactor},{"fresnelRange",&KongdesktopStudioSettings::fresnelRange},
+    {"fresnelHardness",&KongdesktopStudioSettings::fresnelHardness},
+    {"darkEdgeFactor",&KongdesktopStudioSettings::darkEdgeFactor},{"darkEdgeWidth",&KongdesktopStudioSettings::darkEdgeWidth},
+    {"darkEdgeRange",&KongdesktopStudioSettings::darkEdgeRange},{"darkEdgeFade",&KongdesktopStudioSettings::darkEdgeFade},
+    {"darkEdgeSoftness",&KongdesktopStudioSettings::darkEdgeSoftness},
+    {"darkEdgeLighting",&KongdesktopStudioSettings::darkEdgeLighting},
+    {"shadowFactor",&KongdesktopStudioSettings::shadowFactor},{"shadowExpand",&KongdesktopStudioSettings::shadowExpand},
+    {"shadowX",&KongdesktopStudioSettings::shadowX},{"shadowY",&KongdesktopStudioSettings::shadowY},
+    {"frostTint",&KongdesktopStudioSettings::frostTint},{"frostBlur",&KongdesktopStudioSettings::frostBlur},
+    {"frostBrightness",&KongdesktopStudioSettings::frostBrightness},
 };
 constexpr const char* BlurEdge="blurEdge";
 constexpr const char* AcrylicColor="acrylicColor";
@@ -62,7 +62,7 @@ constexpr std::size_t FileLimit=512*1024; // Enough for all supported component 
 // Three decimals: the finest control step, without float noise in the text.
 double Rounded(float value) {return std::round(static_cast<double>(value)*1000.0)/1000.0;}
 
-Json Encode(const LumeStudioSettings& settings,float corner) {
+Json Encode(const KongdesktopStudioSettings& settings,float corner) {
     Json result=Json::object();
     for(const auto& field:Fields)result[field.key]=Rounded(settings.*field.member);
     result[BlurEdge]=settings.blurEdge!=0;
@@ -108,8 +108,8 @@ std::optional<float> DecodeCorner(const Json& value) {
 }
 // Unknown or mistyped entries keep the default, so an old or damaged file
 // still loads what it can.
-LumeStudioSettings Decode(const Json& value) {
-    LumeStudioSettings settings=LumeStudioSettingsDefaults;
+KongdesktopStudioSettings Decode(const Json& value) {
+    KongdesktopStudioSettings settings=KongdesktopStudioSettingsDefaults;
     if(!value.is_object())return settings;
     for(const auto& field:Fields) {
         const auto found=value.find(field.key);
@@ -117,7 +117,7 @@ LumeStudioSettings Decode(const Json& value) {
     }
     const auto edge=value.find(BlurEdge);
     if(edge!=value.end()&&edge->is_boolean())settings.blurEdge=edge->get<bool>()?1u:0u;
-    return lume_studio_shape::Sanitized(settings);
+    return kongdesktop_studio_shape::Sanitized(settings);
 }
 bool HasGlassSettings(const Json& entry) {
     if(!entry.is_object())return false;
@@ -125,14 +125,14 @@ bool HasGlassSettings(const Json& entry) {
     for(const auto& field:Fields)if(entry.contains(field.key))return true;
     return false;
 }
-bool SetValue(LumeStudioSettings& settings,const std::string& key,const Json& value) {
+bool SetValue(KongdesktopStudioSettings& settings,const std::string& key,const Json& value) {
     if(key==BlurEdge) {
         if(!value.is_boolean())return false;
         settings.blurEdge=value.get<bool>()?1u:0u;return true;
     }
     if(!value.is_number())return false;
     for(const auto& field:Fields)if(key==field.key) {
-        settings.*field.member=value.get<float>();settings=lume_studio_shape::Sanitized(settings);return true;
+        settings.*field.member=value.get<float>();settings=kongdesktop_studio_shape::Sanitized(settings);return true;
     }
     return false;
 }
@@ -160,9 +160,9 @@ uint32_t ScopeOfKey(const std::string& key) {
 
 GlassSettingsSession::GlassSettingsSession(std::string path):path_(std::move(path)) {Restore();}
 
-LumeStudioSettings GlassSettingsSession::Current(uint32_t scope) const {
+KongdesktopStudioSettings GlassSettingsSession::Current(uint32_t scope) const {
     const auto found=settings_.find(scope);
-    return found==settings_.end()?LumeStudioSettingsDefaults:found->second;
+    return found==settings_.end()?KongdesktopStudioSettingsDefaults:found->second;
 }
 AcrylicSettings GlassSettingsSession::Acrylic(uint32_t scope) const {
     const auto found=acrylic_.find(scope);
@@ -342,4 +342,4 @@ std::optional<std::wstring> GlassSettingsSession::Handle(std::wstring_view raw) 
     return State();
 }
 
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

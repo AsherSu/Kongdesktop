@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 
 struct MpvDisplay {
     std::uint64_t id = 0;
@@ -35,7 +35,7 @@ std::vector<MpvDisplay> EnumerateMpvDisplays();
 
 // Lifecycle and playback methods belong to one actor thread. Its message loop
 // owns the native containers; destruction must also happen on that thread.
-class MpvProcessController final : public lume::wallpaper::IMpvController {
+class MpvProcessController final : public kongdesktop::wallpaper::IMpvController {
 public:
     explicit MpvProcessController(std::wstring executable, HWND verificationParent = nullptr);
     ~MpvProcessController() override;
@@ -43,7 +43,7 @@ public:
     MpvProcessController& operator=(const MpvProcessController&) = delete;
 
     bool Start(std::uint64_t displayId, const std::string& mediaPath) override;
-    bool Command(std::uint64_t displayId, lume::wallpaper::MpvCommand command) override;
+    bool Command(std::uint64_t displayId, kongdesktop::wallpaper::MpvCommand command) override;
     void Stop(std::uint64_t displayId) override;
     bool Recover(std::uint64_t displayId) override;
 
@@ -88,4 +88,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

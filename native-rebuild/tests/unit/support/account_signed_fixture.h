@@ -5,7 +5,7 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace lume::account::testing {
+namespace kongdesktop::account::testing {
 // Test-only ephemeral RSA private key, never used with the real issuer.
 class SignedFixture {
 public:

@@ -8,8 +8,8 @@
 #include <fstream>
 #include <iostream>
 #include <map>
-using namespace lume::weather;
-using namespace lume::platform::windows;
+using namespace kongdesktop::weather;
+using namespace kongdesktop::platform::windows;
 using namespace weather_fixture;
 namespace {
 void Expect(bool value, const char* reason) {
@@ -141,7 +141,7 @@ void ManualDisplayCacheUsesCurrentChineseName() {
 }
 void RealFiles() {
     const auto directory = std::filesystem::temp_directory_path() /
-        ("LumeWeatherCacheTest-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
+        ("KongdesktopWeatherCacheTest-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
     Expect(!std::filesystem::exists(directory), "test owns a new isolated directory");
     auto cache = LocalWeatherCache(directory);
     Expect(!cache.read(WeatherCacheKind::Display, 20) && !std::filesystem::exists(directory),
@@ -188,7 +188,7 @@ int main(int argc, char** argv) {
         Cancellation cancel;
         HttpRequest request;
         request.url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=31.2304&lon=121.4737";
-        request.headers = {{"User-Agent", "Lume/1.0.3.3 (Windows desktop weather)"}, {"Accept", "application/json"}};
+        request.headers = {{"User-Agent", "Kongdesktop/1.0.3.3 (Windows desktop weather)"}, {"Accept", "application/json"}};
         request.timeoutMs = 12000;
         const auto response = http.Get(request, cancel);
         const auto now = WeatherNow();

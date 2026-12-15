@@ -8,7 +8,7 @@
 #include <set>
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace {
 
 using Json = nlohmann::json;
@@ -336,4 +336,4 @@ void MusicDesktopSession::Shutdown() {
     impl_->NotifyChanged();
 }
 
-} // namespace lume::shell
+} // namespace kongdesktop::shell

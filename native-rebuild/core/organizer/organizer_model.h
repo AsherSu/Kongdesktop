@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-namespace lume::organizer {
+namespace kongdesktop::organizer {
 inline constexpr std::size_t MaxCollections=64,MaxTitleLength=80;
 inline constexpr int NewCollectionDefaultWidth=260,NewCollectionDefaultHeight=680;
 // Bound serialized input/output resources for damaged data, not item counts.

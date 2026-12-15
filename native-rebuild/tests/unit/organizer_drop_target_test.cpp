@@ -124,8 +124,8 @@ HRESULT WINAPI TestSHGetKnownFolderPath(REFKNOWNFOLDERID id, DWORD flags, HANDLE
 #undef OleInitialize
 
 namespace {
-using lume::platform::windows::OrganizerDropFeedback;
-using lume::platform::windows::OrganizerDropTarget;
+using kongdesktop::platform::windows::OrganizerDropFeedback;
+using kongdesktop::platform::windows::OrganizerDropTarget;
 using Phase = OrganizerDropFeedback::Phase;
 
 struct Window {
@@ -296,7 +296,7 @@ private:IDataObject* source_;IDataObject* afterFirst_;IDataObject* hdrop_;
 
 void MixedDesktopSelection(){
     Fixture fixture;
-    const auto directory=std::filesystem::temp_directory_path()/(L"lume-drop-selection-"+std::to_wstring(GetCurrentProcessId()));
+    const auto directory=std::filesystem::temp_directory_path()/(L"kongdesktop-drop-selection-"+std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(directory);
     struct Cleanup{std::filesystem::path directory;std::vector<PIDLIST_ABSOLUTE> ids;
         ~Cleanup(){shortcutScratch.clear();for(auto id:ids)CoTaskMemFree(id);std::error_code error;std::filesystem::remove_all(directory,error);}} cleanup{directory,{}};
@@ -318,7 +318,7 @@ void MixedDesktopSelection(){
           "create genuine multi-item desktop Shell data object");
     ComPtr<IDataObject> native(raw);ShellOnlyData data(native.get());
     std::size_t nativeCount=0;std::vector<std::string> nativePaths;
-    Check(lume::platform::windows::ReadPayload(native.get(),nativeCount,&nativePaths)&&nativeCount==24&&nativePaths.size()==24,
+    Check(kongdesktop::platform::windows::ReadPayload(native.get(),nativeCount,&nativePaths)&&nativeCount==24&&nativePaths.size()==24,
           "genuine mixed desktop object yields every local path without a format wrapper");
     {
         // Reuse an existing PIDL to exercise the Shell payload count without
@@ -329,16 +329,16 @@ void MixedDesktopSelection(){
               "create bounded Shell batch above the old drop count limit");
         ComPtr<IDataObject> largeNative(largeRaw);ShellOnlyData largeData(largeNative.get());
         std::size_t count=0;std::vector<std::string> paths;
-        Check(lume::platform::windows::ReadPayload(&largeData,count,&paths)&&count==many.size()&&paths.size()==many.size(),
+        Check(kongdesktop::platform::windows::ReadPayload(&largeData,count,&paths)&&count==many.size()&&paths.size()==many.size(),
               "Shell-only batches above 1024 retain every imported reference");
         // A second read would replace the checked mixed selection with the
         // larger batch. Shell must only see our copy of the first CIDA block.
         ShellOnlyData changing(native.get(),largeNative.get());
         count=0;
-        Check(lume::platform::windows::ReadPayload(&changing,count)&&count==24&&changing.shellGets==1,
+        Check(kongdesktop::platform::windows::ReadPayload(&changing,count)&&count==24&&changing.shellGets==1,
               "Enter parses the validated Shell snapshot without rereading its provider");
         changing.shellGets=0;count=0;paths.clear();
-        Check(lume::platform::windows::ReadPayload(&changing,count,&paths)&&count==24&&paths.size()==24&&changing.shellGets==1,
+        Check(kongdesktop::platform::windows::ReadPayload(&changing,count,&paths)&&count==24&&paths.size()==24&&changing.shellGets==1,
               "Drop cannot swap an unchecked second Shell payload into the parser");
         Check(changing.refs==1,"snapshot parsing does not retain the changing external data object");
     }
@@ -354,8 +354,8 @@ void MixedDesktopSelection(){
     auto locationPaths=places.dropped;
     const auto link=std::find_if(locationPaths.begin(),locationPaths.end(),[](const std::string& p){return p.size()>4&&p.substr(p.size()-4)==".lnk";});
     Check(link!=locationPaths.end()&&std::filesystem::exists(std::filesystem::u8path(*link))&&
-          lume::platform::windows::IsManagedShellLocationShortcut(*link),"recycle bin becomes a managed link");
-    Check(!lume::platform::windows::IsManagedShellLocationShortcut((directory/L"foo.lnk").u8string()),
+          kongdesktop::platform::windows::IsManagedShellLocationShortcut(*link),"recycle bin becomes a managed link");
+    Check(!kongdesktop::platform::windows::IsManagedShellLocationShortcut((directory/L"foo.lnk").u8string()),
           "ordinary shortcuts do not count as system items");
     filesOnly.getResult=DV_E_FORMATETC;
     Check(places.Enter(dual)==DROPEFFECT_LINK&&places.DropData(dual)==DROPEFFECT_LINK&&places.dropped==locationPaths,
@@ -446,7 +446,7 @@ void Limits() {
         f.dropped.front().size() == 32767, "32767 UTF-16 units accepted");
     data.bytes = WidePayload({std::wstring(32768, L'x')});
     Check(f.Enter(data) == DROPEFFECT_NONE && f.DropData(data) == DROPEFFECT_NONE, "32768 UTF-16 units rejected");
-    data.bytes.assign(lume::platform::windows::kMaxPayload + 1, 0);
+    data.bytes.assign(kongdesktop::platform::windows::kMaxPayload + 1, 0);
     Check(f.Enter(data) == DROPEFFECT_NONE && f.DropData(data) == DROPEFFECT_NONE,
         "external byte budget still rejects oversized drag memory");
     Check(data.media.created == data.media.released, "limits release every medium");
@@ -463,7 +463,7 @@ void DecodedPathBudget() {
     std::memcpy(data.bytes.data(),&header,sizeof(header));
     for(std::size_t i=0;i<references;++i)
         std::memcpy(data.bytes.data()+sizeof(header)+i*sizeof(path),path,sizeof(path));
-    Check(data.bytes.size()<lume::platform::windows::kMaxPayload,"dense short paths fit the raw memory limit");
+    Check(data.bytes.size()<kongdesktop::platform::windows::kMaxPayload,"dense short paths fit the raw memory limit");
     Check(f.Enter(data)==DROPEFFECT_NONE&&!f.feedback.back().supported&&f.feedback.back().count==0,
           "Enter rejects decoded string/container memory beyond the byte budget");
     Check(f.DropData(data)==DROPEFFECT_NONE&&f.drops==0,

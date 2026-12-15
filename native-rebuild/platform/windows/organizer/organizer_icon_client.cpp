@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 std::atomic_uint hosts{0};
 struct Handle {
@@ -50,7 +50,7 @@ std::wstring DefaultHost() {
     wchar_t path[32768]{};
     const auto size=GetModuleFileNameW(nullptr,path,32768);
     if(!size||size>=32768)return {};
-    return (std::filesystem::path(path).parent_path()/L"LumeIconHost.exe").wstring();
+    return (std::filesystem::path(path).parent_path()/L"KongdesktopIconHost.exe").wstring();
 }
 std::string Narrow(const std::wstring& value) {
     const int size=WideCharToMultiByte(CP_UTF8,0,value.c_str(),static_cast<int>(value.size()),nullptr,0,nullptr,nullptr);
@@ -59,8 +59,8 @@ std::string Narrow(const std::wstring& value) {
     return result;
 }
 // The helper keeps slow shell handlers off the widget thread. When it cannot
-// start (security software quarantines or blocks the unsigned LumeIconHost.exe,
-// a broken install), open the item from Lume itself on a short-lived thread,
+// start (security software quarantines or blocks the unsigned KongdesktopIconHost.exe,
+// a broken install), open the item from Kongdesktop itself on a short-lived thread,
 // as the desktop would, instead of refusing every item.
 bool OpenInProcess(const std::wstring& target,const std::wstring& reason) {
     diag::Log("organizer","icon host unavailable ("+Narrow(reason)+"); opening in process");
@@ -262,7 +262,7 @@ bool OpenOrganizerTarget(const std::wstring& target) {
     const auto host=DefaultHost();
     if(host.empty())return OpenInProcess(target,L"no module path");
     if(GetFileAttributesW(host.c_str())==INVALID_FILE_ATTRIBUTES)
-        return OpenInProcess(target,L"LumeIconHost.exe missing, error "+std::to_wstring(GetLastError()));
+        return OpenInProcess(target,L"KongdesktopIconHost.exe missing, error "+std::to_wstring(GetLastError()));
     STARTUPINFOW startup{};startup.cb=sizeof(startup);
     startup.dwFlags=STARTF_USESHOWWINDOW;startup.wShowWindow=SW_HIDE;
     auto command=QuoteArgument(host)+L" --open "+QuoteArgument(target);
@@ -270,7 +270,7 @@ bool OpenOrganizerTarget(const std::wstring& target) {
     const auto created=CreateProcessW(host.c_str(),command.data(),nullptr,nullptr,FALSE,
         CREATE_NO_WINDOW|CREATE_SUSPENDED,nullptr,nullptr,
         &startup,&process);
-    if(!created)return OpenInProcess(target,L"LumeIconHost.exe blocked, error "+std::to_wstring(GetLastError()));
+    if(!created)return OpenInProcess(target,L"KongdesktopIconHost.exe blocked, error "+std::to_wstring(GetLastError()));
     // Pass on the foreground right, so the opened program comes to the front
     // at once even when the caller is a desktop-level window (the organizer).
     AllowSetForegroundWindow(process.dwProcessId);

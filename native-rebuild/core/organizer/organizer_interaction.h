@@ -5,7 +5,7 @@
 #include <vector>
 #include <optional>
 
-namespace lume::organizer {
+namespace kongdesktop::organizer {
 
 class Interaction final {
 public:

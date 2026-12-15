@@ -12,12 +12,12 @@ var publishLiquidGlassWebGLSceneFrame = () => {
 };
 var unregisterLiquidGlassWebGLSceneCanvas = () => {
 };
-var getLumeEmbeddedTopInset = () => 0;
-var getLumeFullBleedLayerStyle = () => ({ top: 0, height: "100%" });
-var registerLumeTopVisualLayer = () => ({ requestFrame() {
+var getKongdesktopEmbeddedTopInset = () => 0;
+var getKongdesktopFullBleedLayerStyle = () => ({ top: 0, height: "100%" });
+var registerKongdesktopTopVisualLayer = () => ({ requestFrame() {
 }, dispose() {
 } });
-var captureLumeTopVisualFrame = () => false;
+var captureKongdesktopTopVisualFrame = () => false;
 var translations = { "ui.waitingForMusic": "\u7B49\u5F85\u97F3\u4E50" };
 var t = (key) => translations[key] ?? key;
 var useTranslation = () => ({ t });
@@ -350,10 +350,10 @@ var VisualizerSubtitleOverlay_default = VisualizerSubtitleOverlay;
 export {
   publishLiquidGlassWebGLSceneFrame,
   unregisterLiquidGlassWebGLSceneCanvas,
-  getLumeEmbeddedTopInset,
-  getLumeFullBleedLayerStyle,
-  registerLumeTopVisualLayer,
-  captureLumeTopVisualFrame,
+  getKongdesktopEmbeddedTopInset,
+  getKongdesktopFullBleedLayerStyle,
+  registerKongdesktopTopVisualLayer,
+  captureKongdesktopTopVisualFrame,
   useTranslation,
   VisualizerSubtitleOverlay_default
 };

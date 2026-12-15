@@ -4,7 +4,7 @@
 #include <cctype>
 #include <limits>
 #include <sstream>
-namespace lume::account {
+namespace kongdesktop::account {
 namespace {
 constexpr char AccountOrigin[] = "https://account.lumedesktop.com";
 std::string Text(const Json& j, const char* name, std::size_t cap, bool required = true) {
@@ -16,7 +16,7 @@ std::string Text(const Json& j, const char* name, std::size_t cap, bool required
     for (auto c : Wide(text)) if (c < 32 || (c >= 127 && c <= 159)) throw Failure(Error::InvalidResponse);
     return text;
 }
-// Display-only profile fields: a value Lume cannot show is treated as absent,
+// Display-only profile fields: a value Kongdesktop cannot show is treated as absent,
 // never as a reason to refuse an otherwise valid sign-in.
 std::string ProfileText(const Json& j, const char* name, std::size_t cap) {
     try { return Text(j, name, cap, false); } catch (const Failure&) { return {}; }
@@ -259,12 +259,12 @@ Backend::Record Backend::GetAccount(std::string_view access, std::string subject
         if (tag.is_string() && VipTag(tag.get<std::string>())) record.profile.vip = true;
     if (data.contains("properties") && data["properties"].is_object()) {
         const auto& props = data["properties"];
-        if (props.contains("lume_vip")) {
-            const auto& vip = props["lume_vip"];
+        if (props.contains("kongdesktop_vip")) {
+            const auto& vip = props["kongdesktop_vip"];
             if (vip == true || (vip.is_string() && (vip == "true" || vip == "TRUE"))) record.profile.vip = true;
         }
-        if (props.contains("lume_vip_expires_at")) {
-            const auto& value = props["lume_vip_expires_at"];
+        if (props.contains("kongdesktop_vip_expires_at")) {
+            const auto& value = props["kongdesktop_vip_expires_at"];
             std::optional<std::int64_t> expiry;
             if (value.is_string()) expiry = ParseIsoTime(value.get<std::string>());
             else if (value.is_number_integer() && value >= 0 && value < 253402300800000LL) expiry = value.get<std::int64_t>();

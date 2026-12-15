@@ -1,6 +1,6 @@
 #include "core/ui/clock_page_state.h"
 #include <cmath>
-namespace lume::ui {
+namespace kongdesktop::ui {
 std::optional<clock::Action> ClockActionForPage(PageCommand command) {
     using A = clock::ActionType;
     switch (command) {

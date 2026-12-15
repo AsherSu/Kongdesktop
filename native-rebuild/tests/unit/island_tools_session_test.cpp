@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace {
-using namespace lume;
+using namespace kongdesktop;
 using Json = nlohmann::json;
 void Check(bool value, const char* why) { if (!value) throw std::runtime_error(why); }
 struct Files final : settings::IFileStore {
@@ -44,7 +44,7 @@ Json Snapshot(shell::DynamicIslandSession& session) { return Send(session,{{"act
 Json Set(shell::DynamicIslandSession& session,const char* key,Json value) {
     return Send(session,{{"action","set"},{"key",key},{"value",std::move(value)}});
 }
-HWND Dispatcher() { return FindWindowExW(HWND_MESSAGE,nullptr,L"LumeIslandToolsDispatch",nullptr); }
+HWND Dispatcher() { return FindWindowExW(HWND_MESSAGE,nullptr,L"KongdesktopIslandToolsDispatch",nullptr); }
 void AutoPopupPreference() {
     Files files;
     shell::DynamicIslandSessionOptions options;
@@ -103,7 +103,7 @@ void ResetCurrentStyle() {
         {"countdownDate",22000},{"countdownTitle","User countdown"},{"countdownCountUp",true},{"countdownReminder",true},
         {"lastCountdownNoticeDay",22000},{"countdownTextColor",0x123456},{"countdownTextAlpha",113},
         {"countdownBackgroundColor",0x654321},{"countdownBackgroundAlpha",155},
-        {"countdownSolidColor",0xabcdef},{"countdownSolidAlpha",198},{"topmost",true},{"hoverExpand",true}};
+        {"countdownSolidColor",0xabcdef},{"countdownSolidAlpha",198},{"topmost",true},{"autoHide",false},{"hoverExpand",true}};
     const auto reset=[](shell::DynamicIslandSession& session, std::wstring_view message) {
         const auto reply=session.HandlePage(ui::ParsePageCommand(message));
         Check(reply.has_value(),"island reset receives a native acknowledgement");
@@ -132,9 +132,10 @@ void ResetCurrentStyle() {
             files.values[path]==appearanceFile&&!files.Exists(path+".tmp"),"settings reset leaves confirmed values intact if persistence fails");
         files.failRename=false;
         const auto result=reset(session,L"v1|dynamicIsland|reset");
-        Check(result["saved"]==true&&result["topmost"]==false&&result["hover"]==false&&result["enabled"]==false,
+        Check(result["saved"]==true&&result["topmost"]==true&&result["hideFullscreen"]==false&&result["autoHide"]==true&&result["hover"]==false&&result["enabled"]==false,
             "settings reset restores shared interaction defaults and keeps the island disabled");
-        expected["topmost"]=false;
+        expected["hideFullscreen"]=false;
+        expected["autoHide"]=true;
         expected["hoverExpand"]=false;
         if(style=="violet") {
             expected["countdownSolidColor"]=defaults.countdownSolidColor;
@@ -214,7 +215,7 @@ void Commands() {
 }
 void History() {
     namespace fs=std::filesystem;using namespace platform::windows;
-    const auto directory=fs::temp_directory_path()/(L"LumeToolsSession-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
+    const auto directory=fs::temp_directory_path()/(L"KongdesktopToolsSession-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
     fs::create_directories(directory);const auto preferences=directory/L"island.json";
     const auto history=fs::path(preferences.wstring()+L".tools");
     for(const auto* name:{L"one.txt",L"two.png",L"staged.txt"}){std::ofstream output(directory/name);output<<"local fixture";}

@@ -1,5 +1,5 @@
 #include "platform/windows/organizer/organizer_drop_target.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/kongdesktop_window_ids.h"
 #include <ole2.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -10,7 +10,7 @@
 #include <map>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 constexpr std::size_t kMaxPath = 32767;
 // Bound external drag memory, not the number of ordinary file references.
@@ -540,7 +540,7 @@ void OrganizerDropTarget::Detach() {
 
 HWND OrganizerDropTarget::ShelfAt(POINT screen) {
     const auto root = GetAncestor(WindowFromPoint(screen), GA_ROOT);
-    if (!root || !GetPropW(root, lume::window_ids::DesktopShelfProp)) return nullptr;
+    if (!root || !GetPropW(root, kongdesktop::window_ids::DesktopShelfProp)) return nullptr;
     const auto found = dropCallbacks.find(root);
     return found != dropCallbacks.end() && !found->second.expired() ? root : nullptr;
 }
@@ -559,7 +559,7 @@ std::wstring ShellShortcutFolder() {
     PWSTR local = nullptr;
     const auto result = SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local);
     struct FreeFolder { PWSTR value; ~FreeFolder() { CoTaskMemFree(value); } } freeFolder{local};
-    return SUCCEEDED(result) && local ? std::wstring(local) + L"\\Lume\\shell-items" : std::wstring{};
+    return SUCCEEDED(result) && local ? std::wstring(local) + L"\\Kongdesktop\\shell-items" : std::wstring{};
 }
 
 bool ShellShortcut::Resolve(const std::wstring& parsingName) {

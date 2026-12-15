@@ -10,7 +10,7 @@
 #include <optional>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 using desktop_icons::Change;
 using desktop_icons::Preferences;
@@ -329,7 +329,7 @@ struct DesktopIconsRuntime::Impl {
             if (!initialized || !cancellationEnabled) throw DesktopIconsError::Startup;
             WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc);
             wc.hInstance = GetModuleHandleW(nullptr); wc.lpfnWndProc = WindowProc;
-            wc.lpszClassName = L"LumeDesktopIconsObserver";
+            wc.lpszClassName = L"KongdesktopDesktopIconsObserver";
             if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
                 throw DesktopIconsError::Startup;
             taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");

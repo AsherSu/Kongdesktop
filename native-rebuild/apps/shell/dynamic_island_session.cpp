@@ -24,7 +24,7 @@
 #include <limits>
 #include <shellapi.h>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 using namespace platform::windows;
 namespace {
 constexpr std::size_t MaxHistoryEntries = 20;
@@ -206,6 +206,10 @@ struct DynamicIslandSession::Impl {
         window.SetTodoSource(options.todos);
         const auto loaded=store.Load(options.preferencesPath);prefs=loaded.value;load=loaded.state;
         prefs.locked = true;
+        // All enabled islands, including secondary monitors, stay above apps.
+        // Older display files and page commands cannot change this policy.
+        display.topmost = true;
+        display.hideFullscreen = false;
         screens=ReadScreens();
         LoadDisplay();
         BindLegacyScreen();
@@ -283,8 +287,8 @@ struct DynamicIslandSession::Impl {
                 !row.contains("body") || !row["body"].is_string() ||
                 !row.contains("displayedAt") || !row["displayedAt"].is_number_integer()) continue;
             const auto kind = row["kind"].get<std::string>();
-            const auto title = lume::text::Wide(row["title"].get_ref<const std::string&>());
-            const auto body = lume::text::Wide(row["body"].get_ref<const std::string&>());
+            const auto title = kongdesktop::text::Wide(row["title"].get_ref<const std::string&>());
+            const auto body = kongdesktop::text::Wide(row["body"].get_ref<const std::string&>());
             const auto timestamp = row["displayedAt"].get<std::int64_t>();
             if (!FindHistorySource(kind) || title.empty() || title.size() > 128 ||
                 body.size() > 512 || HistoryTime(timestamp).empty()) continue;
@@ -307,8 +311,8 @@ struct DynamicIslandSession::Impl {
         if (path.empty()) return false;
         auto entries = nlohmann::json::array();
         for (const auto& row : reminderHistory) {
-            entries.push_back({{"kind", row.kind}, {"title", lume::text::Utf8(row.title)},
-                {"body", lume::text::Utf8(row.body)}, {"displayedAt", row.displayedAt}});
+            entries.push_back({{"kind", row.kind}, {"title", kongdesktop::text::Utf8(row.title)},
+                {"body", kongdesktop::text::Utf8(row.body)}, {"displayedAt", row.displayedAt}});
             if (!row.taskId.empty()) entries.back()["taskId"] = row.taskId;
         }
         const auto bytes = nlohmann::json{{"version", 1}, {"entries", std::move(entries)}}.dump();
@@ -509,11 +513,11 @@ struct DynamicIslandSession::Impl {
         if(display.screen>0&&identity!=json.end()&&identity->is_string()){
             const auto& value=identity->get_ref<const std::string&>();
             if(value.size()<=1024&&value.find('\0')==std::string::npos)
-                display.screenIdentity=lume::text::Wide(value);
+                display.screenIdentity=kongdesktop::text::Wide(value);
         }
         const auto flag=[&](const char* key,bool& out){const auto it=json.find(key);if(it!=json.end()&&it->is_boolean())out=it->get<bool>();};
-        flag("hideFullscreen",display.hideFullscreen);
-        flag("topmost",display.topmost);flag("hoverExpand",display.hoverExpand);flag("autoHide",display.autoHide);
+        flag("hoverExpand",display.hoverExpand);
+        flag("autoHide",display.autoHide);
         flag("autoPopupEnabled",display.autoPopupEnabled);
         // Legacy chat-message preferences are intentionally no longer consumed.
         const auto layout=json.find("expandedLayout");
@@ -612,7 +616,7 @@ struct DynamicIslandSession::Impl {
             {"hoverDelayMs",next.hoverDelayMs},{"animationSpeed",SpeedName(next.animationSpeed)},{"bounce",BounceName(next.bounce)},
             {"leftWidget",dynamic_island::CompactWidgetId(next.leftWidget)},
             {"rightWidget",dynamic_island::CompactWidgetId(next.rightWidget)}};
-        if(next.screen>0&&!next.screenIdentity.empty())json["screenIdentity"]=lume::text::Utf8(next.screenIdentity);
+        if(next.screen>0&&!next.screenIdentity.empty())json["screenIdentity"]=kongdesktop::text::Utf8(next.screenIdentity);
         const auto text=json.dump();
         const auto temporary=path+".tmp";
         if(files.Write(temporary,text)&&files.Rename(temporary,path))return true;
@@ -721,7 +725,7 @@ struct DynamicIslandSession::Impl {
     bool EnsureToolsWake(){
         if(toolsWakeWindow)return true;
         WNDCLASSW type{};type.hInstance=instance;type.lpfnWndProc=ToolsWakeProcedure;
-        type.lpszClassName=L"LumeIslandToolsDispatch";
+        type.lpszClassName=L"KongdesktopIslandToolsDispatch";
         if(!RegisterClassW(&type)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
         toolsWakeWindow=CreateWindowExW(0,type.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,nullptr,instance,this);
         return toolsWakeWindow!=nullptr;
@@ -839,7 +843,7 @@ struct DynamicIslandSession::Impl {
             return;
         }
         WNDCLASSW type{};type.hInstance=instance;type.lpfnWndProc=NotificationWakeProcedure;
-        type.lpszClassName=L"LumeIslandNotificationDispatch";
+        type.lpszClassName=L"KongdesktopIslandNotificationDispatch";
         if(!RegisterClassW(&type)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return;
         static std::atomic<WPARAM> nextCookie{1};
         notificationWakeCookie=nextCookie.fetch_add(1,std::memory_order_relaxed);
@@ -926,17 +930,17 @@ struct DynamicIslandSession::Impl {
                 std::chrono::system_clock::now().time_since_epoch()).count();
             if(pendingRemoteMessage->expiresAt<=unixNow)pendingRemoteMessage.reset();
             else if(!tick.locked){
-                const auto id="lume-message:"+pendingRemoteMessage->id;
+                const auto id="kongdesktop-message:"+pendingRemoteMessage->id;
                 const bool queued=std::any_of(pendingNotifications.begin(),pendingNotifications.end(),
                     [&](const auto& pending){return pending.notice.id==id;});
                 if(!queued){
-                    const auto title=lume::text::Wide(pendingRemoteMessage->title);
-                    const auto body=lume::text::Wide(pendingRemoteMessage->body);
+                    const auto title=kongdesktop::text::Wide(pendingRemoteMessage->title);
+                    const auto body=kongdesktop::text::Wide(pendingRemoteMessage->body);
                     if(title.empty()||body.empty())pendingRemoteMessage.reset();
                     else {
                         const auto secondsLeft=static_cast<std::uint64_t>(pendingRemoteMessage->expiresAt-unixNow);
                         const auto lifetimeMs=std::min<std::uint64_t>(secondsLeft*1000,30ull*24*60*60*1000);
-                        IslandNotification notice{id,title,body,{},"lume","lume-message"};
+                        IslandNotification notice{id,title,body,{},"kongdesktop","kongdesktop-message"};
                         notice.durationMs=12000;
                         QueueNotification(std::move(notice),lifetimeMs);
                     }
@@ -961,7 +965,7 @@ struct DynamicIslandSession::Impl {
             const bool shown=PresentNotification(pendingNotifications.front().notice);
             if(shown){
                 const auto& notice=pendingNotifications.front().notice;
-                if(notice.icon=="lume"&&notice.id.rfind("lume-message:",0)==0){
+                if(notice.icon=="kongdesktop"&&notice.id.rfind("kongdesktop-message:",0)==0){
                     const auto acceptedId=notice.id.substr(13);
                     SaveRemoteMessageState(acceptedId);
                     if(pendingRemoteMessage&&pendingRemoteMessage->id==acceptedId)pendingRemoteMessage.reset();
@@ -980,7 +984,7 @@ struct DynamicIslandSession::Impl {
         else if(display.countdownReminder&&display.countdownDate>0&&tick.localDay==display.countdownDate&&
                 lastCountdownNoticeDay!=display.countdownDate&&dynamic_island::HasExpandedWidget(display.expandedWidgets,dynamic_island::ExpandedWidget::Countdown)){
             IslandNotification notice{"countdown-"+std::to_string(display.countdownDate),
-                display.countdownTitle.empty()?(english?L"Countdown":L"倒数日"):lume::text::Wide(display.countdownTitle),
+                display.countdownTitle.empty()?(english?L"Countdown":L"倒数日"):kongdesktop::text::Wide(display.countdownTitle),
                 english?L"Today is the target date.":L"今天是目标日。", {}, "countdown"};
             const bool shown=PresentNotification(std::move(notice));
             if(shown){lastCountdownNoticeDay=display.countdownDate;SaveDisplay(display);}
@@ -1017,7 +1021,7 @@ struct DynamicIslandSession::Impl {
         auto ids=nlohmann::json::array(),names=nlohmann::json::array();
         for(const auto& screen:screens) {
             ids.push_back(ids.size()+1);
-            names.push_back(lume::text::Utf8(std::wstring_view(screen.friendlyName).substr(0,128)));
+            names.push_back(kongdesktop::text::Utf8(std::wstring_view(screen.friendlyName).substr(0,128)));
         }
         if(ids.empty()){ids.push_back(1);names.push_back("");}
         const auto json=nlohmann::json{{"version",1},{"type","dynamicIsland-state"},
@@ -1037,7 +1041,7 @@ struct DynamicIslandSession::Impl {
             {"expandedLayout",dynamic_island::EncodeExpandedLayout(ReleasedDisplay(display).expandedWidgets)},
             {"loadStatus",LoadStatus()},{"error",error},
             {"result",applied?"applied":"snapshot"},{"saved",saved}}.dump();
-        return lume::text::Wide(json);
+        return kongdesktop::text::Wide(json);
     }
     void Notify() {if(!stopped&&options.notify)options.notify(State());}
     void Paint() {
@@ -1102,7 +1106,7 @@ struct DynamicIslandSession::Impl {
             RefreshScreens();
             if(focusChanged)Paint();
             if(!analysisVisible.load(std::memory_order_relaxed))return;
-            // Lume Music has priority; otherwise follow the current Windows media
+            // Kongdesktop Music has priority; otherwise follow the current Windows media
             // session every second so position, track and state stay current.
             if((model.Playback().available&&!external)||!options.externalMedia)return;
             if(auto media=options.externalMedia()) UpdateExternalMedia(std::move(*media));
@@ -1233,8 +1237,6 @@ struct DynamicIslandSession::Impl {
             auto value=display;
             value.size=defaults.size;
             value.material=defaults.material;
-            value.hideFullscreen=defaults.hideFullscreen;
-            value.topmost=defaults.topmost;
             value.hoverExpand=defaults.hoverExpand;
             value.hoverDelayMs=defaults.hoverDelayMs;
             value.animationSpeed=defaults.animationSpeed;
@@ -1272,8 +1274,9 @@ struct DynamicIslandSession::Impl {
         }
         case PageCommand::IslandHideFullscreenOn:case PageCommand::IslandHideFullscreenOff:
         case PageCommand::IslandTopmostOn:case PageCommand::IslandTopmostOff:
-        case PageCommand::IslandHoverOn:case PageCommand::IslandHoverOff:
+            return State();
         case PageCommand::IslandAutoHideOn:case PageCommand::IslandAutoHideOff:
+        case PageCommand::IslandHoverOn:case PageCommand::IslandHoverOff:
         case PageCommand::IslandAnimationSlow:case PageCommand::IslandAnimationNormal:case PageCommand::IslandAnimationFast:
         case PageCommand::IslandBounceSubtle:case PageCommand::IslandBounceNormal:case PageCommand::IslandBounceBouncy:
         case PageCommand::IslandSizeSmall:case PageCommand::IslandSizeStandard:case PageCommand::IslandSizeLarge:
@@ -1287,10 +1290,8 @@ struct DynamicIslandSession::Impl {
         case PageCommand::IslandShapeStandard:case PageCommand::IslandShapeCapsule:case PageCommand::IslandResetAppearance:{
             auto value=display;
             switch(command) {
-            case PageCommand::IslandHideFullscreenOn:value.hideFullscreen=true;break;
-            case PageCommand::IslandHideFullscreenOff:value.hideFullscreen=false;break;
-            case PageCommand::IslandTopmostOn:value.topmost=true;break;
-            case PageCommand::IslandTopmostOff:value.topmost=false;break;
+            case PageCommand::IslandAutoHideOn:value.autoHide=true;break;
+            case PageCommand::IslandAutoHideOff:value.autoHide=false;break;
             case PageCommand::IslandHoverOn:value.hoverExpand=true;break;
             case PageCommand::IslandHoverOff:value.hoverExpand=false;break;
             case PageCommand::IslandAnimationSlow:value.animationSpeed=IslandAnimationSpeed::Slow;break;
@@ -1299,8 +1300,6 @@ struct DynamicIslandSession::Impl {
             case PageCommand::IslandBounceSubtle:value.bounce=IslandBounce::Subtle;break;
             case PageCommand::IslandBounceNormal:value.bounce=IslandBounce::Normal;break;
             case PageCommand::IslandBounceBouncy:value.bounce=IslandBounce::Bouncy;break;
-            case PageCommand::IslandAutoHideOn:value.autoHide=true;break;
-            case PageCommand::IslandAutoHideOff:value.autoHide=false;break;
             case PageCommand::IslandSizeSmall:value.size=IslandSize::Small;break;
             case PageCommand::IslandSizeLarge:value.size=IslandSize::Large;break;
             case PageCommand::IslandSizeStandard:value.size=IslandSize::Standard;break;
@@ -1363,7 +1362,7 @@ void DynamicIslandSession::PollNotifications(){impl_->PollNotifications();}
 std::wstring DynamicIslandSession::State()const{return impl_->State();}
 void DynamicIslandSession::Update(dynamic_island::Media media){
     if(impl_->stopped)return;
-    // Keep a Windows media session on screen while Lume has nothing to play.
+    // Keep a Windows media session on screen while Kongdesktop has nothing to play.
     if(!media.available&&impl_->external)return;
     if(media.available)impl_->external=false;
     impl_->Expect(media);
@@ -1407,12 +1406,12 @@ bool DynamicIslandSession::UpdateRemindersEnabled() const {
 }
 bool DynamicIslandSession::ShowUpdateNotice(const std::string& version) {
     if (!UpdateRemindersEnabled() || version.empty() || version.size() > 80 || impl_->NotificationContext().locked) return false;
-    const auto displayVersion = lume::text::Wide(version);
+    const auto displayVersion = kongdesktop::text::Wide(version);
     if (displayVersion.empty()) return false;
     IslandNotification notice{"update-" + version,
-        impl_->english ? L"LumeDesktop update available" : L"LumeDesktop 有新版本",
+        impl_->english ? L"Kongdesktop update available" : L"Kongdesktop 有新版本",
         impl_->english ? L"Version " + displayVersion + L" · Click for details" : L"版本 " + displayVersion + L" · 点击查看更新",
-        impl_->options.openUpdateSettings, "update", "lume-update"};
+        impl_->options.openUpdateSettings, "update", "kongdesktop-update"};
     // The scheduling ledger counts only a popup actually shown. If the island
     // is busy with another reminder, the automatic scheduler will try again.
     notice.requireImmediate = true;

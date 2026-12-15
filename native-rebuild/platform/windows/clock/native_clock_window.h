@@ -11,7 +11,7 @@
 #include <memory>
 #include <optional>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 class ClockRenderer;
 class NativeClockWindow final : public widget::IWidget {
 public:
@@ -84,4 +84,4 @@ private:
     WidgetSnapController dragSnap_;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
-} // namespace lume::platform::windows
+} // namespace kongdesktop::platform::windows

@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 
 struct ExternalMediaTarget {
     std::uint64_t session = 0;
@@ -85,4 +85,4 @@ inline ExternalMediaTarget ExternalMediaTargetOf(std::uint64_t session,
     return {session, std::string(id)};
 }
 
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

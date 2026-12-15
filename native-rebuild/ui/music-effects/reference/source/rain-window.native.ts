@@ -1,6 +1,6 @@
 import { resolveRainWindowTextureSize } from './rainWindowModel';
 
-// Extracted from the installed Lume 1.2.7 Rain Window theme.
+// Extracted from the installed Kongdesktop 1.2.7 Rain Window theme.
 // Only viewport reads are adapted to the host canvas so the settings preview can size correctly.
 const createRainWindowEffect = function(canvas, resources, settings) { return (function() {
   'use strict';
@@ -606,7 +606,7 @@ const createRainWindowEffect = function(canvas, resources, settings) { return (f
     var backgroundDirty = false, backgroundDirtyBlur = false;
     var lastBackgroundBlur = 0;
     var onBackgroundFrame = function() { backgroundDirty = true; backgroundDirtyBlur = true; };
-    resources.background.addEventListener?.('lume-glass-media-frame', onBackgroundFrame);
+    resources.background.addEventListener?.('kongdesktop-glass-media-frame', onBackgroundFrame);
 
     function render(now) {
       if (!running || cleanup) { running = false; return; }
@@ -759,7 +759,7 @@ const createRainWindowEffect = function(canvas, resources, settings) { return (f
       running = false;
       cleanup = true;
       cancelAnimationFrame(frame);
-      resources.background.removeEventListener?.('lume-glass-media-frame', onBackgroundFrame);
+      resources.background.removeEventListener?.('kongdesktop-glass-media-frame', onBackgroundFrame);
       if (resizeObserver) resizeObserver.disconnect();
       if (onResize) window.removeEventListener('resize', onResize);
       if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext();

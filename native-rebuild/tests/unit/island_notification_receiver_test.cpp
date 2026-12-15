@@ -7,7 +7,7 @@
 #include <iostream>
 #include <stdexcept>
 
-using namespace lume::platform::windows;
+using namespace kongdesktop::platform::windows;
 namespace {
 void CheckAt(bool condition, int line) {
     if (!condition) { std::cerr << "notification receiver invariant failed at line " << line << '\n'; throw std::runtime_error("notification receiver invariant failed"); }
@@ -42,7 +42,7 @@ struct WakeProbe {
     }
     WakeProbe() {
         WNDCLASSW type{}; type.hInstance = GetModuleHandleW(nullptr); type.lpfnWndProc = Proc;
-        type.lpszClassName = L"LumeNotificationWakeProbe";
+        type.lpszClassName = L"KongdesktopNotificationWakeProbe";
         Check(RegisterClassW(&type) || GetLastError() == ERROR_CLASS_ALREADY_EXISTS);
         window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, type.lpszClassName, L"", WS_POPUP,
                                   0, 0, 0, 0, nullptr, nullptr, type.hInstance, this);
@@ -69,7 +69,7 @@ LRESULT CALLBACK FixtureProc(HWND window, UINT message, WPARAM wparam, LPARAM lp
 }
 int FixtureMain() {
     WNDCLASSW type{}; type.hInstance = GetModuleHandleW(nullptr); type.lpfnWndProc = FixtureProc;
-    type.lpszClassName = L"LumeNotificationAttentionFixture";
+    type.lpszClassName = L"KongdesktopNotificationAttentionFixture";
     if (!RegisterClassW(&type)) return 2;
     const auto window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, type.lpszClassName, L"",
                                        WS_OVERLAPPEDWINDOW, 0, 0, 10, 10, nullptr, nullptr, type.hInstance, nullptr);
@@ -96,14 +96,14 @@ struct AttentionFixture {
         wchar_t temporary[MAX_PATH]{}, source[32768]{};
         Check(GetTempPathW(MAX_PATH, temporary) != 0);
         Check(GetModuleFileNameW(nullptr, source, static_cast<DWORD>(std::size(source))) != 0);
-        directory = std::wstring(temporary) + L"LumeAttentionTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
+        directory = std::wstring(temporary) + L"KongdesktopAttentionTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
         Check(CreateDirectoryW(directory.c_str(), nullptr) != FALSE);
         executable = directory + L"\\" + name;
         Check(CopyFileW(source, executable.c_str(), TRUE) != FALSE);
         auto command = L"\"" + executable + L"\" --attention-fixture";
         STARTUPINFOW startup{}; startup.cb = sizeof(startup); startup.dwFlags = STARTF_USESHOWWINDOW; startup.wShowWindow = SW_HIDE;
         Check(CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, directory.c_str(), &startup, &process) != FALSE);
-        Eventually([&] { window = FindWindowForProcess(process.dwProcessId, L"LumeNotificationAttentionFixture"); return window != nullptr; });
+        Eventually([&] { window = FindWindowForProcess(process.dwProcessId, L"KongdesktopNotificationAttentionFixture"); return window != nullptr; });
     }
 };
 void SendAttention(HWND receiver, HWND source) {
@@ -189,7 +189,7 @@ int main(int argc, char** argv) {
                      __LINE__, 12000);
         Check(receiver.Snapshot().wechat == "disabled");
         if (receiver.Snapshot().qq == "attention") {
-            const auto hook = FindWindowForProcess(GetCurrentProcessId(), L"LumeIslandNotificationReceiver");
+            const auto hook = FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver");
             Check(hook != nullptr);
             SendAttention(hook, hook);
             Check(receiver.Drain().empty());
@@ -203,12 +203,12 @@ int main(int argc, char** argv) {
         Eventually([&] { return receiver.Snapshot().wechat == "listening"; });
         Check(receiver.Snapshot().qq == "disabled");
         Check(!receiver.Snapshot().qqRealtime);
-        const auto hook = FindWindowForProcess(GetCurrentProcessId(), L"LumeIslandNotificationReceiver");
+        const auto hook = FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver");
         Check(hook != nullptr);
         SendAttention(hook, fixture.window);
         Check(receiver.Drain().empty());
         receiver.Configure({});
-        Eventually([&] { return FindWindowForProcess(GetCurrentProcessId(), L"LumeIslandNotificationReceiver") == nullptr; });
+        Eventually([&] { return FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver") == nullptr; });
         Check(receiver.Snapshot().qq == "disabled" && receiver.Snapshot().wechat == "disabled");
     }
     {
@@ -219,7 +219,7 @@ int main(int argc, char** argv) {
         receiver.SetWakeTarget(probe.window, ReceiverWakeMessage, 17);
         receiver.Configure({true, false, true, false});
         Eventually([&] { return receiver.Snapshot().wechat == "listening"; });
-        auto hook = FindWindowForProcess(GetCurrentProcessId(), L"LumeIslandNotificationReceiver");
+        auto hook = FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver");
         Check(hook != nullptr);
         SendAttention(hook, fixture.window);
         Eventually([&] { return probe.count == 1; });
@@ -234,7 +234,7 @@ int main(int argc, char** argv) {
         receiver.Configure({});
         receiver.Configure({true, false, true, false});
         Eventually([&] { return receiver.Snapshot().wechat == "listening"; });
-        hook = FindWindowForProcess(GetCurrentProcessId(), L"LumeIslandNotificationReceiver");
+        hook = FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver");
         Check(hook != nullptr);
         SendAttention(hook, fixture.window);
         PumpMessages(); Check(probe.count == 1);
@@ -253,7 +253,7 @@ int main(int argc, char** argv) {
         receiver.SetWakeTarget(probe.window, ReceiverWakeMessage, 41);
         receiver.Configure({true, false, true, false});
         PumpMessages(); Check(probe.count == 2);
-        Check(FindWindowForProcess(GetCurrentProcessId(), L"LumeIslandNotificationReceiver") == nullptr);
+        Check(FindWindowForProcess(GetCurrentProcessId(), L"KongdesktopIslandNotificationReceiver") == nullptr);
     }
     receiver.Shutdown();
     Check(receiver.Drain().empty());

@@ -13,7 +13,7 @@
 #include <optional>
 #include <string>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 struct NowPlaying {
     std::string app;  // AppUserModelID of the playing program (often its exe name)
     std::shared_ptr<const platform::windows::WidgetBitmap> cover;
@@ -30,7 +30,7 @@ struct DockSessionOptions {
     std::function<UINT(UINT, INPUT*, int)> sendStartInput;
     std::function<void(POINT)> openNotificationAreaForTest;
 };
-// The Dock bar and its launchpad: pinned and running programs, the Lume
+// The Dock bar and its launchpad: pinned and running programs, the Kongdesktop
 // manager, and a searchable grid of desktop items plus user-added paths.
 class DockSession final {
 public:
@@ -45,7 +45,7 @@ public:
     std::wstring State() const;
     bool Running() const;
     HWND Handle() const;
-    // Re-reads running programs and the manager state (Lume's dot).
+    // Re-reads running programs and the manager state (Kongdesktop's dot).
     void Refresh();
     void SetGameIdle(bool idle);
     // Opens or closes the launchpad; false when the Dock is not running.
@@ -56,4 +56,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

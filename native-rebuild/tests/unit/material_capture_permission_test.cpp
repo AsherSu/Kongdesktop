@@ -11,8 +11,8 @@ void Expect(bool value, const char* message) {
 }
 
 int main() {
-    using namespace lume::shell;
-    using C = lume::ui::PageCommand;
+    using namespace kongdesktop::shell;
+    using C = kongdesktop::ui::PageCommand;
     constexpr C glassSelections[] = {
         C::CalendarLiquidGlass, C::CalendarFrostedGlass,
         C::PerformanceLiquidGlass, C::PerformanceFrostedGlass,

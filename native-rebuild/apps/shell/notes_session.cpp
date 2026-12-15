@@ -2,14 +2,14 @@
 #include "core/widget/widget_preferences_store.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/notes/notes_page_window.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetMenu.h"
 #include "vendor/nlohmann/json.hpp"
 #include <algorithm>
 #include <set>
 #include <map>
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 using namespace platform::windows;
 namespace {
 using Json = nlohmann::json;
@@ -173,7 +173,7 @@ struct NotesSession::Impl {
             Broadcast(); return;
         }
         const auto request = materialSelection;
-        const bool acrylic = command == LumeWidgetMenu::AcrylicCommand;
+        const bool acrylic = command == KongdesktopWidgetMenu::AcrylicCommand;
         if (request && (command == 8 || command == 9 || acrylic)) {
             request({NativeMaterialTarget::Note, command == 9, id, found->second->window.Handle(), acrylic});
             return;
@@ -595,4 +595,4 @@ bool NotesSession::Running() const { return impl_->Running(); }
 HWND NotesSession::Handle() const { return impl_->Handle(); }
 const notes::NotesState &NotesSession::Snapshot() const { return impl_->state; }
 void NotesSession::Shutdown() { impl_->Shutdown(); }
-} // namespace lume::shell
+} // namespace kongdesktop::shell

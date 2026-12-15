@@ -5,8 +5,8 @@
 #include <cstdlib>
 #include <limits>
 
-using namespace lume::platform::windows;
-using namespace lume::platform::windows::wallpaper_resource_detail;
+using namespace kongdesktop::platform::windows;
+using namespace kongdesktop::platform::windows::wallpaper_resource_detail;
 namespace {
 void Check(bool ok, const char* why) {
     if (!ok) { std::fprintf(stderr, "FAIL: %s\n", why); std::exit(1); }

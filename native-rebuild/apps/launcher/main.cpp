@@ -7,7 +7,7 @@ int RunLauncher(int argc, wchar_t** argv) {
     return 0;
 }
 
-#ifndef LUME_NATIVE_TESTING
+#ifndef KONGDESKTOP_NATIVE_TESTING
 #if defined(_MSC_VER)
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     return RunLauncher(__argc, __wargv);

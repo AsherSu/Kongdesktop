@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <set>
 #include <stdexcept>
-namespace lume::spectrum {
+namespace kongdesktop::spectrum {
 namespace {
 bool ValidBar(const BarStyle& b){
     return b.barWidth>=MinBarWidth&&b.barWidth<=MaxBarWidth&&b.barGap>=MinBarGap&&b.barGap<=MaxBarGap&&

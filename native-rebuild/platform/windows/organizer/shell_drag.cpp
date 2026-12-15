@@ -1,12 +1,12 @@
 #include "platform/windows/organizer/shell_drag.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/kongdesktop_window_ids.h"
 #include <ole2.h>
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <wrl/client.h>
 #include <cwchar>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 bool OverDesktop(POINT screen) {
     const HWND root = GetAncestor(WindowFromPoint(screen), GA_ROOT);
     wchar_t name[32]{};
@@ -18,7 +18,7 @@ bool OverDesktop(POINT screen) {
 }
 bool OverOrganizer(POINT screen) {
     const HWND root = GetAncestor(WindowFromPoint(screen), GA_ROOT);
-    return root && GetPropW(root, lume::window_ids::DesktopShelfProp) != nullptr;
+    return root && GetPropW(root, kongdesktop::window_ids::DesktopShelfProp) != nullptr;
 }
 bool OverProgram(POINT screen) {
     const HWND root = GetAncestor(WindowFromPoint(screen), GA_ROOT);
@@ -26,8 +26,8 @@ bool OverProgram(POINT screen) {
     DWORD owner = 0;
     GetWindowThreadProcessId(root, &owner);
     if (owner == GetCurrentProcessId())
-        return GetPropW(root, lume::window_ids::DesktopShelfProp) != nullptr ||
-               GetPropW(root, lume::window_ids::FileDropProp) != nullptr;
+        return GetPropW(root, kongdesktop::window_ids::DesktopShelfProp) != nullptr ||
+               GetPropW(root, kongdesktop::window_ids::FileDropProp) != nullptr;
     wchar_t name[32]{};
     return !(GetClassNameW(root, name, 32) &&
              (!wcscmp(name, L"Shell_TrayWnd") || !wcscmp(name, L"Shell_SecondaryTrayWnd")));

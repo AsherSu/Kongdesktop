@@ -13,7 +13,7 @@
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-lume::platform::windows::WebViewPageWindow* active = nullptr;
+kongdesktop::platform::windows::WebViewPageWindow* active = nullptr;
 bool timedOut = false;
 void Require(bool ok, const char* why) {
     if (!ok) throw std::runtime_error(why);
@@ -27,7 +27,7 @@ std::string Read(const fs::path& path) {
     Require(input.good(), "fixture read");
     return bytes;
 }
-Json Message(lume::shell::MusicFontAssetSession& session, std::wstring_view command) {
+Json Message(kongdesktop::shell::MusicFontAssetSession& session, std::wstring_view command) {
     const auto reply = session.HandleMessage(command);
     Require(reply.has_value(), "font command handled");
     return Json::parse(reply->begin(), reply->end());
@@ -47,8 +47,8 @@ bool Run(const fs::path& root) {
         0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99, 0x3d, 0x1d, 0x00, 0x00,
         0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
     };
-    lume::platform::windows::WallpaperMediaServer mediaServer("https://lume.local");
-    lume::platform::windows::WallpaperMediaSource media;
+    kongdesktop::platform::windows::WallpaperMediaServer mediaServer("https://kongdesktop.local");
+    kongdesktop::platform::windows::WallpaperMediaSource media;
     media.bytes = sizeof(png); media.contentType = "image/png"; media.extension = "png";
     media.read = [](std::uint64_t offset, char* output, std::size_t capacity, std::size_t& read) {
         read = 0;
@@ -78,14 +78,14 @@ bool Run(const fs::path& root) {
         output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
         Require(output.good(), "isolated real font copy");
     }
-    lume::shell::MusicFontAssetSessionOptions options;
+    kongdesktop::shell::MusicFontAssetSessionOptions options;
     options.root = root / "owned";
     options.verification = true;
     int picks = 0;
     options.chooseFont = [&](HWND) { ++picks; return source; };
     Json asset;
     {
-        lume::shell::MusicFontAssetSession importing(options);
+        kongdesktop::shell::MusicFontAssetSession importing(options);
         const auto reply = Message(importing,
             LR"({"version":1,"scope":"music-font-assets","action":"choose","request":1})");
         Require(reply.at("error") == "" && reply.at("candidate").is_object() && picks == 1,
@@ -93,13 +93,13 @@ bool Run(const fs::path& root) {
         asset = reply.at("candidate");
         Require(asset.size() == 5 && asset.at("extension") == "ttf" &&
             asset.at("label") == "SystemFont" && asset.at("size") == bytes.size() &&
-            asset.at("family") == "LumeImportedFont_" + asset.at("id").get<std::string>() &&
+            asset.at("family") == "KongdesktopImportedFont_" + asset.at("id").get<std::string>() &&
             reply.at("assets") == Json::array({asset}), "metadata-only real font candidate");
     }
     const auto manifest = Read(options.root / "font-assets.json");
     Require(Json::parse(manifest).at("assets") == Json::array({asset}), "persisted font metadata");
     fs::remove(source);
-    lume::shell::MusicFontAssetSession restored(options);
+    kongdesktop::shell::MusicFontAssetSession restored(options);
     const auto snapshot = Message(restored,
         LR"({"version":1,"scope":"music-font-assets","action":"snapshot"})");
     Require(snapshot.at("error") == "" && snapshot.at("assets") == Json::array({asset}) &&
@@ -111,7 +111,7 @@ bool Run(const fs::path& root) {
     fs::copy_file(font, unregistered);
     const auto extraLink = root / "font-read-hardlink";
 
-    lume::platform::windows::WebViewPageWindow window;
+    kongdesktop::platform::windows::WebViewPageWindow window;
     active = &window;
     int fontLookups = 0;
     window.ConfigureMusicFonts(restored.AssetDirectory().wstring(), [&](std::wstring_view requested) {
@@ -191,7 +191,7 @@ bool Run(const fs::path& root) {
           if(state.version!==1||state.error!==''||state.candidate!==null||state.assets.length!==1||
              !asset||Object.keys(asset).length!==5||
              !Object.keys(expected).every(key=>asset[key]===expected[key])||
-             !/^[0-9a-f]{32}$/.test(asset.id)||asset.family!=='LumeImportedFont_'+asset.id)throw Error('metadata');
+             !/^[0-9a-f]{32}$/.test(asset.id)||asset.family!=='KongdesktopImportedFont_'+asset.id)throw Error('metadata');
           result.metadata=true;
           result.phase='image';
           const image=new Image();image.crossOrigin='anonymous';
@@ -205,11 +205,11 @@ bool Run(const fs::path& root) {
           result.phase='image-read-pixels';
           const pixels=context.getImageData(0,0,8,8).data;
           result.image=pixels.every((value,index)=>value===(index%4===0||index%4===3?255:0));
-          const url='https://lume-fonts.local/'+asset.id+'.'+asset.extension;
+          const url='https://kongdesktop-fonts.local/'+asset.id+'.'+asset.extension;
           result.phase='font-guard';
-          result.guard=await denied('https://lume-fonts.local/00000000000000000000000000000000.ttf')&&
+          result.guard=await denied('https://kongdesktop-fonts.local/00000000000000000000000000000000.ttf')&&
             await denied(url+'?unexpected=1')&&
-            await denied('https://lume-fonts.local/%2e%2e%2ffont-assets.json');
+            await denied('https://kongdesktop-fonts.local/%2e%2e%2ffont-assets.json');
           if(!result.guard)throw Error('guard');
           result.phase='font-hardlink';
           if(!await step('link',1))throw Error('link-fixture');
@@ -246,7 +246,7 @@ bool Run(const fs::path& root) {
           lumiere=mountLumiere(stage,{visible:true,playing:false,currentTime:8,duration:30,
             current:{id:'csp-test',title:'Lumiere'},
             preferences:{...DEFAULT_MUSIC_PREFERENCES,mode:'lumiere',fontFamily:asset.family},
-            lines:[{startTime:0,endTime:20,fullText:'Lume light',words:[]}]},{onError:error=>{renderError=error;}});
+            lines:[{startTime:0,endTime:20,fullText:'Kongdesktop light',words:[]}]},{onError:error=>{renderError=error;}});
           const deadline=performance.now()+6000;
           while(!stage.querySelector('[data-lumiere-state="ready"] canvas')&&!renderError&&performance.now()<deadline)
             await new Promise(resolve=>setTimeout(resolve,20));
@@ -283,7 +283,7 @@ bool Run(const fs::path& root) {
         chrome.webview.postMessage(result);
       })()JS" + std::wstring(expected.begin(), expected.end()) + L"," +
         std::wstring(imageArgument.begin(), imageArgument.end()) + L");";
-    const auto result = window.Run(GetModuleHandleW(nullptr), [](lume::ui::PageCommand) {
+    const auto result = window.Run(GetModuleHandleW(nullptr), [](kongdesktop::ui::PageCommand) {
         return std::wstring{};
     }, true, script);
     KillTimer(nullptr, timer);active = nullptr;

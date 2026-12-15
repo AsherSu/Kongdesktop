@@ -6,13 +6,13 @@ import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { build, transform } = require(process.env.LUME_ESBUILD_PATH || 'esbuild');
+const { build, transform } = require(process.env.KONGDESKTOP_ESBUILD_PATH || 'esbuild');
 
 // Host substitutions replace browser storage/react bindings, never the provider protocol code.
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const runtime = path.dirname(directory);
-const dependencyPaths = process.env.LUME_PROVIDER_NODE_MODULES
-    ? [process.env.LUME_PROVIDER_NODE_MODULES]
+const dependencyPaths = process.env.KONGDESKTOP_PROVIDER_NODE_MODULES
+    ? [process.env.KONGDESKTOP_PROVIDER_NODE_MODULES]
     : [];
 const substitutions = new Map([
     ['/src/i18n/config', 'i18n.ts'],
@@ -20,7 +20,7 @@ const substitutions = new Map([
     ['/src/utils/lyrics/workerClient', 'lyrics-worker.ts'],
 ]);
 const hostPlugin = {
-    name: 'lume-provider-host',
+    name: 'kongdesktop-provider-host',
     setup(builder) {
         // Provider labels need no React/i18next runtime or unrelated application text.
         builder.onLoad({ filter: /[\\/]i18n[\\/]locales[\\/](?:zh-CN|en)\.ts$/ }, async args => {

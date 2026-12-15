@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 struct Entry { const wchar_t* file; const char* x64; const char* arm64; };
 constexpr Entry Files[] = {
@@ -26,14 +26,14 @@ constexpr Entry Files[] = {
     {L"frameworks/VCLibs.appx", "9C17B521F9D690A1F504DA5108ED6EEC5669EB3A8FD1331EEF43E40D84E74283", "C73D0F55DDA331F9DCBEFC99FF5A420B62120773D2917387639382AA478533EE"},
     {L"frameworks/Microsoft.UI.Xaml.2.8.appx", "1421DBA0B7F1DA87E6AD52E17C25D38BCD2159BD7F91C85034CFA837238ABAAA", "052AB1507191902467340A3856BE4A77C3A6AD51A7A33CAE54CC1F5C813E500A"}
 };
-#if defined(LUME_USE_SIGNED_TASKBAR_PAYLOAD)
+#if defined(KONGDESKTOP_USE_SIGNED_TASKBAR_PAYLOAD)
 #include "signed_taskbar_hashes.h"
 #else
 constexpr auto ManifestHash = "A9CF73447BEF26A47B78A52425F7DDA6F532210A735461CBB2795D9842D580D2";
 #endif
 constexpr auto SettingsHash = "A315CA5250A566015ECCC0FE6D7E21C2B4EF571E70B878667C85F3E6D4054AAA";
 const char* ExpectedHash(const Entry& file, bool arm64) {
-#if defined(LUME_USE_SIGNED_TASKBAR_PAYLOAD)
+#if defined(KONGDESKTOP_USE_SIGNED_TASKBAR_PAYLOAD)
     for (const auto& signedFile : SignedFiles)
         if (std::wstring_view{file.file} == signedFile.file) return arm64 ? signedFile.arm64 : signedFile.x64;
 #endif
@@ -130,4 +130,4 @@ taskbar::Error StageTaskbarPayload(const TaskbarPaths& paths, bool arm64,
     executable = destination / L"LumeTaskbarCore.exe";
     return taskbar::Error::None;
 }
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

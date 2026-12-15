@@ -44,9 +44,9 @@ test("formula commands cannot navigate, fetch images or inject arbitrary HTML", 
 });
 
 test("formula macro definitions do not leak between expressions", () => {
-  const html = renderMarkdown(String.raw`$\gdef\lumenewmacro{x}\lumenewmacro$ $\lumenewmacro$`);
+  const html = renderMarkdown(String.raw`$\gdef\kongdesktopnewmacro{x}\kongdesktopnewmacro$ $\kongdesktopnewmacro$`);
   assert.match(html, /class="katex"/);
-  assert.match(html, /<mtext>\\lumenewmacro<\/mtext>/);
+  assert.match(html, /<mtext>\\kongdesktopnewmacro<\/mtext>/);
   assert.match(html, /mathcolor="#ff9b85"/);
 });
 

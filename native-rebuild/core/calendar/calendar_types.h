@@ -4,7 +4,7 @@
 #include <optional>
 #include <string_view>
 
-namespace lume::calendar {
+namespace kongdesktop::calendar {
 // The last four are 190x190 squares by default that show today and are not browsed;
 // their 152x152 minimum remains available for manual shrinking:
 // Tile (weekday, month and a large day), Grid (the month), Countdown (large
@@ -89,4 +89,4 @@ constexpr int WeekStartsOn(Theme theme) noexcept {
     }
     return -1;
 }
-}  // namespace lume::calendar
+}  // namespace kongdesktop::calendar

@@ -10,13 +10,13 @@
 #include <set>
 #include <system_error>
 
-namespace lume::music {
+namespace kongdesktop::music {
 namespace {
 
 constexpr std::size_t kMaxFiles = 32;
 constexpr std::uintmax_t kMaxFileBytes = 512ull * 1024ull * 1024ull;
 
-using lume::text::Utf8;
+using kongdesktop::text::Utf8;
 
 bool Supported(const std::filesystem::path& path) {
     auto extension = path.extension().wstring();
@@ -150,4 +150,4 @@ LocalMusicImportResult ImportLocalMusicFiles(const std::vector<std::wstring>& pa
     }
 }
 
-}  // namespace lume::music
+}  // namespace kongdesktop::music

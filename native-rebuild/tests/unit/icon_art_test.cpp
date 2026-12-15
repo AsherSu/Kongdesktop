@@ -6,9 +6,9 @@
 #include <iostream>
 #include <vector>
 
-using lume::platform::windows::icon_art::Draw;
-using lume::platform::windows::icon_art::Icon;
-using lume::platform::windows::icon_art::IconCount;
+using kongdesktop::platform::windows::icon_art::Draw;
+using kongdesktop::platform::windows::icon_art::Icon;
+using kongdesktop::platform::windows::icon_art::IconCount;
 
 namespace {
 void Check(bool ok, const char* message) {

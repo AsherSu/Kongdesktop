@@ -5,7 +5,7 @@
 #include <iostream>
 #include <fstream>
 namespace {
-using namespace lume;
+using namespace kongdesktop;
 const unsigned ClockLayout=dynamic_island::EncodeExpandedLayout({dynamic_island::ExpandedWidget::Music,
     dynamic_island::ExpandedWidget::CalendarWeather,dynamic_island::ExpandedWidget::Todos,dynamic_island::ExpandedWidget::Clock});
 const unsigned PerformanceLayout=dynamic_island::EncodeExpandedLayout({dynamic_island::ExpandedWidget::Music,
@@ -14,10 +14,10 @@ const unsigned PerformanceLayout=dynamic_island::EncodeExpandedLayout({dynamic_i
 bool passed=true;
 void Check(bool ok,const char* why){if(!ok){passed=false;std::cerr<<"FAIL: "<<why<<'\n';}}
 HWND Island(){HWND found=nullptr;EnumThreadWindows(GetCurrentThreadId(),[](HWND h,LPARAM p)->BOOL{
-    wchar_t name[80]{};GetClassNameW(h,name,80);if(std::wstring(name)==L"LumeWindowsDynamicIsland")*reinterpret_cast<HWND*>(p)=h;return TRUE;
+    wchar_t name[80]{};GetClassNameW(h,name,80);if(std::wstring(name)==L"KongdesktopWindowsDynamicIsland")*reinterpret_cast<HWND*>(p)=h;return TRUE;
 },reinterpret_cast<LPARAM>(&found));return found;}
 std::size_t IslandCount(){std::size_t count=0;EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL{
-    wchar_t name[80]{};GetClassNameW(hwnd,name,80);if(std::wstring(name)==L"LumeWindowsDynamicIsland")++*reinterpret_cast<std::size_t*>(data);return TRUE;
+    wchar_t name[80]{};GetClassNameW(hwnd,name,80);if(std::wstring(name)==L"KongdesktopWindowsDynamicIsland")++*reinterpret_cast<std::size_t*>(data);return TRUE;
 },reinterpret_cast<LPARAM>(&count));return count;}
 struct Probe {
     shell::DesktopApplication* app=nullptr;
@@ -101,7 +101,7 @@ struct Probe {
         if(stage==0&&app->ManagerReady()&&enabled&&locked&&material=="frosted-glass"&&shape=="standard"&&snapshots>snapshotAtOpen&&visibilityConfirmed&&animationConfirmed&&layoutConfirmed&&clockStyleConfirmed&&progressStyleSaved&&digitalStyleSaved&&dateStyleSaved&&flipStyleSaved&&pixelStyleSaved&&legacyLayoutObserved&&clockSaveConfirmed&&performanceSaveConfirmed&&expansionRound>ready&&countdownStyleConfirmed&&violetStyleSaved&&almanacStyleSaved){
             ++ready;
             Check(Island()!=nullptr,"real settings page creates island window");
-            Check((GetWindowLongPtrW(Island(),GWL_EXSTYLE)&WS_EX_TOPMOST)!=0,"real display-layer dropdown applies native overlay state");
+            Check((GetWindowLongPtrW(Island(),GWL_EXSTYLE)&WS_EX_TOPMOST)!=0,"the fixed display layer matches the native overlay state");
             if(ready==1)island=Island();else Check(Island()==island,"reopen retains same native session");
             Check(!app->ClockRunning()&&!app->CalendarRunning(),"island does not enable unrelated components");
             stage=1;app->CloseManager();closed=GetTickCount64();
@@ -255,13 +255,7 @@ int main(){
           section.querySelector('[data-tab="settings"]').click();return;
         }
         const displayLayer=section.querySelector('#dynamicIsland-layer');
-        if(displayLayer&&!layer){
-          if(displayLayer.disabled||displayLayer.getAttribute('aria-disabled')==='true')return;
-          if(!displayLayer.textContent.includes('应用上方')){
-            displayLayer.click();section.querySelector('[data-select-owner="dynamicIsland-layer"][data-select-value="above"]').click();return;
-          }
-          layer=true;
-        }
+        if(displayLayer&&!layer)layer=displayLayer.textContent.includes('始终在应用上方');
         if(layer&&displayLayer)section.querySelector('[data-tab="home"]').click();
       };
       const observer=new MutationObserver(act);observer.observe(document.querySelector('#content'),{subtree:true,attributes:true,childList:true});act();

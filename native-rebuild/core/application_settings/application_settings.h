@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::application_settings {
+namespace kongdesktop::application_settings {
 inline constexpr char CurrentVersion[] = "1.1.7";
 inline constexpr char NativeRuntime[] = "native-win32";
 inline constexpr char NativeChannel[] = "native-verification";

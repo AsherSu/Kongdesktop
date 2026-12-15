@@ -16,7 +16,7 @@
 #include <thread>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr unsigned BlurLevels = 6;
@@ -323,7 +323,7 @@ private:
         FrameKey key{};
         std::shared_ptr<const WidgetBitmap> image;
     };
-    static void Repaint(HWND window) { PostMessageW(window, LumeAcrylicChangedMessage, 0, 0); }
+    static void Repaint(HWND window) { PostMessageW(window, KongdesktopAcrylicChangedMessage, 0, 0); }
     bool StartWorker() {
         try { worker_ = std::thread([this] { Work(); }); }
         catch (...) { return false; }

@@ -1,5 +1,5 @@
 {
-  "name": "Lume notes editor",
+  "name": "Kongdesktop notes editor",
   "tiptap": "3.31.4",
   "esbuild": "0.25.12",
   "external": "../notes-math/katex.mjs",

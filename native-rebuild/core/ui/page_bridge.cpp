@@ -3,7 +3,7 @@
 #include "core/dynamic_island/expanded_widgets.h"
 #include "core/organizer/organizer_model.h"
 
-namespace lume::ui {
+namespace kongdesktop::ui {
 namespace {
 static_assert(static_cast<int>(PageCommand::OrganizerInstanceLast) -
     static_cast<int>(PageCommand::OrganizerInstanceFirst) + 1 == static_cast<int>(organizer::MaxCollections));
@@ -487,4 +487,4 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept {
     return PageCommand::Invalid;
 }
 
-}  // namespace lume::ui
+}  // namespace kongdesktop::ui

@@ -55,10 +55,6 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
     select(id,value) {
       if(Object.hasOwn(selects,id)){request(...selects[id],value);return true;}
       if(Object.hasOwn(dockRanges,id)){request('dock',dockRanges[id],Number(value));return true;}
-      if(id==='dynamicIsland-layer') {
-        if(['desktop','above'].includes(value))request('dynamicIsland','topmost',value==='above');
-        return true;
-      }
       return false;
     },
     action(action) {
@@ -99,7 +95,7 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
         const key=action.slice('dynamicIsland-'.length);
         if(key==='toggle')request('dynamicIsland','enabled',!state.dynamicIsland.enabled);
         else if(key==='lock')request('dynamicIsland','locked',!state.dynamicIsland.locked);
-        else if(['hideFullscreen','topmost','hover','autoHide','autoPopupEnabled'].includes(key))request('dynamicIsland',key,!state.dynamicIsland[key]);
+        else if(['hover','autoHide','autoPopupEnabled'].includes(key))request('dynamicIsland',key,!state.dynamicIsland[key]);
         else if(['reset','resetAppearance','expand','collapse','focus','stopFocus'].includes(key)){
           request('dynamicIsland',key);
           if(key==='reset')resetGlass?.('dynamicIsland');

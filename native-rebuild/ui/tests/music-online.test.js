@@ -600,7 +600,7 @@ test('本地封面只接受现有协议的有界 loopback 租约，不接受任�
   assert.ok(render(cover).includes(`src="${cover}"`));
   for(const invalid of [cover.replace('127.0.0.1','localhost'),cover+'?file=secret',
     cover.replace('12345','65536'),cover.replace('/media.png','/secret.png'),'http://evil.invalid/cover.png',
-    'https://lume-music-artwork.local/cover.png'])
+    'https://kongdesktop-music-artwork.local/cover.png'])
     assert.equal(render(invalid).includes('data-music-image'),false);
 });
 

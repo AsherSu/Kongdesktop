@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 struct UpdateNotificationTestPorts {
     std::shared_ptr<application_settings::IPreferencesFile> file;
     std::function<update_notification::ClockSample()> now;

@@ -6,8 +6,8 @@
 #include <filesystem>
 #include <string>
 
-namespace lume::platform::windows {
-// Called in the disposable helper, or on a dedicated Lume thread when the
+namespace kongdesktop::platform::windows {
+// Called in the disposable helper, or on a dedicated Kongdesktop thread when the
 // helper cannot start; never on the manager's UI thread. Explorer
 // and Shell extension verbs can require an STA even for ordinary directories.
 inline bool OpenShellTarget(const wchar_t* path,

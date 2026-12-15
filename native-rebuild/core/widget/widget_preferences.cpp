@@ -2,7 +2,7 @@
 #include "core/settings/fixed_json_reader.h"
 #include <algorithm>
 #include <cmath>
-namespace lume::widget {
+namespace kongdesktop::widget {
 Preferences Defaults(Limits limits){Preferences p;p.width=limits.defaultWidth;p.height=limits.defaultHeight;return p;}
 bool Valid(const Preferences& p,Limits l){
     return p.width>=l.minWidth&&p.width<=l.maxWidth&&p.height>=l.minHeight&&p.height<=l.maxHeight&&

@@ -34,11 +34,8 @@ test('component selections keep exact command keys and numeric conversions',()=>
     'dock-bottom-offset':'bottomOffset','dock-icon-spacing':'iconSpacing'})) {
     f.controller.select(id,'42');assert.deepEqual(f.commands.at(-1),['dock',key,42]);
   }
-  for(const [value,expected] of [['desktop',false],['above',true]]) {
-    f.controller.select('dynamicIsland-layer',value);assert.deepEqual(f.commands.at(-1),['dynamicIsland','topmost',expected]);
-  }
   const before=f.commands.length;
-  assert.equal(f.controller.select('dynamicIsland-layer','unknown'),true);
+  assert.equal(f.controller.select('dynamicIsland-layer','desktop'),false);
   assert.equal(f.controller.select('wallpaper-kind','image'),false);
   assert.equal(f.commands.length,before);
   assert.equal(f.controller.select('weather-city','shanghai'),true);
@@ -80,7 +77,7 @@ test('component buttons toggle the current confirmed property and preserve speci
   assert.deepEqual(f.direct.at(-1),['weather','location-settings']);
   assert.equal(f.controller.action('weather-location-retry'),true);
   assert.deepEqual(f.direct.at(-1),['weather','refresh']);
-  for(const key of ['toggle','lock','hideFullscreen','topmost','hover','autoHide','autoPopupEnabled']) {
+  for(const key of ['toggle','lock','hover','autoHide','autoPopupEnabled']) {
     const property=key==='toggle'?'enabled':key==='lock'?'locked':key;
     f.controller.action(`dynamicIsland-${key}`);assert.deepEqual(f.commands.at(-1),['dynamicIsland',property,!f.state.dynamicIsland[property]]);
   }

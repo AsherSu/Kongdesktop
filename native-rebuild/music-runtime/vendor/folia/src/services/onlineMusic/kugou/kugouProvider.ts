@@ -229,7 +229,7 @@ const normalizeKugouTitleAndArtists = (rawTitle: string, rawArtists: ReturnType<
     };
 };
 
-import { lumeSongMembership } from '../lumeMembership';
+import { kongdesktopSongMembership } from '../kongdesktopMembership';
 
 export const normalizeKugouSong = (raw: unknown): UnifiedSong => {
     const item = raw as any;
@@ -308,7 +308,7 @@ export const normalizeKugouSong = (raw: unknown): UnifiedSong => {
         durationMs: duration,
         kgHash: hash,
         sourceRef: { kind: 'online', providerId: 'kugou', mediaId: hash,
-            providerData: { ...providerData, ...lumeSongMembership('kugou', raw) } },
+            providerData: { ...providerData, ...kongdesktopSongMembership('kugou', raw) } },
     };
 };
 

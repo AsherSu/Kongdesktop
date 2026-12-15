@@ -8,13 +8,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('seven historical renderers paint real Edge frames and honor iframe deltas',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:240000},async()=>{
+  {skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:240000},async()=>{
   const ui=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-reference-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   await mkdir(evidence,{recursive:true});
   const require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.KONGDESKTOP_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const difference=(a,b)=>{
     const x=PNG.sync.read(a),y=PNG.sync.read(b);let count=0;
@@ -46,15 +46,15 @@ test('seven historical renderers paint real Edge frames and honor iframe deltas'
         window.addEventListener('message',event=>messages.push(event.data));
         window.fixture={lines:Array.from({length:12},(_,i)=>({startTime:i*6,endTime:i*6+6,
           fullText:['\u98ce\u7a7f\u8fc7\u4e86\u5c71\u8c37','\u7a97\u5916\u4eae\u8d77\u5fae\u5149','A melody through the night'][i%3],words:[],translation:''})),
-          current:{id:'reference-fixture',title:'\u5c71\u95f4\u6765\u4fe1',artist:'Lume',album:'Reference',artwork:'assets/music/forest.webp'},
+          current:{id:'reference-fixture',title:'\u5c71\u95f4\u6765\u4fe1',artist:'Kongdesktop',album:'Reference',artwork:'assets/music/forest.webp'},
           currentTime:25,activeLineIndex:4,duration:72,playing:true,visible:true};
         const frame=document.createElement('iframe');frame.id='stage';frame.style.cssText='width:100%;height:100%;border:0;display:block';
         frame.setAttribute('sandbox','allow-scripts allow-same-origin');
         frame.src=`/music-visualizers/reference/index.html#${mode}`;
         document.getElementById('host').append(frame);
-        window.send=state=>frame.contentWindow.postMessage({type:'lume-lyric-stage',mode,state},location.origin);
+        window.send=state=>frame.contentWindow.postMessage({type:'kongdesktop-lyric-stage',mode,state},location.origin);
       },mode);
-      await page.waitForFunction(()=>messages.some(message=>message.type==='lume-lyric-stage-ready'||message.type==='lume-lyric-stage-error'))
+      await page.waitForFunction(()=>messages.some(message=>message.type==='kongdesktop-lyric-stage-ready'||message.type==='kongdesktop-lyric-stage-error'))
         .catch(error=>{throw new Error(`${mode}/${width} did not load: ${errors.join('; ')}`,{cause:error});});
       await page.evaluate(()=>send(fixture));
       const frame=page.frames().find(item=>item.url().includes('/reference/index.html'));
@@ -105,7 +105,7 @@ test('seven historical renderers paint real Edge frames and honor iframe deltas'
       assert.equal(page.frames().length,1);
       assert.equal(requests.some(url=>/^https?:/.test(url)&&!url.startsWith(`http://127.0.0.1:${server.address().port}/`)),false,'no remote fetch');
       assert.equal(requests.some(url=>/mode-(classic|cadenza|partita|fume|tilt|monet|sonnet)\.js/.test(url)&&!url.endsWith(`mode-${mode}.js`)),false,'only selected renderer requested');
-      const failures=await page.evaluate(()=>messages.filter(message=>message.type==='lume-lyric-stage-error'));
+      const failures=await page.evaluate(()=>messages.filter(message=>message.type==='kongdesktop-lyric-stage-error'));
       assert.deepEqual(failures,[],`${mode}/${width}: host error`);
       assert.deepEqual(errors,[],`${mode}/${width}: ${errors.join('; ')} requests=${requests.join(',')}`);
       report.push({mode,width,height,painted,seekChangedPixels:changed,pausedSeekChangedPixels,geometry,errors});

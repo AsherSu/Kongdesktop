@@ -4,13 +4,13 @@
 #include <iostream>
 
 namespace {
-using namespace lume::music::auth;
+using namespace kongdesktop::music::auth;
 // Match the private desktop/WebView dispatch IDs without adding production test hooks.
 constexpr UINT MusicWake = WM_APP + 43;
 constexpr UINT ApplicationCommand = WM_APP + 26;
 constexpr UINT LifecycleCleanup = WM_APP + 27;
 struct Probe {
-    lume::shell::DesktopApplication* app = nullptr;
+    kongdesktop::shell::DesktopApplication* app = nullptr;
     ULONGLONG started = 0;
     bool failed = false, opened = false, signedIn = false, loggedOut = false, fontsListed = false;
     bool largeHomePosted = false;
@@ -121,7 +121,7 @@ struct Probe {
             Stop();
         } else if (!opened) {
             opened = true;
-            app->Open(lume::shell::ManagerPage::Music);
+            app->Open(kongdesktop::shell::ManagerPage::Music);
         } else if (pollEntered && !minimized) {
             Check(loggedOut && saved == 1 && cleared == 1, "roundtrip finishes before minimize test");
             blockPageCommands = true;
@@ -154,7 +154,7 @@ int main() {
     const auto root = std::filesystem::current_path() /
         ("desktop-music-account-fixture-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
     if (!std::filesystem::create_directory(root)) return 1;
-    lume::shell::DesktopApplicationOptions options;
+    kongdesktop::shell::DesktopApplicationOptions options;
     options.verification = true;
     options.verificationBuiltInMusic = true;
     options.startHidden = true;
@@ -255,7 +255,7 @@ int main() {
     )JS";
     options.onMessage = [&](const auto& text) { probe.Message(text); };
     {
-        lume::shell::DesktopApplication application(GetModuleHandleW(nullptr), std::move(options));
+        kongdesktop::shell::DesktopApplication application(GetModuleHandleW(nullptr), std::move(options));
         probe.app = &application;
         probe.started = GetTickCount64();
         active = &probe;

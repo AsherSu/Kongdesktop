@@ -10,11 +10,11 @@
 #include <iostream>
 #include <vector>
 #include <objbase.h>
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace kongdesktop;
+using namespace kongdesktop::platform::windows;
 void Pump(int ms){const auto end=GetTickCount64()+ms;MSG m{};while(GetTickCount64()<end){while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}Sleep(10);}}
 void Shot(RECT r,const wchar_t* path){
-    if(getenv("LUME_CC_PROBE_NO_SHOTS"))return;
+    if(getenv("KONGDESKTOP_CC_PROBE_NO_SHOTS"))return;
     const int w=r.right-r.left,ht=r.bottom-r.top;
     const auto screen=GetDC(nullptr);const auto dc=CreateCompatibleDC(screen);const auto bmp=CreateCompatibleBitmap(screen,w,ht);SelectObject(dc,bmp);
     BitBlt(dc,0,0,w,ht,screen,r.left,r.top,SRCCOPY|CAPTUREBLT);
@@ -50,7 +50,7 @@ int main(int argc,char** argv){
     const bool frosted=argc>1&&std::string(argv[1])=="frosted",none=argc>1&&std::string(argv[1])=="none";
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     ControlCenterWindow::SetEnglish(false);
-    std::vector<dock::Item> items{{dock::Kind::Launchpad,{},"启动台",false},{dock::Kind::Lume,{},"Lume",true,0},
+    std::vector<dock::Item> items{{dock::Kind::Launchpad,{},"启动台",false},{dock::Kind::Kongdesktop,{},"Kongdesktop",true,0},
         {dock::Kind::Separator,{},{},false},{dock::Kind::SystemTray,{},"控制中心",false}};
     DockWindowPorts ports;DockWindow dock(GetModuleHandleW(nullptr),ports);
     std::cout<<"dock="<<dock.Show(items,frosted)<<std::endl;Pump(800);

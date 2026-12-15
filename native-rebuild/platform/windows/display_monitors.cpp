@@ -5,7 +5,7 @@
 #include <map>
 #include <set>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 std::wstring UppercaseIdentity(std::wstring value) {
     std::transform(value.begin(), value.end(), value.begin(),
@@ -86,7 +86,7 @@ std::set<std::wstring> MonitorPnpIds(const std::wstring& sourceName) {
 }
 
 std::uint64_t PersistentDisplayId(const std::wstring& prefix, const std::set<std::wstring>& identities) {
-    std::wstring identity = L"LUME-PHYSICAL-DISPLAY-V1|";
+    std::wstring identity = L"KONGDESKTOP-PHYSICAL-DISPLAY-V1|";
     identity += prefix;
     for (const auto& value : identities) {
         identity.push_back(L'|');
@@ -96,7 +96,7 @@ std::uint64_t PersistentDisplayId(const std::wstring& prefix, const std::set<std
 }
 
 std::uint64_t FallbackDisplayId(const std::wstring& name) {
-    std::wstring identity = L"LUME-GDI-SOURCE-V1|";
+    std::wstring identity = L"KONGDESKTOP-GDI-SOURCE-V1|";
     identity += UppercaseIdentity(name);
     return HashIdentity(identity);
 }
@@ -160,4 +160,4 @@ std::vector<DisplayMonitor> ConnectedDisplayMonitors() {
     return displays;
 }
 
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 struct DisplayMonitor {
     std::wstring device;
     RECT bounds{}, work{};
@@ -42,4 +42,4 @@ inline int DisplayMonitorSelection(const std::vector<DisplayMonitor>& monitors, 
     });
     return match == monitors.end() ? 0 : static_cast<int>(match - monitors.begin()) + 1;
 }
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

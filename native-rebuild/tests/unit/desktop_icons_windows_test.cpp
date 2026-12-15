@@ -5,7 +5,7 @@
 #include <iostream>
 #include <string>
 
-using namespace lume::platform::windows;
+using namespace kongdesktop::platform::windows;
 namespace {
 void Check(bool ok, const char* reason) {
     if (!ok) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
         const std::string suffix(argv[2]);
         Check(!suffix.empty() && suffix.find_first_not_of("0123456789-") == std::string::npos,
               "child receives only a private test channel identifier");
-        channel = L"Local\\LumeIconsPortTest-" + std::wstring(suffix.begin(), suffix.end());
+        channel = L"Local\\KongdesktopIconsPortTest-" + std::wstring(suffix.begin(), suffix.end());
     }
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "COM initialized");
@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
     shellClass.hInstance = GetModuleHandleW(nullptr); shellClass.lpszClassName = L"SHELLDLL_DefView";
     shellClass.lpfnWndProc = DefWindowProcW;
     Check(RegisterClassExW(&shellClass) != 0, "isolated process-local shell-view class");
-    HWND host = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, L"STATIC", L"Lume 图标接口验证",
+    HWND host = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, L"STATIC", L"Kongdesktop 图标接口验证",
                                WS_POPUP | WS_VISIBLE, 80, 80, 300, 180, nullptr, nullptr,
                                shellClass.hInstance, nullptr);
     HWND shell = CreateWindowExW(0, shellClass.lpszClassName, L"", WS_CHILD | WS_VISIBLE,
@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
     // Verify the same adapter against a separate native process, not a fake
     // visibility port. All mutations are limited to that child's private windows.
     const auto suffix = std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
-    channel = L"Local\\LumeIconsPortTest-" + suffix;
+    channel = L"Local\\KongdesktopIconsPortTest-" + suffix;
     HANDLE mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(target), channel.c_str());
     HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, (channel + L"-ready").c_str());
     HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, (channel + L"-stop").c_str());

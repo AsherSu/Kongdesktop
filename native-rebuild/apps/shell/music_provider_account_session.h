@@ -5,8 +5,8 @@
 #include <memory>
 #include <optional>
 
-namespace lume::platform::windows { class FoliaMusicRuntime; }
-namespace lume::shell {
+namespace kongdesktop::platform::windows { class FoliaMusicRuntime; }
+namespace kongdesktop::shell {
 struct MusicProviderAccountCommand {
     std::string action;
     music::auth::Provider provider = music::auth::Provider::Netease;
@@ -60,4 +60,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

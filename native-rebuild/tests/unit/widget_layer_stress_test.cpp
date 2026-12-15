@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-using namespace lume::platform::windows;
+using namespace kongdesktop::platform::windows;
 
 namespace {
 void Check(bool condition, const char* text) {
@@ -44,7 +44,7 @@ HWND Surface(HWND owner) {
         DWORD process = 0;
         GetWindowThreadProcessId(window, &process);
         if (process == GetCurrentProcessId() &&
-            GetPropW(window, L"LumeGlassSurfaceOwner") == value.owner) {
+            GetPropW(window, L"KongdesktopGlassSurfaceOwner") == value.owner) {
             value.result = window;
             return FALSE;
         }
@@ -79,7 +79,7 @@ LRESULT CALLBACK FixtureProcedure(HWND window, UINT message, WPARAM w, LPARAM l)
     }
     wchar_t className[64]{};
     const bool manager = GetClassNameW(window, className, 64) &&
-                         wcscmp(className, L"LumeOriginalPageWindow") == 0;
+                         wcscmp(className, L"KongdesktopOriginalPageWindow") == 0;
     if (manager && (message == WM_MOUSEACTIVATE ||
         (message == WM_ACTIVATE && LOWORD(w) != WA_INACTIVE)))
         desktop_level::ManagerSelected();
@@ -105,7 +105,7 @@ struct ForegroundRestore {
 };
 
 LRESULT CALLBACK TracePosition(HWND window, UINT message, WPARAM w, LPARAM l) {
-    const auto original = reinterpret_cast<WNDPROC>(GetPropW(window, L"LumeStressOriginalProcedure"));
+    const auto original = reinterpret_cast<WNDPROC>(GetPropW(window, L"KongdesktopStressOriginalProcedure"));
     if (message != WM_WINDOWPOSCHANGING)
         return CallWindowProcW(original, window, message, w, l);
     const auto before = *reinterpret_cast<const WINDOWPOS*>(l);
@@ -132,16 +132,16 @@ struct PositionTrace {
     HWND window;
     WNDPROC original = nullptr;
     explicit PositionTrace(HWND value) : window(value) {
-        if (!std::getenv("LUME_WIDGET_LAYER_TRACE")) return;
+        if (!std::getenv("KONGDESKTOP_WIDGET_LAYER_TRACE")) return;
         original = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(window, GWLP_WNDPROC));
-        Check(SetPropW(window, L"LumeStressOriginalProcedure", reinterpret_cast<HANDLE>(original)) != FALSE,
+        Check(SetPropW(window, L"KongdesktopStressOriginalProcedure", reinterpret_cast<HANDLE>(original)) != FALSE,
               "save fixture position observer");
         SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(TracePosition));
     }
     ~PositionTrace() {
         if (original && IsWindow(window)) {
             SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(original));
-            RemovePropW(window, L"LumeStressOriginalProcedure");
+            RemovePropW(window, L"KongdesktopStressOriginalProcedure");
         }
     }
 };
@@ -226,7 +226,7 @@ void CheckLayer(const std::array<HWND, 3>& owners, HWND manager, const char* sta
     };
     const auto fixedSurface = [&](HWND owner) -> HWND {
         for (const auto candidate : fixedOrder)
-            if (GetPropW(candidate, L"LumeGlassSurfaceOwner") == owner) return candidate;
+            if (GetPropW(candidate, L"KongdesktopGlassSurfaceOwner") == owner) return candidate;
         return nullptr;
     };
     const auto managerGlass = syntheticManagerGlass ? fixedSurface(manager) : nullptr;
@@ -256,7 +256,7 @@ void CheckLayer(const std::array<HWND, 3>& owners, HWND manager, const char* sta
                 wchar_t name[96]{}; GetClassNameW(actual, name, 96); ++listed;
                 std::wcerr << L"fixed z: rank=" << fixedRank(actual) << L" hwnd=" << actual << L" class=" << name
                            << L" owner=" << GetWindow(actual, GW_OWNER)
-                           << L" materialOwner=" << GetPropW(actual, L"LumeGlassSurfaceOwner") << L'\n';
+                           << L" materialOwner=" << GetPropW(actual, L"KongdesktopGlassSurfaceOwner") << L'\n';
             }
             if (omitted) std::cerr << "fixed z: omitted visible own windows=" << omitted << '\n';
             std::cerr << "layer violation at " << stage << ": widget=" << owner
@@ -281,7 +281,7 @@ void CheckLayer(const std::array<HWND, 3>& owners, HWND manager, const char* sta
                 wchar_t name[96]{}; GetClassNameW(actual, name, 96);
                 std::wcerr << L"z " << actual << L" " << name << L" visible=" << IsWindowVisible(actual)
                            << L" owner=" << GetWindow(actual, GW_OWNER)
-                           << L" materialOwner=" << GetPropW(actual, L"LumeGlassSurfaceOwner") << L'\n';
+                           << L" materialOwner=" << GetPropW(actual, L"KongdesktopGlassSurfaceOwner") << L'\n';
             }
             throw std::runtime_error("a delayed widget or real glass surface crossed the manager");
         }
@@ -294,11 +294,11 @@ void Run() {
     window_layer::contextReader=[] {return window_layer::Context{};};
     ForegroundRestore foreground;
     const auto instance = GetModuleHandleW(nullptr);
-    Register(instance, L"LumeWidgetStressDesktopHost");
+    Register(instance, L"KongdesktopWidgetStressDesktopHost");
     Register(instance, L"SHELLDLL_DefView");
-    Register(instance, L"LumeOriginalPageWindow");
+    Register(instance, L"KongdesktopOriginalPageWindow");
     FixtureWindow host{CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-        L"LumeWidgetStressDesktopHost", L"Isolated desktop host", WS_POPUP | WS_VISIBLE,
+        L"KongdesktopWidgetStressDesktopHost", L"Isolated desktop host", WS_POPUP | WS_VISIBLE,
         80, 80, 1000, 680, nullptr, nullptr, instance, nullptr)};
     Check(host.handle != nullptr, "create isolated desktop host");
     Check(CreateWindowExW(0, L"SHELLDLL_DefView", L"", WS_CHILD | WS_VISIBLE,
@@ -306,7 +306,7 @@ void Run() {
         "create isolated desktop icon view");
     Check(desktop_level::Host() == host.handle, "use only our stand-in desktop host");
 
-    const lume::widget::Limits limits{340, 216, 320, 204, 720, 720};
+    const kongdesktop::widget::Limits limits{340, 216, 320, 204, 720, 720};
     WidgetWindowPorts ports;
     ports.draw = [](WidgetCanvas& canvas, float, float) {
         canvas.Text(L"isolated glass layer regression", {20, 20, 290, 24}, 14);
@@ -315,7 +315,7 @@ void Run() {
     NativeWidgetWindow performance(instance, L"Isolated performance", limits, ports);
     const std::array<NativeWidgetWindow*, 2> widgets{&weather, &performance};
     for (std::size_t index = 0; index < widgets.size(); ++index) {
-        auto preferences = lume::widget::Defaults(limits);
+        auto preferences = kongdesktop::widget::Defaults(limits);
         preferences.placed = true;
         preferences.x = 140 + static_cast<int>(index) * 370;
         preferences.y = 150;
@@ -324,10 +324,10 @@ void Run() {
     }
     WeatherTooltip weatherTooltip;
     Check(weatherTooltip.Attach(weather.Handle()), "attach production weather tooltip");
-    NativeCalendarWindow calendar(instance, [](lume::calendar::Action) {}, [] {},
-        [] { return lume::calendar::Date{2026, 10, 15}; });
-    lume::calendar::Preferences calendarPreferences;
-    calendarPreferences.ActiveAppearance().material = lume::calendar::Material::FrostedGlass;  // This test exercises the glass layer.
+    NativeCalendarWindow calendar(instance, [](kongdesktop::calendar::Action) {}, [] {},
+        [] { return kongdesktop::calendar::Date{2026, 10, 15}; });
+    kongdesktop::calendar::Preferences calendarPreferences;
+    calendarPreferences.ActiveAppearance().material = kongdesktop::calendar::Material::FrostedGlass;  // This test exercises the glass layer.
     calendarPreferences.enabled = true;
     *calendarPreferences.Active() = {180, 400, 420, 340, true};
     Check(calendar.Configure(calendarPreferences) && calendar.Start(), "start real native calendar");
@@ -340,17 +340,17 @@ void Run() {
         }
         return calendar.MaterialState() == WidgetMaterialState::Ready &&
                Surface(calendar.Handle()) && IsWindowVisible(Surface(calendar.Handle()));
-    }, 10000), "real LumeGlass surfaces become ready and visible");
+    }, 10000), "real KongdesktopGlass surfaces become ready and visible");
 
-    FixtureWindow manager{CreateWindowExW(WS_EX_APPWINDOW, L"LumeOriginalPageWindow",
+    FixtureWindow manager{CreateWindowExW(WS_EX_APPWINDOW, L"KongdesktopOriginalPageWindow",
         L"Isolated manager", WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE,
         100, 100, 900, 560, nullptr, nullptr, instance, nullptr)};
     Check(manager.handle != nullptr, "create isolated manager");
     // The production manager uses WebView2 and DWM without a separate glass
     // surface. Preserve the synthetic manager-glass case for diagnostics.
-    const bool syntheticManagerGlass = std::getenv("LUME_WIDGET_LAYER_SYNTHETIC_MANAGER_GLASS") != nullptr;
+    const bool syntheticManagerGlass = std::getenv("KONGDESKTOP_WIDGET_LAYER_SYNTHETIC_MANAGER_GLASS") != nullptr;
     WidgetMaterialRuntime managerMaterial;
-    LumeMaterialParameters managerParameters{};
+    KongdesktopMaterialParameters managerParameters{};
     if (syntheticManagerGlass) {
         managerParameters.size = sizeof(managerParameters);
         managerParameters.owner = manager.handle;
@@ -394,9 +394,9 @@ void Run() {
     CheckReentrantPlacement(weather.Handle(), performance.Handle(), manager.handle);
 
     {
-        NativeClockWindow clock(instance, [](lume::clock::Action) {});
-        lume::clock::Appearance appearance;
-        Check(clock.Configure(lume::clock::Style::Welfare, appearance) && clock.Start(),
+        NativeClockWindow clock(instance, [](kongdesktop::clock::Action) {});
+        kongdesktop::clock::Appearance appearance;
+        Check(clock.Configure(kongdesktop::clock::Style::Welfare, appearance) && clock.Start(),
               "start real clock for pointer activation regression");
         const auto response = SendMessageW(clock.Handle(), WM_MOUSEACTIVATE,
             reinterpret_cast<WPARAM>(clock.Handle()), MAKELPARAM(HTCLIENT, WM_LBUTTONDOWN));
@@ -471,8 +471,8 @@ void Run() {
             Check(glass != nullptr, "real glass remains attached during stress");
             PostMessageW(glass, WM_APP + 1, 0, 0);
         }
-        calendarPreferences.ActiveAppearance().material = cycle % 2 == 0 ? lume::calendar::Material::LiquidGlass :
-            lume::calendar::Material::FrostedGlass;
+        calendarPreferences.ActiveAppearance().material = cycle % 2 == 0 ? kongdesktop::calendar::Material::LiquidGlass :
+            kongdesktop::calendar::Material::FrostedGlass;
         Check(calendar.Configure(calendarPreferences, true, true),
               "reconfigure real calendar while manager owns activation");
         PostMessageW(Surface(calendar.Handle()), WM_APP + 1, 0, 0);

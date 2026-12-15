@@ -14,15 +14,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     if (!valid) return 2;
     try {
         if (retireMusic) {
-            lume::platform::windows::RemoveRetiredBundledFoliaRuntime(directory.lexically_normal());
+            kongdesktop::platform::windows::RemoveRetiredBundledFoliaRuntime(directory.lexically_normal());
             return 0;
         }
-        if (worker) return static_cast<int>(lume::platform::windows::StopInstalledLume(directory));
+        if (worker) return static_cast<int>(kongdesktop::platform::windows::StopInstalledKongdesktop(directory));
         std::wstring executable(32768, L'\0');
         const auto length = GetModuleFileNameW(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
         if (!length || length >= executable.size()) return 3;
         executable.resize(length);
-        return static_cast<int>(lume::platform::windows::RunInstallShutdownWorker(executable, directory));
+        return static_cast<int>(kongdesktop::platform::windows::RunInstallShutdownWorker(executable, directory));
     } catch (...) {
         return 3;
     }

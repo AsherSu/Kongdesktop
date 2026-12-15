@@ -15,11 +15,11 @@
 #include <vector>
 
 namespace {
-using namespace lume::platform::windows::organizer_icon_ipc;
-using lume::platform::windows::AppendDockShellMenu;
-using lume::platform::windows::DockShellMenuAction;
-using lume::platform::windows::DockShellMenuOptions;
-using lume::platform::windows::ValidDockShellMenuOptions;
+using namespace kongdesktop::platform::windows::organizer_icon_ipc;
+using kongdesktop::platform::windows::AppendDockShellMenu;
+using kongdesktop::platform::windows::DockShellMenuAction;
+using kongdesktop::platform::windows::DockShellMenuOptions;
+using kongdesktop::platform::windows::ValidDockShellMenuOptions;
 template<class T>struct Com {
     T* value=nullptr;
     ~Com(){if(value)value->Release();}
@@ -55,7 +55,7 @@ bool CopyPixels(IWICImagingFactory* factory,IWICBitmapSource* source,Message& me
     message.width=width;message.height=height;return true;
 }
 bool ShellImage(IWICImagingFactory* factory,const wchar_t* path,Message& message) {
-#ifdef LUME_ICON_TEST_FIXTURE
+#ifdef KONGDESKTOP_ICON_TEST_FIXTURE
     // Exercise the native resource/target fallbacks without changing Shell
     // registrations or the user's shortcuts.
     if(std::wstring_view(path).find(L"shell-unavailable")!=std::wstring_view::npos)return false;
@@ -118,7 +118,7 @@ bool InternetShortcutIcon(IWICImagingFactory* factory,Message& message) {
     return ResourceIcon(factory,icon,static_cast<int>(index),message,true);
 }
 bool ExtractImage(IWICImagingFactory* factory,Message& message) {
-    using namespace lume::platform::windows;
+    using namespace kongdesktop::platform::windows;
     if (_wcsicmp(message.path, WindowsSettingsImage().c_str()) == 0) {
         const auto app = std::wstring(L"shell:AppsFolder\\") + WindowsSettingsAppId;
         if (ShellImage(factory, app.c_str(), message)) return true;
@@ -184,7 +184,7 @@ bool Extract(Message& message) {
 }
 constexpr UINT ShellCommandFirst=1,ShellCommandLast=0x7fff;
 constexpr UINT DockCommandBase=0x8000;
-constexpr wchar_t ShellMenuOwnerClass[]=L"LumeShellContextMenuOwner";
+constexpr wchar_t ShellMenuOwnerClass[]=L"KongdesktopShellContextMenuOwner";
 struct PidlList {
     std::vector<PIDLIST_ABSOLUTE> values;
     ~PidlList(){for(const auto item:values)CoTaskMemFree(item);}
@@ -264,9 +264,9 @@ bool ShowShellContextMenu(HWND parent,POINT point,const std::vector<std::wstring
         const auto settingsId=DockCommandBase+static_cast<UINT>(DockShellMenuAction::Settings);
         const bool dockMenu=!dock.actions||(child&&GetMenuItemCount(menu)==nativeCount+2&&
             GetMenuStringW(menu,nativeCount+1,title,_countof(title),MF_BYPOSITION)>0&&
-            lstrcmpW(title,L"LumeDesktop")==0&&
+            lstrcmpW(title,L"Kongdesktop")==0&&
             GetMenuItemCount(child)==1&&GetMenuItemID(child,0)==settingsId);
-        const bool clean=dockMenu&&nativeCount>0&&!ContainsMenuLabel(menu,L"Lume 菜单")&&
+        const bool clean=dockMenu&&nativeCount>0&&!ContainsMenuLabel(menu,L"Kongdesktop 菜单")&&
             !ContainsMenuLabel(menu,L"删除设置");
         DestroyMenu(menu);return clean;
     }
@@ -374,7 +374,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int) {
     if(args&&count==3&&_wcsicmp(args[1],L"--open")==0) {
         // Hand the foreground right on to whatever the shell starts.
         AllowSetForegroundWindow(ASFW_ANY);
-        const auto opened=lume::platform::windows::OpenShellTarget(args[2]);
+        const auto opened=kongdesktop::platform::windows::OpenShellTarget(args[2]);
         LocalFree(args);return opened?0:10;
     }
     if(args&&count>=6&&_wcsicmp(args[1],L"--context-menu")==0){
@@ -393,14 +393,14 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int) {
         LocalFree(args);
         return ServeShellContextMenuRequests(mapping,request,reply,quit);
     }
-#ifdef LUME_ICON_TEST_FIXTURE
+#ifdef KONGDESKTOP_ICON_TEST_FIXTURE
     if(args&&count>=3&&(_wcsicmp(args[1],L"--probe-context-menu")==0||_wcsicmp(args[1],L"--probe-dock-context-menu")==0)){
         std::vector<std::wstring> paths;
         const bool dock=_wcsicmp(args[1],L"--probe-dock-context-menu")==0;
         const bool valid=count<=2+static_cast<int>(MaxShellContextPaths);
         for(int index=2;valid&&index<count;++index)paths.emplace_back(args[index]);
         LocalFree(args);
-        const DockShellMenuOptions options{lume::platform::windows::DockShellMenuBit(DockShellMenuAction::Settings),
+        const DockShellMenuOptions options{kongdesktop::platform::windows::DockShellMenuBit(DockShellMenuAction::Settings),
                                            DockShellMenuAction::None,true};
         return valid&&ShowShellContextMenu(nullptr,{},paths,true,dock?options:DockShellMenuOptions{})?0:12;
     }
@@ -423,7 +423,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int) {
            message->pathLength>=MaxPath||message->path[message->pathLength]!=L'\0'||
            !message->requestedSide||message->requestedSide>MaxSide||
            wcslen(message->path)!=message->pathLength){result=6;break;}
-#ifdef LUME_ICON_TEST_FIXTURE
+#ifdef KONGDESKTOP_ICON_TEST_FIXTURE
         // Compiled only into the disposable fault-injection fixture.
         const std::wstring_view path(message->path);
         if(path==L"C:\\blocked")Sleep(INFINITE);

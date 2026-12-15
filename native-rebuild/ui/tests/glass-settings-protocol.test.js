@@ -44,7 +44,7 @@ test('Acrylic colour is atomic and its reset targets only Acrylic',()=>{
 });
 
 test('real component settings edit and reset the Acrylic controls independently',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:30000,
+  skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:30000,
 },async()=>{
   const {fileURLToPath}=await import('node:url');
   const {createBrowserHarness,createFixturePage}=await import('./component-settings-browser.mjs');

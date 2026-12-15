@@ -194,7 +194,7 @@ var WallpaperCompositor = class {
       }
       this.context.globalAlpha = 1;
       this.canvas.dataset.glassFrameVersion = String(++this.frameVersion);
-      this.canvas.dispatchEvent(new Event("lume-glass-media-frame"));
+      this.canvas.dispatchEvent(new Event("kongdesktop-glass-media-frame"));
       const fallbackVideoClock = [this.current, this.outgoing].some((layer) => layer?.kind === "video" && !layer.source.requestVideoFrameCallback && !layer.source.paused);
       if (this.outgoing || fallbackVideoClock) this.invalidate();
     };

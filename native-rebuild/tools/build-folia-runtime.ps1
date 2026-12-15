@@ -66,17 +66,17 @@ if (-not $buildReuse) {
 $buildEsbuildVersion = (Get-Content -LiteralPath (Join-Path $buildEsbuild 'package.json') -Raw | ConvertFrom-Json).version
 $expectedEsbuildVersion = (Get-Content -LiteralPath (Join-Path $runtimeRoot 'package.json') -Raw | ConvertFrom-Json).devDependencies.esbuild
 if ($buildEsbuildVersion -ne $expectedEsbuildVersion) { throw "Expected locked esbuild $expectedEsbuildVersion, found $buildEsbuildVersion" }
-$previousEsbuildPath = $env:LUME_ESBUILD_PATH
-$previousProviderNodeModules = $env:LUME_PROVIDER_NODE_MODULES
-$env:LUME_ESBUILD_PATH = $buildEsbuild
-$env:LUME_PROVIDER_NODE_MODULES = Join-Path $buildDependencyRoot 'node_modules'
+$previousEsbuildPath = $env:KONGDESKTOP_ESBUILD_PATH
+$previousProviderNodeModules = $env:KONGDESKTOP_PROVIDER_NODE_MODULES
+$env:KONGDESKTOP_ESBUILD_PATH = $buildEsbuild
+$env:KONGDESKTOP_PROVIDER_NODE_MODULES = Join-Path $buildDependencyRoot 'node_modules'
 try {
     & $NodePath (Join-Path $runtimeRoot 'provider\build.cjs') *> (Join-Path $evidenceRoot 'provider-build.log')
 } finally {
-    if ($null -eq $previousEsbuildPath) { Remove-Item Env:\LUME_ESBUILD_PATH -ErrorAction SilentlyContinue }
-    else { $env:LUME_ESBUILD_PATH = $previousEsbuildPath }
-    if ($null -eq $previousProviderNodeModules) { Remove-Item Env:\LUME_PROVIDER_NODE_MODULES -ErrorAction SilentlyContinue }
-    else { $env:LUME_PROVIDER_NODE_MODULES = $previousProviderNodeModules }
+    if ($null -eq $previousEsbuildPath) { Remove-Item Env:\KONGDESKTOP_ESBUILD_PATH -ErrorAction SilentlyContinue }
+    else { $env:KONGDESKTOP_ESBUILD_PATH = $previousEsbuildPath }
+    if ($null -eq $previousProviderNodeModules) { Remove-Item Env:\KONGDESKTOP_PROVIDER_NODE_MODULES -ErrorAction SilentlyContinue }
+    else { $env:KONGDESKTOP_PROVIDER_NODE_MODULES = $previousProviderNodeModules }
 }
 if ($LASTEXITCODE -ne 0) { throw 'Provider bundle build failed.' }
 & $NodePath (Join-Path $PSScriptRoot 'stage-folia-runtime.cjs') $runtimeRoot $stage $dependencyRoot $NodePath $nodeLicense *> (Join-Path $evidenceRoot 'runtime-stage.log')

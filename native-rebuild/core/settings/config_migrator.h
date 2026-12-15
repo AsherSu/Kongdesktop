@@ -2,11 +2,11 @@
 
 #include "core/settings/settings_types.h"
 
-namespace lume::settings {
+namespace kongdesktop::settings {
 
 class ConfigMigrator final {
 public:
     static SettingsSnapshot Migrate(SettingsSnapshot value);
 };
 
-}  // namespace lume::settings
+}  // namespace kongdesktop::settings

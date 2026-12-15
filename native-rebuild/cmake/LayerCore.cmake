@@ -2,7 +2,7 @@
 # Statements keep their original relative order; a library sits in the highest
 # layer any of its sources belong to.
 
-add_library(lume-core STATIC
+add_library(kongdesktop-core STATIC
   core/diagnostics/diagnostics.cpp
   core/radial/radial_menu.cpp
   core/dock/dock_model.cpp
@@ -79,8 +79,8 @@ add_library(lume-core STATIC
   core/ui/music_library_protocol.cpp
   core/ui/music_background_protocol.cpp
 )
-target_include_directories(lume-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_features(lume-core PUBLIC cxx_std_17)
-lume_enable_native_warnings(lume-core)
+target_include_directories(kongdesktop-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(kongdesktop-core PUBLIC cxx_std_17)
+kongdesktop_enable_native_warnings(kongdesktop-core)
 
 add_subdirectory(core/taskbar)

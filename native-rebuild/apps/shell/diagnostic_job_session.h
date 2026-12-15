@@ -7,7 +7,7 @@
 #include <optional>
 #include <thread>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 enum class DiagnosticJob { Report, Copy, Check, StartupCheck };
 struct DiagnosticJobResult {
     DiagnosticJob kind = DiagnosticJob::Report;

@@ -9,7 +9,7 @@
 #include <cstring>
 #include <cwchar>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 using taskbar::Error;
 namespace {
 template<class T> T Function(HMODULE module, const char* name) {
@@ -77,7 +77,7 @@ struct WindowsTaskbarPort::Impl {
                 (L"core-status-" + std::to_wstring(GetCurrentProcessId()) + L".json");
             // An already-installed core must still restore Explorer during
             // shutdown. Missing-framework deployment, however, is cancellable:
-            // closing Lume must not begin or wait for a new installation.
+            // closing Kongdesktop must not begin or wait for a new installation.
             if (recovery && QueryTaskbarFrameworks(arm64).Ready()) return Error::None;
             return EnsureTaskbarFrameworks(launch.executable.parent_path() / L"frameworks", arm64, cancel);
         });
@@ -96,7 +96,7 @@ struct WindowsTaskbarPort::Impl {
         const bool alreadyOwned = ownership != nullptr;
         const auto fail = [&](Error error) { if (!alreadyOwned) Release(); return error; };
         if (!ownership) {
-            HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Local\\Lume.NativeTaskbar.Owner.v1");
+            HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Local\\Kongdesktop.NativeTaskbar.Owner.v1");
             if (!mutex) return Error::Busy;
             const DWORD wait = WaitForSingleObject(mutex, 0);
             if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED) { CloseHandle(mutex); return Error::Busy; }
@@ -275,4 +275,4 @@ taskbar::TransparencyStatus WindowsTaskbarPort::Transparency() const { return im
 bool WindowsTaskbarPort::CoreReloadResolved() const { return impl_->core->ReloadResolved(); }
 Error WindowsTaskbarPort::StopCore(bool recover) { return impl_->StopCore(recover); }
 std::uintptr_t WindowsTaskbarPort::ExitSignal() const { return impl_->core->ExitSignal(); }
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

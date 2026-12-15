@@ -1,7 +1,7 @@
 #include "core/account/jwt.h"
 #include <algorithm>
 #include <limits>
-namespace lume::account {
+namespace kongdesktop::account {
 namespace {
 std::string DecodeText(std::string_view text) {
     auto bytes = Unbase64(text);

@@ -2,7 +2,7 @@
 #include "platform/windows/organizer/organizer_text.h"
 #include "platform/windows/organizer/organizer_view.h"
 #include "platform/windows/organizer/organizer_icons.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetMenu.h"
 #include "platform/windows/material/material_api.h"
 #include "composed_corners_test.h"
 #include "unique_test_directory.h"
@@ -21,8 +21,8 @@
 #include <wrl/client.h>
 #include <cmath>
 namespace {
-using namespace lume;
-void Expect(bool ok,const char* why){if(std::getenv("LUME_ORGANIZER_TRACE"))std::cout<<why<<std::endl;if(!ok){std::cerr<<why<<'\n';std::exit(1);}}
+using namespace kongdesktop;
+void Expect(bool ok,const char* why){if(std::getenv("KONGDESKTOP_ORGANIZER_TRACE"))std::cout<<why<<std::endl;if(!ok){std::cerr<<why<<'\n';std::exit(1);}}
 struct Files:settings::IFileStore{
     std::map<std::string,std::string> data;bool fail=false;unsigned writes=0,commits=0;
     bool Read(const std::string& path,std::string& out)const override{const auto found=data.find(path);if(found==data.end())return false;out=found->second;return true;}
@@ -76,7 +76,7 @@ HWND Editor(HWND owner){
     struct Search{HWND owner,result;};Search search{owner,nullptr};
     EnumWindows([](HWND hwnd,LPARAM data)->BOOL{
         auto& search=*reinterpret_cast<Search*>(data);
-        if(GetWindow(hwnd,GW_OWNER)==search.owner&&GetPropW(hwnd,L"LumeOrganizerEditor")){
+        if(GetWindow(hwnd,GW_OWNER)==search.owner&&GetPropW(hwnd,L"KongdesktopOrganizerEditor")){
             search.result=hwnd;return FALSE;
         }
         return TRUE;
@@ -130,7 +130,7 @@ int InstanceSelection(){
         seed.collections[2].parent==organizer::DefaultCollectionId,
         "instance-selection fixture begins with the default Desktop, Files and New tabs");
     const auto secondId=seed.collections[1].id,defaultNewId=seed.collections[2].id;
-    seed.collections[1].items.push_back({"12345678-1234-1234-1234-1234567890ab",R"(C:\Lume-fixture\report.txt)","report.txt"});
+    seed.collections[1].items.push_back({"12345678-1234-1234-1234-1234567890ab",R"(C:\Kongdesktop-fixture\report.txt)","report.txt"});
     const auto checkSelection=[](const std::wstring& snapshot,int instance,int total,const std::string& id,const char* title,int count,int scale){
         const auto state=nlohmann::json::parse(OrganizerUtf8(snapshot));
         Expect(state.at("instance")==instance&&state.at("instances")==total&&state.at("selectedCollectionId")==id&&
@@ -183,11 +183,11 @@ int InstanceSelection(){
 }
 int MaterialFeedback(){
     using ui::PageCommand;using namespace platform::windows;
-    const auto module=LoadLibraryW(L"LumeGlass.dll");Expect(module!=nullptr,"isolated material fixture loads");
-    using SetStatus=int (__cdecl*)(HWND,const LumeMaterialStatus*);
-    const auto setStatus=Resolve<SetStatus>(module,"LumeOrganizerMaterialFixtureSetStatus");
-    const auto statistics=Resolve<LumeMaterialStatisticsFn>(module,"LumeMaterialStatistics");
-    const auto users=[&]{LumeMaterialStatisticsData stats{};stats.size=sizeof(stats);
+    const auto module=LoadLibraryW(L"KongdesktopGlass.dll");Expect(module!=nullptr,"isolated material fixture loads");
+    using SetStatus=int (__cdecl*)(HWND,const KongdesktopMaterialStatus*);
+    const auto setStatus=Resolve<SetStatus>(module,"KongdesktopOrganizerMaterialFixtureSetStatus");
+    const auto statistics=Resolve<KongdesktopMaterialStatisticsFn>(module,"KongdesktopMaterialStatistics");
+    const auto users=[&]{KongdesktopMaterialStatisticsData stats{};stats.size=sizeof(stats);
         Expect(statistics(&stats)!=0,"fixture material statistics");return stats.users;};
     {
         Files files;std::wstring notification;unsigned notices=0;
@@ -203,7 +203,7 @@ int MaterialFeedback(){
         ExpectMaterial(notification,"native-starting",true,"startup notification preserves starting");
         const auto root=session.Handle();Expect(root!=nullptr&&users()==1,"one material lease for default collection");
         const auto transition=[&](HWND owner,bool initialized,bool frameReady,bool failed,const char* expected,const char* why){
-            LumeMaterialStatus status{};status.size=sizeof(status);status.initialized=initialized;
+            KongdesktopMaterialStatus status{};status.size=sizeof(status);status.initialized=initialized;
             status.frameReady=frameReady;status.failed=failed;status.frames=frameReady?1u:0u;
             status.lastError=failed?static_cast<int32_t>(E_FAIL):0;
             const auto before=notices;Expect(setStatus(owner,&status)!=0,"fixture status transition accepted");
@@ -244,7 +244,7 @@ int MaterialFeedback(){
         transition(second,false,false,false,"native-starting","extra collection retry reports starting");
         transition(second,true,true,false,"native-ready","extra collection recovery restores ready summary");
         SendMessageW(second,WM_COMMAND,6,0);
-        SendMessageW(second,WM_COMMAND,LumeWidgetMenu::OrganizerMaterialNone,0);
+        SendMessageW(second,WM_COMMAND,KongdesktopWidgetMenu::OrganizerMaterialNone,0);
         const auto* bare=organizer::Find(session.Snapshot(),secondId);
         Expect(bare&&bare->transparent&&bare->layout==organizer::Layout::List&&
             !organizer::Find(session.Snapshot(),"default")->transparent&&users()==1&&
@@ -275,7 +275,7 @@ int MaterialFeedback(){
 }
 void ExpectEditorGlass(HWND editor,double minimumAlpha,double maximumAlpha,const char* label){
     const bool placeholder=GetWindowTextLengthW(editor)==0;
-    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"LumeOrganizerEditorBackdrop";
+    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"KongdesktopOrganizerEditorBackdrop";
     wc.lpfnWndProc=[](HWND window,UINT message,WPARAM wp,LPARAM lp)->LRESULT{
         if(message==WM_ERASEBKGND){
             RECT rect{};GetClientRect(window,&rect);
@@ -326,7 +326,7 @@ void ExpectEditorGlass(HWND editor,double minimumAlpha,double maximumAlpha,const
         GdiFlush();
         const auto first=static_cast<const std::uint32_t*>(pixels);
         (pass?white:black).assign(first,first+static_cast<std::size_t>(width)*height);
-        if(const auto directory=std::getenv("LUME_ORGANIZER_EDITOR_DIAGNOSTICS")){
+        if(const auto directory=std::getenv("KONGDESKTOP_ORGANIZER_EDITOR_DIAGNOSTICS")){
             const auto output=std::filesystem::path(directory);
             std::filesystem::create_directories(output);
             BITMAPFILEHEADER header{};header.bfType=0x4d42;
@@ -451,7 +451,7 @@ int GroupedClose(){
 }
 int BatchDrop(){
     using ui::PageCommand;using namespace platform::windows;
-    const auto directory=std::filesystem::temp_directory_path()/("lume-batch-import-"+std::to_string(GetCurrentProcessId()));
+    const auto directory=std::filesystem::temp_directory_path()/("kongdesktop-batch-import-"+std::to_string(GetCurrentProcessId()));
     std::filesystem::create_directories(directory);
     struct Cleanup{std::filesystem::path directory;~Cleanup(){std::error_code error;std::filesystem::remove_all(directory,error);}}cleanup{directory};
     Files batchFiles;unsigned failures=0;
@@ -546,7 +546,7 @@ void LargeIconRequests(organizer::Collection collection){
 }
 int LargeCollection(){
     using namespace platform::windows;
-    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"lume-organizer-large-");
+    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"kongdesktop-organizer-large-");
     struct Cleanup{std::filesystem::path directory;~Cleanup(){std::error_code error;std::filesystem::remove_all(directory,error);}}cleanup{directory};
     std::vector<std::string> paths;std::vector<std::wstring> widePaths;
     auto seed=organizer::Defaults();auto& collection=seed.collections.front();
@@ -657,13 +657,13 @@ int SelectionDismiss(){
     struct DragProbe {
         WNDPROC previous=nullptr;bool moved=false;
         static LRESULT CALLBACK Procedure(HWND hwnd,UINT message,WPARAM w,LPARAM l){
-            auto& probe=*reinterpret_cast<DragProbe*>(GetPropW(hwnd,L"LumeDismissDragProbe"));
+            auto& probe=*reinterpret_cast<DragProbe*>(GetPropW(hwnd,L"KongdesktopDismissDragProbe"));
             // Observe entry into the real move path without moving the user's desktop.
             if(message==WM_NCLBUTTONDOWN&&w==HTCAPTION){probe.moved=true;return 0;}
             return CallWindowProcW(probe.previous,hwnd,message,w,l);
         }
     } probe;
-    SetPropW(hwnd,L"LumeDismissDragProbe",&probe);
+    SetPropW(hwnd,L"KongdesktopDismissDragProbe",&probe);
     probe.previous=reinterpret_cast<WNDPROC>(SetWindowLongPtrW(hwnd,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(DragProbe::Procedure)));
     // Covers the header, title, gap, body, footer and both draggable side margins.
     for(const auto area:{WidgetRect{230,12,0,0},WidgetRect{20,35,0,0},layout.title,
@@ -690,7 +690,7 @@ int SelectionDismiss(){
         expectCleared();
     }
     SetWindowLongPtrW(hwnd,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(probe.previous));
-    RemovePropW(hwnd,L"LumeDismissDragProbe");
+    RemovePropW(hwnd,L"KongdesktopDismissDragProbe");
     select();Click(hwnd,layout.search);Pump();
     auto editor=Editor(hwnd);Expect(editor!=nullptr,"internal focus opens search");
     SendMessageW(editor,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(8,8));
@@ -714,7 +714,7 @@ int SelectionDismiss(){
 }
 int DeleteConfirmation(){
     using namespace platform::windows;
-    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path()/"LumeOrganizerDelete");
+    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path()/"KongdesktopOrganizerDelete");
     const auto first=directory/L"first.txt",second=directory/L"second.txt";
     std::ofstream(first)<<"first";std::ofstream(second)<<"second";
     Files files;
@@ -744,7 +744,7 @@ int DeleteConfirmation(){
             }
             Expect(false,"expected the owned deletion confirmation dialog");
         });
-        SendMessageW(hwnd,WM_COMMAND,LumeWidgetMenu::OrganizerDeleteIcon,0);
+        SendMessageW(hwnd,WM_COMMAND,KongdesktopWidgetMenu::OrganizerDeleteIcon,0);
         driver.join();
     };
     Click(hwnd,layout.cells.at(0).bounds);
@@ -760,7 +760,7 @@ int DeleteConfirmation(){
     };
     contextAt(layout.cells.at(0).bounds);
     Expect(shellMenus.size()==1&&shellMenus.back()==std::vector<std::wstring>{first.wstring()}&&
-        FindWindowW(L"LumeWidgetMenuWindow",nullptr)==nullptr,
+        FindWindowW(L"KongdesktopWidgetMenuWindow",nullptr)==nullptr,
         "right-clicking an organizer icon sends that file to the Windows Shell menu");
     const auto secondPoint=Point(hwnd,layout.cells.at(1).bounds);
     SendMessageW(hwnd,WM_LBUTTONDOWN,MK_LBUTTON|MK_CONTROL,secondPoint);
@@ -773,7 +773,7 @@ int DeleteConfirmation(){
         const auto deadline=GetTickCount64()+2500;
         while(GetTickCount64()<deadline){
             HWND popup=nullptr;
-            while((popup=FindWindowExW(nullptr,popup,L"LumeWidgetMenuWindow",nullptr))!=nullptr){
+            while((popup=FindWindowExW(nullptr,popup,L"KongdesktopWidgetMenuWindow",nullptr))!=nullptr){
                 if(GetWindow(popup,GW_OWNER)==owner)return popup;
             }
             Sleep(5);
@@ -788,7 +788,7 @@ int DeleteConfirmation(){
         PostMessageW(popup,WM_KEYDOWN,VK_RETURN,1);
         const auto settingsBy=GetTickCount64()+400;
         while(IsWindow(popup)&&GetTickCount64()<settingsBy)Sleep(5);
-        if(const HWND child=FindWindowExW(nullptr,nullptr,L"LumeWidgetMenuWindow",nullptr);
+        if(const HWND child=FindWindowExW(nullptr,nullptr,L"KongdesktopWidgetMenuWindow",nullptr);
            child&&GetWindow(child,GW_OWNER)==popup)PostMessageW(child,WM_KEYDOWN,VK_ESCAPE,1);
         if(IsWindow(popup))PostMessageW(popup,WM_CANCELMODE,0,0);
     });
@@ -813,7 +813,7 @@ int DeleteConfirmation(){
 }
 int ShellContextRouting(){
     using namespace platform::windows;
-    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path()/"LumeOrganizerShellMenu");
+    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path()/"KongdesktopOrganizerShellMenu");
     const auto nested=directory/L"nested";std::filesystem::create_directories(nested);
     const auto first=directory/L"first.txt",second=directory/L"second.txt",third=nested/L"third.txt";
     std::ofstream(first)<<"first";std::ofstream(second)<<"second";std::ofstream(third)<<"third";
@@ -848,7 +848,7 @@ int ShellContextRouting(){
     contextAt(layout.cells.at(2).bounds);
     Expect(shellMenus.size()==3&&shellMenus.back()==std::vector<std::wstring>{third.wstring()},
         "a mixed-folder selection narrows to the icon under the pointer for a valid Shell menu");
-    SendMessageW(hwnd,WM_COMMAND,LumeWidgetMenu::OrganizerRemoveIcon,0);
+    SendMessageW(hwnd,WM_COMMAND,KongdesktopWidgetMenu::OrganizerRemoveIcon,0);
     Expect(session.Snapshot().collections.front().items.size()==2&&std::filesystem::exists(third),
         "removing the narrowed selection leaves its file untouched");
     session.Shutdown();std::filesystem::remove_all(directory);
@@ -890,7 +890,7 @@ int DisplayPreferencesRegression(){
 }
 int CrossOrganizerDrop(){
     using ui::PageCommand;using namespace platform::windows;
-    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"lume-organizer-cross-drop-");
+    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"kongdesktop-organizer-cross-drop-");
     struct Cleanup{std::filesystem::path directory;~Cleanup(){std::error_code error;std::filesystem::remove_all(directory,error);}}cleanup{directory};
     const auto acceptedPath=directory/"accepted.txt",rejectedPath=directory/"rejected.txt";
     std::ofstream(acceptedPath)<<"accepted";std::ofstream(rejectedPath)<<"rejected";
@@ -935,7 +935,7 @@ int CrossOrganizerDrop(){
 }
 int ReturnOrganizerDrop(){
     using namespace platform::windows;using Microsoft::WRL::ComPtr;
-    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"lume-return-drop-");
+    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"kongdesktop-return-drop-");
     struct Cleanup{std::filesystem::path path;~Cleanup(){std::error_code error;std::filesystem::remove_all(path,error);}}cleanup{directory};
     const auto first=directory/"first.txt",second=directory/"second.txt";
     std::ofstream(first)<<"first";std::ofstream(second)<<"second";
@@ -1016,7 +1016,7 @@ int ReturnOrganizerDrop(){
 }
 int ExportDragImage(){
     using namespace platform::windows;using Microsoft::WRL::ComPtr;
-    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"lume-export-image-");
+    const auto directory=UniqueTestDirectory(std::filesystem::temp_directory_path(),"kongdesktop-export-image-");
     struct Cleanup{std::filesystem::path path;~Cleanup(){std::error_code error;std::filesystem::remove_all(path,error);}}cleanup{directory};
     wchar_t executable[32768]{};GetModuleFileNameW(nullptr,executable,32768);
     const auto shortcut=directory/L"real-icon.lnk";WriteShortcut(shortcut,executable);
@@ -1067,7 +1067,7 @@ int ExportDragImage(){
 int main(int argc,char** argv){
     using ui::PageCommand;using namespace platform::windows;
     if(argc==2&&std::string(argv[1])=="--return-organizer-drop"){
-        const auto name=L"LumeOrganizerReturnDrop-"+std::to_wstring(GetCurrentProcessId());
+        const auto name=L"KongdesktopOrganizerReturnDrop-"+std::to_wstring(GetCurrentProcessId());
         const auto desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Expect(desktop!=nullptr,"create isolated return-drop desktop");
         int result=1;std::thread run([&]{Expect(SetThreadDesktop(desktop)!=FALSE,"bind isolated return-drop desktop");
             SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -1075,7 +1075,7 @@ int main(int argc,char** argv){
         run.join();CloseDesktop(desktop);return result;
     }
     if(argc==2&&std::string(argv[1])=="--export-drag-image"){
-        const auto name=L"LumeOrganizerExportImage-"+std::to_wstring(GetCurrentProcessId());
+        const auto name=L"KongdesktopOrganizerExportImage-"+std::to_wstring(GetCurrentProcessId());
         const auto desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Expect(desktop!=nullptr,"create isolated export-image desktop");
         int result=1;std::thread run([&]{Expect(SetThreadDesktop(desktop)!=FALSE,"bind isolated export-image desktop");
             SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -1083,7 +1083,7 @@ int main(int argc,char** argv){
         run.join();CloseDesktop(desktop);return result;
     }
     if(argc==2&&std::string(argv[1])=="--display-restore"){
-        const auto name=L"LumeOrganizerDisplayRestore-"+std::to_wstring(GetCurrentProcessId());
+        const auto name=L"KongdesktopOrganizerDisplayRestore-"+std::to_wstring(GetCurrentProcessId());
         const auto desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Expect(desktop!=nullptr,"create isolated organizer desktop");
         int result=1;std::thread run([&]{Expect(SetThreadDesktop(desktop)!=FALSE,"bind non-input organizer desktop");Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"isolated organizer COM");result=DisplayPreferencesRegression();CoUninitialize();});
         run.join();CloseDesktop(desktop);return result;
@@ -1108,7 +1108,7 @@ int main(int argc,char** argv){
     if(argc==2&&std::string(argv[1])=="--grouped-close"){const auto result=GroupedClose();CoUninitialize();return result;}
     if(argc==2&&std::string(argv[1])=="--batch-drop"){const auto result=BatchDrop();CoUninitialize();return result;}
     if(argc==2&&std::string(argv[1])=="--large-collection"){const auto result=LargeCollection();CoUninitialize();return result;}
-    Expect(argc==1,"Usage: lume-organizer-session-test [--cross-organizer-drop|--shell-context-menu|--material-unavailable|--material-feedback|--editor-material|--grouped-close|--batch-drop|--large-collection|--selection-dismiss|--delete-confirmation]");
+    Expect(argc==1,"Usage: kongdesktop-organizer-session-test [--cross-organizer-drop|--shell-context-menu|--material-unavailable|--material-feedback|--editor-material|--grouped-close|--batch-drop|--large-collection|--selection-dismiss|--delete-confirmation]");
     Expect(OrganizerPathKey(u8"C:\\ÉCOLE.TXT")==OrganizerPathKey(u8"c:\\école.txt"),"Unicode path identity");
     Expect(OrganizerSearchKey(u8"ＡＢＣ　报告")=="abc "+std::string(u8"报告"),"NFKC search matching");
     {
@@ -1232,7 +1232,7 @@ int main(int argc,char** argv){
         unsigned count=0;
         EnumWindows([](HWND hwnd,LPARAM data)->BOOL{
             DWORD process=0;GetWindowThreadProcessId(hwnd,&process);
-            if(process==GetCurrentProcessId()&&GetPropW(hwnd,L"LumeDesktopWidget"))
+            if(process==GetCurrentProcessId()&&GetPropW(hwnd,L"KongdesktopDesktopWidget"))
                 ++*reinterpret_cast<unsigned*>(data);
             return TRUE;
         },reinterpret_cast<LPARAM>(&count));
@@ -1409,12 +1409,12 @@ int main(int argc,char** argv){
         SendMessageW(hwnd,WM_LBUTTONDOWN,MK_LBUTTON,Point(hwnd,layout.cells[2].bounds));
         SendMessageW(hwnd,WM_MOUSEMOVE,MK_LBUTTON,Point(hwnd,layout.cells[3].bounds));
         SendMessageW(hwnd,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(-40,-40));
-        const auto ghost=FindWindowW(L"LumeOrganizerDragIcon",nullptr);
+        const auto ghost=FindWindowW(L"KongdesktopOrganizerDragIcon",nullptr);
         Expect(ghost&&IsWindowVisible(ghost)&&exported.empty()&&order().size()==6,"over the desktop the icon follows the pointer without a shell drag");
         SendMessageW(hwnd,WM_LBUTTONUP,0,MAKELPARAM(-40,-40));
         const auto afterGhost=order();
         Expect(afterGhost.size()==5&&std::find(afterGhost.begin(),afterGhost.end(),ghostId)==afterGhost.end()&&
-            !FindWindowW(L"LumeOrganizerDragIcon",nullptr),"releasing over the desktop removes the icon and its ghost");
+            !FindWindowW(L"KongdesktopOrganizerDragIcon",nullptr),"releasing over the desktop removes the icon and its ghost");
         overDesktop=false;
         Expect(session.AddPaths({ghostPath}),"the second icon can be put back");
         layout=LayoutOrganizer(420,392,session.Snapshot().collections.front());

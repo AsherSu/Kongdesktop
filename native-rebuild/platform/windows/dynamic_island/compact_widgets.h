@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 struct CompactData {
     SYSTEMTIME time{};
     std::optional<double> battery,disk;

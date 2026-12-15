@@ -5,7 +5,7 @@
 #include <cmath>
 #include <map>
 #include <stdexcept>
-namespace lume::weather {
+namespace kongdesktop::weather {
 namespace {
 using Json = nlohmann::json;
 [[noreturn]] void Invalid() { throw std::runtime_error("Invalid public weather page"); }

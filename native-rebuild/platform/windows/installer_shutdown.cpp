@@ -1,12 +1,12 @@
 #include "platform/windows/installer_shutdown.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/kongdesktop_window_ids.h"
 #include <tlhelp32.h>
 #include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 namespace fs = std::filesystem;
 struct Handle {
@@ -115,7 +115,7 @@ void RequestExit(const Process& process) {
         if (owner != process.id) return TRUE;
         wchar_t name[80]{};
         GetClassNameW(window, name, 80);
-        if (!Same(name, lume::window_ids::TrayClass) && !Same(name, lume::window_ids::ManagerClass)) return TRUE;
+        if (!Same(name, kongdesktop::window_ids::TrayClass) && !Same(name, kongdesktop::window_ids::ManagerClass)) return TRUE;
         // Old shells consume a quit in WebView before entering their retained
         // native loop. Repeat on subsequent polls until the process really exits.
         PostThreadMessageW(thread, WM_QUIT, 0, 0);
@@ -126,16 +126,16 @@ bool AllExited(const std::vector<Process>& processes) {
     return std::all_of(processes.begin(), processes.end(), [](const auto& process) { return process.Exited(); });
 }
 }
-InstallShutdownResult StopInstalledLume(const fs::path& directory, InstallShutdownTiming timing) {
+InstallShutdownResult StopInstalledKongdesktop(const fs::path& directory, InstallShutdownTiming timing) {
     if (directory.empty() || !directory.is_absolute()) return InstallShutdownResult::InvalidDirectory;
     fs::path root(Canonical(directory));
-    // Missing directories canonicalize "Lume\\." to "Lume\\"; existing ones do not.
+    // Missing directories canonicalize "Kongdesktop\\." to "Kongdesktop\\"; existing ones do not.
     // Remove only the empty terminal component before building the boundary prefix.
     while (root.has_relative_path() && !root.has_filename()) root = root.parent_path();
     if (root.empty() || root == root.root_path()) return InstallShutdownResult::InvalidDirectory;
     std::vector<Target> targets;
-    for (const auto* relative : {L"LumeShell.exe", L"LumeLauncher.exe", L"LumeMusicHost.exe",
-        L"LumeIconHost.exe", L"LumeMinimizeHost32.exe", L"LumeMinimizeHost64.exe",
+    for (const auto* relative : {L"KongdesktopShell.exe", L"KongdesktopLauncher.exe", L"KongdesktopMusicHost.exe",
+        L"KongdesktopIconHost.exe", L"KongdesktopMinimizeHost32.exe", L"KongdesktopMinimizeHost64.exe",
         L"wallpaper-runtime\\mpv.exe"}) {
         const auto path = root / relative;
         const auto image = Canonical(path);
@@ -144,7 +144,7 @@ InstallShutdownResult StopInstalledLume(const fs::path& directory, InstallShutdo
         if (image.size() <= prefix.size() || !Same(image.substr(0, prefix.size()), prefix) ||
             (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)))
             return InstallShutdownResult::InvalidDirectory;
-        targets.push_back({image, Same(relative, L"LumeShell.exe")});
+        targets.push_back({image, Same(relative, L"KongdesktopShell.exe")});
     }
     std::vector<Process> processes;
     const auto gracefulDeadline = GetTickCount64() + std::min<DWORD>(timing.gracefulMs, 8000);
@@ -197,7 +197,7 @@ InstallShutdownResult RunInstallShutdownWorker(const fs::path& executable,
     STARTUPINFOEXW startup{}; startup.StartupInfo.cb = sizeof(startup);
     startup.lpAttributeList = attributes;
     PROCESS_INFORMATION info{};
-    // Only this new worker belongs to the job, never an installed Lume process.
+    // Only this new worker belongs to the job, never an installed Kongdesktop process.
     // Assign it during creation so a supervisor crash cannot orphan it.
     const bool created = CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE,
         CREATE_NO_WINDOW | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, nullptr, nullptr,

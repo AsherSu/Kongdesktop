@@ -3,7 +3,7 @@
 #include "tests/unit/support/account_signed_fixture.h"
 #include <mutex>
 #include <thread>
-namespace lume::account::testing {
+namespace kongdesktop::account::testing {
 inline Bytes Png() { return Unbase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8_x8AAwMCAO-aXx8AAAAASUVORK5CYII"); }
 class MemoryCredentials final : public ICredentials {
 public:
@@ -114,7 +114,7 @@ public:
             if (profileHttpStatus != 200) return {profileHttpStatus.load(), "{}", "application/json"};
             Json profile{{"owner", "fixture-org"}, {"name", "fixture-name"},
                 {"id", wrongAccount ? "other-user" : (accountId.empty() ? subject : accountId)}, {"displayName", displayName}, {"email", email}, {"avatar", avatarUrl},
-                {"properties", {{"lume_vip", "true"}, {"lume_vip_expires_at", "2099-01-01T00:00:00.000Z"}}}};
+                {"properties", {{"kongdesktop_vip", "true"}, {"kongdesktop_vip_expires_at", "2099-01-01T00:00:00.000Z"}}}};
             return Reply({{"status", "ok"}, {"data", profile}});
         }
         case Target::ProfileWrite: {
@@ -126,8 +126,8 @@ public:
         }
         case Target::AvatarTicket:
             return Reply({{"ok", true}, {"uploadUrl", unsafeUpload ? "https://evil.example/x?sig=x" :
-                "https://fixture-123.cos.ap-shanghai.myqcloud.com/lume-avatars/u/x.png?sig=fixture"},
-                {"avatarUrl", "https://static.lumedesktop.com/lume-avatars/u/x.png"}});
+                "https://fixture-123.cos.ap-shanghai.myqcloud.com/kongdesktop-avatars/u/x.png?sig=fixture"},
+                {"avatarUrl", "https://static.lumedesktop.com/kongdesktop-avatars/u/x.png"}});
         case Target::AvatarPut: return {avatarPutStatus.load(), "", ""};
         case Target::AvatarGet: {
             auto bytes = Png(); return {200, std::string(bytes.begin(), bytes.end()), "image/png"};

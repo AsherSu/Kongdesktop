@@ -1,6 +1,6 @@
 #pragma once
 
-namespace lume {
+namespace kongdesktop {
 
 class IService {
 public:
@@ -13,4 +13,4 @@ public:
     virtual void Dispose() = 0;
 };
 
-}  // namespace lume
+}  // namespace kongdesktop

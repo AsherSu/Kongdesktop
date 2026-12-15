@@ -14,14 +14,14 @@ function Reject([scriptblock]$Action, [string]$Reason) {
     Check $failed $Reason
 }
 function New-FixtureConfig {
-    return [pscustomobject]@{name='Lume.Desktop.NotificationIdentity';publisher='CN=Lume & Partners';applicationId='LumeShell';version='1.0.9.0'}
+    return [pscustomobject]@{name='Kongdesktop.NotificationIdentity';publisher='CN=Kongdesktop & Partners';applicationId='KongdesktopShell';version='1.0.9.0'}
 }
 function New-FixtureManifest($Config) {
     $xml = Get-Content -LiteralPath (Join-Path $identityRoot 'AppxManifest.xml.in') -Raw
-    return [xml]$xml.Replace('@LUME_NOTIFICATION_IDENTITY_NAME@', $Config.name).
-        Replace('@LUME_NOTIFICATION_IDENTITY_PUBLISHER_XML@', [Security.SecurityElement]::Escape($Config.publisher)).
-        Replace('@LUME_NOTIFICATION_IDENTITY_APP_ID@', $Config.applicationId).
-        Replace('@LUME_NOTIFICATION_IDENTITY_VERSION@', $Config.version)
+    return [xml]$xml.Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_NAME@', $Config.name).
+        Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_PUBLISHER_XML@', [Security.SecurityElement]::Escape($Config.publisher)).
+        Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_APP_ID@', $Config.applicationId).
+        Replace('@KONGDESKTOP_NOTIFICATION_IDENTITY_VERSION@', $Config.version)
 }
 function New-FixturePackage([string]$Path, [Xml.XmlDocument]$Manifest) {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -38,13 +38,13 @@ function Invoke-FixtureRegistration {
     # commands and package-path lookup before executing the real entry scripts.
     # No package registration, certificate or developer-mode state is changed.
     Add-Type -TypeDefinition @'
-namespace LumeNotificationIdentity {
+namespace KongdesktopNotificationIdentity {
  public static class NativePackagePath {
   public static string ExternalPath(string name) {return name.StartsWith("fixture:")?name.Substring(8):null;}
  }
 }
 '@
-    $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('LumeIdentityDeploymentTest-' + [guid]::NewGuid().ToString('N'))
+    $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('KongdesktopIdentityDeploymentTest-' + [guid]::NewGuid().ToString('N'))
     $fixtureIdentity = Join-Path $fixtureRoot 'notification-identity'
     New-Item -ItemType Directory -Force -Path $fixtureIdentity | Out-Null
     $global:FixtureConfig = New-FixtureConfig
@@ -70,7 +70,7 @@ namespace LumeNotificationIdentity {
         foreach ($name in @('Identity-Common.ps1','Register-NotificationIdentity.ps1','Remove-NotificationIdentity.ps1')) {
             Copy-Item -LiteralPath (Join-Path $identityRoot $name) -Destination (Join-Path $fixtureIdentity $name)
         }
-        [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'LumeShell.exe'), [byte[]]@(0))
+        [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'KongdesktopShell.exe'), [byte[]]@(0))
         $global:FixtureConfig | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $fixtureIdentity 'identity-config.json') -Encoding utf8
         $manifest = New-FixtureManifest $global:FixtureConfig
         $manifest.Save((Join-Path $fixtureIdentity 'AppxManifest.xml'))
@@ -109,7 +109,7 @@ namespace LumeNotificationIdentity {
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'A newer registration missing a required capability must not be reused.'
         $global:FixturePackages[0].Version='1.0.9.0';$global:FixtureSignature='HashMismatch'
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'Even an existing matching identity must not bypass signed-input validation.'
-        $global:FixtureSignature='Valid';$global:FixturePackages[0].PackageFullName='fixture:C:\OtherLume'
+        $global:FixtureSignature='Valid';$global:FixturePackages[0].PackageFullName='fixture:C:\OtherKongdesktop'
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'Another installation must not be taken over.'
         & $remove -InstallDirectory $fixtureRoot | Out-Null
         Check ($global:FixtureRemoves -eq 0) 'Uninstall must preserve another external installation.'
@@ -121,7 +121,7 @@ namespace LumeNotificationIdentity {
         $global:FixturePackages[0].Version='1.0.8.0'; $global:FixtureBusy=$true
         Reject { & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot } 'Busy package must not close apps without installer authorization.'
         Check ($global:FixtureForced -eq 0) 'Default registration force-closed a package.'
-        & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot -CloseRunningLume | Out-Null
+        & $register -IdentityPackagePath $fixtureMsix -InstallDirectory $fixtureRoot -CloseRunningKongdesktop | Out-Null
         Check ($global:FixtureAdds -eq 5 -and $global:FixtureForced -eq 1) 'Authorized upgrade must retry a busy verified target package once.'
         & $remove -InstallDirectory $fixtureRoot | Out-Null
         Check ($global:FixtureRemoves -eq 1) 'Uninstall must remove only the exactly owned identity.'
@@ -130,7 +130,7 @@ namespace LumeNotificationIdentity {
         Write-Output 'PASS: identity deployment entry scripts on isolated mocked registration/upgrade/uninstall commands; no real registration or trust changes.'
     } finally {
         $resolvedFixture = [IO.Path]::GetFullPath($fixtureRoot)
-        $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\LumeIdentityDeploymentTest-'
+        $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\KongdesktopIdentityDeploymentTest-'
         if ($resolvedFixture.StartsWith($expectedPrefix, [StringComparison]::OrdinalIgnoreCase)) {
             Remove-Item -LiteralPath $resolvedFixture -Recurse -Force -ErrorAction SilentlyContinue
         }
@@ -139,17 +139,17 @@ namespace LumeNotificationIdentity {
 if ($FixtureWorker) { Invoke-FixtureRegistration; return }
 
 $config = New-FixtureConfig
-Assert-LumeIdentityConfig $config
+Assert-KongdesktopIdentityConfig $config
 $validSignature = [pscustomobject]@{Status='Valid';SignerCertificate=[pscustomobject]@{Subject=$config.publisher}}
-Assert-LumeIdentitySignature $validSignature $config
+Assert-KongdesktopIdentitySignature $validSignature $config
 foreach ($status in @('NotSigned','UnknownError','NotTrusted','HashMismatch')) {
-    Reject { Assert-LumeIdentitySignature ([pscustomobject]@{Status=$status;SignerCertificate=$validSignature.SignerCertificate}) $config } 'Untrusted, unsigned and damaged signatures must fail.'
+    Reject { Assert-KongdesktopIdentitySignature ([pscustomobject]@{Status=$status;SignerCertificate=$validSignature.SignerCertificate}) $config } 'Untrusted, unsigned and damaged signatures must fail.'
 }
-Reject { Assert-LumeIdentitySignature ([pscustomobject]@{Status='Valid';SignerCertificate=[pscustomobject]@{Subject='CN=Other'}}) $config } 'A different trusted signer must fail exact publisher matching.'
-Reject { Assert-LumeIdentityConfig ([pscustomobject]@{name=$config.name;publisher=' ';applicationId=$config.applicationId;version=$config.version}) } 'An empty publisher is invalid.'
+Reject { Assert-KongdesktopIdentitySignature ([pscustomobject]@{Status='Valid';SignerCertificate=[pscustomobject]@{Subject='CN=Other'}}) $config } 'A different trusted signer must fail exact publisher matching.'
+Reject { Assert-KongdesktopIdentityConfig ([pscustomobject]@{name=$config.name;publisher=' ';applicationId=$config.applicationId;version=$config.version}) } 'An empty publisher is invalid.'
 $manifest = New-FixtureManifest $config
-Assert-LumeIdentityManifest $manifest $config
-$assetFixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('LumeIdentityExternalAssetsTest-' + [guid]::NewGuid().ToString('N'))
+Assert-KongdesktopIdentityManifest $manifest $config
+$assetFixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('KongdesktopIdentityExternalAssetsTest-' + [guid]::NewGuid().ToString('N'))
 try {
     foreach ($layout in @('Assets\', 'notification-identity\Assets\')) {
         $externalRoot = Join-Path $assetFixtureRoot ([guid]::NewGuid().ToString('N'))
@@ -168,7 +168,7 @@ try {
         if ($layout -ceq 'Assets\') {
             Check (-not (Test-Path -LiteralPath (Join-Path $externalRoot $visual.GetAttribute('Square44x44Logo')))) 'The missing taskbar asset fixture must reproduce the metadata-only layout.'
         }
-        Copy-LumeIdentityExternalAssets $assetManifest $identityRoot $externalRoot
+        Copy-KongdesktopIdentityExternalAssets $assetManifest $identityRoot $externalRoot
         foreach ($name in @('StoreLogo.png', 'Square44x44Logo.png', 'Square150x150Logo.png')) {
             $resolvedAsset = Join-Path $externalRoot ($layout + $name)
             Check ((Get-FileHash -LiteralPath $resolvedAsset -Algorithm SHA256).Hash -eq
@@ -178,11 +178,11 @@ try {
     $invalidManifest = [xml]$manifest.OuterXml
     $invalidManifest.Package.Applications.Application.VisualElements.SetAttribute('Square44x44Logo', '..\Square44x44Logo.png')
     $rejectedRoot = Join-Path $assetFixtureRoot 'rejected'
-    Reject { Copy-LumeIdentityExternalAssets $invalidManifest $identityRoot $rejectedRoot } 'A visual asset path must not escape the installation.'
+    Reject { Copy-KongdesktopIdentityExternalAssets $invalidManifest $identityRoot $rejectedRoot } 'A visual asset path must not escape the installation.'
     Check (-not (Test-Path -LiteralPath $rejectedRoot)) 'Invalid visual asset references must be rejected before any copy.'
 } finally {
     $resolvedFixture = [IO.Path]::GetFullPath($assetFixtureRoot)
-    $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\LumeIdentityExternalAssetsTest-'
+    $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\KongdesktopIdentityExternalAssetsTest-'
     if ($resolvedFixture.StartsWith($expectedPrefix, [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $resolvedFixture -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -199,13 +199,13 @@ foreach ($mutation in @('publisher','version','app','capability','borderless-cap
         'borderless-namespace' {$node=$broken.SelectSingleNode('//*[local-name()="Capability" and @Name="graphicsCaptureWithoutBorder"]');$replacement=$broken.CreateElement('uap3','Capability','http://schemas.microsoft.com/appx/manifest/uap/windows10/3');$replacement.SetAttribute('Name','graphicsCaptureWithoutBorder');[void]$node.ParentNode.ReplaceChild($replacement,$node)}
         'virtualization' {$node=$broken.SelectSingleNode('//*[local-name()="FileSystemWriteVirtualization"]');$node.InnerText='enabled'}
     }
-    Reject { Assert-LumeIdentityManifest $broken $config } "Invalid identity manifest mutation passed: $mutation"
+    Reject { Assert-KongdesktopIdentityManifest $broken $config } "Invalid identity manifest mutation passed: $mutation"
 }
-$builderFixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('LumeIdentityBuilderValidationTest-' + [guid]::NewGuid().ToString('N'))
+$builderFixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('KongdesktopIdentityBuilderValidationTest-' + [guid]::NewGuid().ToString('N'))
 try {
     New-Item -ItemType Directory -Path $builderFixtureRoot | Out-Null
     $builder = Join-Path $identityRoot 'Build-NotificationIdentityPackage.ps1'
-    $builderOutput = Join-Path $builderFixtureRoot 'Lume.NotificationIdentity.msix'
+    $builderOutput = Join-Path $builderFixtureRoot 'Kongdesktop.NotificationIdentity.msix'
     foreach ($capabilityName in @('userNotificationListener','graphicsCaptureWithoutBorder')) {
         $broken = [xml]$manifest.OuterXml
         $node = $broken.SelectSingleNode('//*[local-name()="Capability" and @Name="' + $capabilityName + '"]')
@@ -214,39 +214,39 @@ try {
         $failure = ''
         try { & $builder -IdentityDirectory $builderFixtureRoot -OutputPath $builderOutput | Out-Null }
         catch { $failure = $_.Exception.Message }
-        Check ($failure -ceq 'The generated manifest is not the expected Lume notification identity.') "Identity builder must reject missing $capabilityName before selecting SDK tools or creating a package."
+        Check ($failure -ceq 'The generated manifest is not the expected Kongdesktop notification identity.') "Identity builder must reject missing $capabilityName before selecting SDK tools or creating a package."
         Check (-not (Test-Path -LiteralPath $builderOutput)) 'Rejected identity validation unexpectedly produced a package.'
     }
 } finally {
     $resolvedFixture = [IO.Path]::GetFullPath($builderFixtureRoot)
-    $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\LumeIdentityBuilderValidationTest-'
+    $expectedPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\KongdesktopIdentityBuilderValidationTest-'
     if ($resolvedFixture.StartsWith($expectedPrefix, [StringComparison]::OrdinalIgnoreCase)) {
         Remove-Item -LiteralPath $resolvedFixture -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
-foreach ($sid in @('S-1-5-18','S-1-5-19','S-1-5-20')) { Reject { Assert-LumeIdentityUserContext $sid 1 } 'Service identity must not masquerade as the user.' }
-Reject { Assert-LumeIdentityUserContext 'S-1-5-21-1-2-3-1001' 0 } 'SYSTEM/session-zero deployment must not report per-user success.'
-Assert-LumeIdentityUserContext 'S-1-5-21-1-2-3-1001' 1
-Reject { Assert-LumeIdentityUserContext 'S-1-5-21-1-2-3-1002' 1 'S-1-5-21-1-2-3-1001' } 'Another RunAs administrator must not register in the real user session.'
-Assert-LumeIdentityUserContext 'S-1-5-21-1-2-3-1001' 1 'S-1-5-21-1-2-3-1001'
-Check (Test-LumeIdentityExternalPath 'D:\lume\' 'd:\Lume') 'Exact installation path must permit normal case/trailing-separator differences.'
-Check (-not (Test-LumeIdentityExternalPath 'D:\lume-other' 'D:\lume')) 'An adjacent installation must not match.'
-Check (-not (Test-LumeIdentityExternalPath '' 'D:\lume')) 'A missing effective external location must never authorize removal.'
+foreach ($sid in @('S-1-5-18','S-1-5-19','S-1-5-20')) { Reject { Assert-KongdesktopIdentityUserContext $sid 1 } 'Service identity must not masquerade as the user.' }
+Reject { Assert-KongdesktopIdentityUserContext 'S-1-5-21-1-2-3-1001' 0 } 'SYSTEM/session-zero deployment must not report per-user success.'
+Assert-KongdesktopIdentityUserContext 'S-1-5-21-1-2-3-1001' 1
+Reject { Assert-KongdesktopIdentityUserContext 'S-1-5-21-1-2-3-1002' 1 'S-1-5-21-1-2-3-1001' } 'Another RunAs administrator must not register in the real user session.'
+Assert-KongdesktopIdentityUserContext 'S-1-5-21-1-2-3-1001' 1 'S-1-5-21-1-2-3-1001'
+Check (Test-KongdesktopIdentityExternalPath 'D:\kongdesktop\' 'd:\Kongdesktop') 'Exact installation path must permit normal case/trailing-separator differences.'
+Check (-not (Test-KongdesktopIdentityExternalPath 'D:\kongdesktop-other' 'D:\kongdesktop')) 'An adjacent installation must not match.'
+Check (-not (Test-KongdesktopIdentityExternalPath '' 'D:\kongdesktop')) 'A missing effective external location must never authorize removal.'
 
 $packageSource = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'native-rebuild\tests\scripts\package-original-pages.ps1') -Raw
-$installer = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'native-rebuild\packaging\LumeSetup.iss') -Raw
-Check ($packageSource.Contains('Copy-LumeIdentityExternalAssets $identityManifest $notificationIdentityRoot $stage')) 'Packaging must stage visual assets at their manifest paths under ExternalLocation.'
+$installer = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'native-rebuild\packaging\KongdesktopSetup.iss') -Raw
+Check ($packageSource.Contains('Copy-KongdesktopIdentityExternalAssets $identityManifest $notificationIdentityRoot $stage')) 'Packaging must stage visual assets at their manifest paths under ExternalLocation.'
 foreach ($name in @('StoreLogo.png', 'Square44x44Logo.png', 'Square150x150Logo.png')) {
     Check ($installer.Contains(('Source: "{#SourceDir}\Assets\' + $name + '"; DestDir: "{app}\Assets"; Flags: ignoreversion'))) 'The installer must deliver every root-relative identity logo.'
 }
-Check ($packageSource -match 'Assert-LumeSignedIdentityPackage \$NotificationIdentityPackage \$compiledIdentityConfig') 'Packaging must validate signed material against the compiled identity.'
+Check ($packageSource -match 'Assert-KongdesktopSignedIdentityPackage \$NotificationIdentityPackage \$compiledIdentityConfig') 'Packaging must validate signed material against the compiled identity.'
 Check ($packageSource -match 'notification-identity=\$notificationIdentityMode' -and $packageSource -match 'notification-identity-package-sha256=\$notificationIdentityPackageHash') 'Delivery evidence must identify signed registration versus metadata-only output and pin the signed input.'
-Check ($installer -match 'AfterInstall: PrepareInstalledLume' -and
-    $installer -match '(?s)procedure PrepareInstalledLume;\s*begin\s*InstallPreparedForLaunch := False;\s*VerifyAllInstalledUi;\s*RemoveRetiredMusicRuntime;\s*RegisterSignedNotificationIdentity;\s*InstallPreparedForLaunch := True;') 'The launch gate must open only after integrity checks, retired runtime cleanup, and the synchronous identity attempt.'
+Check ($installer -match 'AfterInstall: PrepareInstalledKongdesktop' -and
+    $installer -match '(?s)procedure PrepareInstalledKongdesktop;\s*begin\s*InstallPreparedForLaunch := False;\s*VerifyAllInstalledUi;\s*RemoveRetiredMusicRuntime;\s*RegisterSignedNotificationIdentity;\s*InstallPreparedForLaunch := True;') 'The launch gate must open only after integrity checks, retired runtime cleanup, and the synchronous identity attempt.'
 Check ($installer -match '(?s)procedure RegisterSignedNotificationIdentity;.*?ExecAsOriginalUser.*?ewWaitUntilTerminated' -and
     $installer -match 'Result := UiWasVerified and InstallPreparedForLaunch') 'Shell launch must wait for the identity attempt to finish.'
-Check ($installer -match 'Check: IsVerifiedLumeStart' -and $installer -match 'Result := IsLumeUpdate and IsVerifiedLumeStart') 'Normal and silent Shell starts must both honor the launch gate.'
-$registrationBody = [regex]::Match($installer, '(?s)procedure RegisterSignedNotificationIdentity;(.+?)procedure PrepareInstalledLume;').Groups[1].Value
+Check ($installer -match 'Check: IsVerifiedKongdesktopStart' -and $installer -match 'Result := IsKongdesktopUpdate and IsVerifiedKongdesktopStart') 'Normal and silent Shell starts must both honor the launch gate.'
+$registrationBody = [regex]::Match($installer, '(?s)procedure RegisterSignedNotificationIdentity;(.+?)procedure PrepareInstalledKongdesktop;').Groups[1].Value
 Check ($registrationBody -match '(?s)GetSHA256OfFile\(PackageFile\).*?RaiseException' -and
     $registrationBody -match '(?s)ewWaitUntilTerminated, ResultCode\) then\s*begin\s*Log\([^;]+;\s*Exit;' -and
     $registrationBody -match '(?s)if ResultCode <> 0 then\s*begin\s*Log\([^;]+;\s*Exit;') 'A damaged payload must stop setup, while host or registration errors must allow desktop fallback.'
@@ -290,7 +290,7 @@ if ($signature.Status -ne 'Valid') { throw 'Actual Get-AuthenticodeSignature fai
 $validatedIdentity=$false
 if ($IdentityPackage) {
     $config=Get-Content -LiteralPath $IdentityConfig -Raw | ConvertFrom-Json
-    $validated=@(Assert-LumeSignedIdentityPackage $IdentityPackage $config)
+    $validated=@(Assert-KongdesktopSignedIdentityPackage $IdentityPackage $config)
     if ($validated.Count -ne 1 -or $validated[0] -cne (Resolve-Path -LiteralPath $IdentityPackage).Path) {
         throw 'Actual signed identity validation did not return exactly its approved path.'
     }

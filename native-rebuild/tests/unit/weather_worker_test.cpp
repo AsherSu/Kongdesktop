@@ -6,8 +6,8 @@
 #include <iostream>
 #include <mutex>
 #include <thread>
-using namespace lume::weather;
-using namespace lume::platform::windows;
+using namespace kongdesktop::weather;
+using namespace kongdesktop::platform::windows;
 using namespace weather_fixture;
 using namespace std::chrono_literals;
 namespace {

@@ -29,7 +29,7 @@ export function applyAnalysis(analysis,audioPower,audioBands) {
 
 export function acceptsMessage(event,parent,origin,mode) {
   return parent!==globalThis && event.source===parent && origin!=='null' && event.origin===origin &&
-    event.data?.type==='lume-lyric-stage' && MODES.includes(event.data.mode) &&
+    event.data?.type==='kongdesktop-lyric-stage' && MODES.includes(event.data.mode) &&
     event.data.mode===mode && event.data.state!==null && typeof event.data.state==='object' &&
     !Array.isArray(event.data.state);
 }

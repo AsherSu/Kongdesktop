@@ -23,7 +23,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 using namespace winrt::Windows::UI::Notifications;
 using namespace winrt::Windows::UI::Notifications::Management;
@@ -265,7 +265,7 @@ struct IslandNotificationReceiver::Impl : std::enable_shared_from_this<Impl> {
     HWND CreateAttentionWindow() {
         const auto instance = GetModuleHandleW(nullptr);
         WNDCLASSW type{}; type.lpfnWndProc = WindowProc; type.hInstance = instance;
-        type.lpszClassName = L"LumeIslandNotificationReceiver";
+        type.lpszClassName = L"KongdesktopIslandNotificationReceiver";
         if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return nullptr;
         shellMessage = RegisterWindowMessageW(L"SHELLHOOK");
         const auto window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, type.lpszClassName, L"", WS_POPUP,
@@ -687,7 +687,7 @@ void IslandNotificationReceiver::Shutdown() {
     bool done;
     { std::unique_lock lock(impl_->mutex); done = impl_->wake.wait_for(lock, std::chrono::milliseconds(750), [this] { return impl_->done; }); }
     // The worker owns shared state and never calls the UI. A broken system
-    // service therefore cannot block closing Lume or use a destroyed session.
+    // service therefore cannot block closing Kongdesktop or use a destroyed session.
     if (done) worker_.join(); else worker_.detach();
 }
 }

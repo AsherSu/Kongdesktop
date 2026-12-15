@@ -9,11 +9,11 @@ import { useVisualizerRuntime } from '../runtime';
 import VisualizerShell from '../VisualizerShell';
 import VisualizerSubtitleOverlay from '../VisualizerSubtitleOverlay';
 import {
-    getLumeEmbeddedTopInset,
-    getLumeFullBleedLayerStyle,
-    registerLumeTopVisualLayer,
-    type LumeTopVisualLayerRegistration,
-} from '../lumeTopVisualCompositor';
+    getKongdesktopEmbeddedTopInset,
+    getKongdesktopFullBleedLayerStyle,
+    registerKongdesktopTopVisualLayer,
+    type KongdesktopTopVisualLayerRegistration,
+} from '../kongdesktopTopVisualCompositor';
 import type { SonnetPixiRuntime, SonnetSongMetadata } from './createSonnetPixiRuntime';
 import { compileSonnetProgram } from './sonnetProgram';
 import { publishLiquidGlassWebGLSceneFrame, unregisterLiquidGlassWebGLSceneCanvas } from '../../liquid-glass/LiquidGlassWebGLSceneBridge';
@@ -58,8 +58,8 @@ const VisualizerSonnet: React.FC<VisualizerSharedProps> = (props) => {
     };
     const [runtimeFailed, setRuntimeFailed] = useState(false);
     const [isInstrumental, setIsInstrumental] = useState(false);
-    const topInset = getLumeEmbeddedTopInset();
-    const topVisualLayerRef = useRef<LumeTopVisualLayerRegistration | null>(null);
+    const topInset = getKongdesktopEmbeddedTopInset();
+    const topVisualLayerRef = useRef<KongdesktopTopVisualLayerRegistration | null>(null);
     const lyricsSig = lines.length === 0 ? '' : `${lines.length}|${lines[0]?.fullText ?? ''}`;
     const seedRef = useRef(seed);
 
@@ -162,7 +162,7 @@ const VisualizerSonnet: React.FC<VisualizerSharedProps> = (props) => {
                 const lyricCanvas = runtime.getCanvas();
                 lyricCanvas.setAttribute('data-lumenic-liquid-glass-scene-lyrics', 'true');
                 publishLiquidGlassWebGLSceneFrame(lyricCanvas);
-                topVisualLayerRef.current = registerLumeTopVisualLayer({
+                topVisualLayerRef.current = registerKongdesktopTopVisualLayer({
                     canvas: lyricCanvas,
                     order: 20,
                     role: 'lyrics',
@@ -232,7 +232,7 @@ const VisualizerSonnet: React.FC<VisualizerSharedProps> = (props) => {
                 <div
                     ref={hostRef}
                     className="absolute inset-x-0 bottom-0 z-10"
-                    style={getLumeFullBleedLayerStyle(topInset)}
+                    style={getKongdesktopFullBleedLayerStyle(topInset)}
                     aria-hidden="true"
                 />
                 {(runtimeFailed || program.paragraphs.length === 0) && (

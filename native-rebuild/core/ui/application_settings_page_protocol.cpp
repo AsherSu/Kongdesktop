@@ -4,7 +4,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace lume::ui {
+namespace kongdesktop::ui {
 std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(std::wstring_view input) noexcept {
     if (input.empty() || input.size() > 1024) return {};
     try {

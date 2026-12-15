@@ -8,7 +8,7 @@
 
 namespace {
 namespace fs = std::filesystem;
-using namespace lume::platform::windows;
+using namespace kongdesktop::platform::windows;
 void Expect(bool value, const char* message) {
     if (!value) throw std::runtime_error(message);
 }
@@ -24,7 +24,7 @@ struct IsolatedProfile {
         original.assign(value, size);
         changed = SetEnvironmentVariableW(L"LOCALAPPDATA", folder.c_str()) != FALSE;
         Expect(changed, "redirect the process-local profile");
-        key = L"Software\\LumeDataMoveTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
+        key = L"Software\\KongdesktopDataMoveTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
         DWORD disposition = 0;
         Expect(RegOpenCurrentUser(KEY_ALL_ACCESS, &user) == ERROR_SUCCESS, "open registry fixture parent");
         created = RegCreateKeyExW(user, key.c_str(), 0, nullptr, REG_OPTION_VOLATILE, KEY_ALL_ACCESS, nullptr,
@@ -37,12 +37,12 @@ struct IsolatedProfile {
         ResetChoice();
     }
     void ResetChoice() const {
-        const auto status = RegDeleteTreeW(software, L"Lume");
+        const auto status = RegDeleteTreeW(software, L"Kongdesktop");
         Expect(status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND, "reset only the isolated selection");
-        HKEY lumeKey = nullptr;
-        Expect(RegCreateKeyExW(software, L"Lume", 0, nullptr, REG_OPTION_VOLATILE, KEY_ALL_ACCESS, nullptr,
-                               &lumeKey, nullptr) == ERROR_SUCCESS, "prepare volatile path settings");
-        RegCloseKey(lumeKey);
+        HKEY kongdesktopKey = nullptr;
+        Expect(RegCreateKeyExW(software, L"Kongdesktop", 0, nullptr, REG_OPTION_VOLATILE, KEY_ALL_ACCESS, nullptr,
+                               &kongdesktopKey, nullptr) == ERROR_SUCCESS, "prepare volatile path settings");
+        RegCloseKey(kongdesktopKey);
     }
     ~IsolatedProfile() {
         if (redirected) RegOverridePredefKey(HKEY_CURRENT_USER, nullptr);
@@ -55,7 +55,7 @@ struct IsolatedProfile {
 };
 
 void DataDirectoryRegression(const fs::path& root, LocalSettingsFileStore& files, const IsolatedProfile& profile) {
-    const auto program = root / "program", legacy = root / "appdata" / "Lume";
+    const auto program = root / "program", legacy = root / "appdata" / "Kongdesktop";
     const auto target = root / L"新位置", staging = root / L"新位置.moving";
     const auto write = [&](const fs::path& path, const std::string& value) {
         fs::create_directories(path.parent_path());
@@ -101,7 +101,7 @@ void DataDirectoryRegression(const fs::path& root, LocalSettingsFileStore& files
     write(legacy / "todo-data" / "local" / "todo-data.json", "todos");
     write(legacy / "personal.json", "private");
     write(target / "keep.txt", "destination");
-    write(target / ".lume-write-probe", "existing probe");
+    write(target / ".kongdesktop-write-probe", "existing probe");
     write(staging / "keep.txt", "existing sibling");
     Expect(start() && GetUserDataRootPath() == legacy.u8string(), "upgrade keeps existing profile data");
     Expect(choose(target).empty() && pending == target.u8string() && PendingDataDirectory() == pending &&
@@ -125,7 +125,7 @@ void DataDirectoryRegression(const fs::path& root, LocalSettingsFileStore& files
     Expect(contains(legacy / "WebView2" / "cache", "browser") &&
            contains(legacy / "shell-items" / "bin.lnk", "shortcut") && contains(legacy / "personal.json", "private") &&
            !fs::exists(target / "WebView2") && !fs::exists(target / "shell-items") && !fs::exists(target / "personal.json") &&
-           contains(target / "keep.txt", "destination") && contains(target / ".lume-write-probe", "existing probe") &&
+           contains(target / "keep.txt", "destination") && contains(target / ".kongdesktop-write-probe", "existing probe") &&
            contains(staging / "keep.txt", "existing sibling"), "leave unrelated files and fixed profile folders untouched");
     write(target / "application-settings.json", "{\"changed\":true}");
     Expect(start() && GetUserDataRootPath() == target.u8string() && choose(legacy).empty() && start() &&
@@ -162,10 +162,10 @@ void Run(const fs::path& root) {
     IsolatedProfile isolated;
     isolated.Start(appData);
     const auto path = (root / "preferences.json").u8string();
-    lume::platform::windows::LocalSettingsFileStore files;
-    lume::settings::JsonSettingsCodec codec;
-    lume::settings::SettingsStore store(files, codec);
-    lume::settings::SettingsSnapshot value;
+    kongdesktop::platform::windows::LocalSettingsFileStore files;
+    kongdesktop::settings::JsonSettingsCodec codec;
+    kongdesktop::settings::SettingsStore store(files, codec);
+    kongdesktop::settings::SettingsSnapshot value;
     for (const auto* style : {"mond", "insideDream", "welfare", "sevenSegment", "pixel", "simple", "largeDate"}) {
         value.clock.style = style;
         value.clock.enabled = !value.clock.enabled;
@@ -192,7 +192,7 @@ void Run(const fs::path& root) {
     Expect(std::filesystem::is_directory(std::filesystem::u8path(wallpaperRoot)),
            "wallpaper storage root is created independently of clock preferences");
     // A library from an earlier version in the per-user folder moves over once, whole.
-    const auto legacy = appData / "Lume" / "Wallpapers";
+    const auto legacy = appData / "Kongdesktop" / "Wallpapers";
     std::filesystem::create_directories(legacy / "media");
     Expect(files.Write((legacy / "library.json").u8string(), "{\"items\":[]}") &&
            files.Write((legacy / "media" / "a.apk").u8string(), "media"), "prepare an old library");
@@ -214,7 +214,7 @@ void Run(const fs::path& root) {
     isolated.ResetChoice();
     const auto profile = root / "profile";
     std::filesystem::create_directories(profile);
-    Expect(files.Write((profile / "Lume").u8string(), "occupied"), "prepare blocked preferences directory");
+    Expect(files.Write((profile / "Kongdesktop").u8string(), "occupied"), "prepare blocked preferences directory");
     Expect(SetEnvironmentVariableW(L"LOCALAPPDATA", profile.c_str()) != FALSE, "use the isolated blocked profile");
     std::string error;
     const auto newProgram = root / "new-program";
@@ -226,7 +226,7 @@ void Run(const fs::path& root) {
 
 int main() try {
     const auto temp = fs::temp_directory_path();
-    const auto fixture = temp / (L"lume-config-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+    const auto fixture = temp / (L"kongdesktop-config-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
                                  std::to_wstring(GetTickCount64()));
     Expect(fs::create_directory(fixture), "use a fresh test directory");
     Run(fixture / L"中文");

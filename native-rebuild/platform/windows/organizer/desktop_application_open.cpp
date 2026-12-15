@@ -14,7 +14,7 @@
 #include <system_error>
 #include <thread>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 using Microsoft::WRL::ComPtr;
 
@@ -186,4 +186,4 @@ bool OpenDesktopApplication(const std::wstring& target) {
     }
     return OpenOrganizerTarget(target);
 }
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

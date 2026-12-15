@@ -5,10 +5,10 @@ import {fileURLToPath} from 'node:url';
 import {createBrowserHarness} from './component-settings-browser.mjs';
 
 test('Dock running-area switch uses the real page, acknowledgement and saved state in both languages',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async t=>{
-  const resetOnly=process.env.LUME_DOCK_RESET_ONLY==='1';
-  const output=process.env.LUME_DOCK_BROWSER_OUTPUT||
+  const resetOnly=process.env.KONGDESKTOP_DOCK_RESET_ONLY==='1';
+  const output=process.env.KONGDESKTOP_DOCK_BROWSER_OUTPUT||
     fileURLToPath(new URL('../../../build-artifacts/native-rebuild/browser/dock-running-area/',import.meta.url));
   const harness=await createBrowserHarness(output);
   try {
@@ -95,7 +95,7 @@ test('Dock running-area switch uses the real page, acknowledgement and saved sta
           report.cases.push('summon off by default, edge option hidden, shortcut recorded and cleared');
         };
         await page.goto(harness.origin);await openSettings();
-        if(process.env.LUME_DOCK_SUMMON_ONLY==='1'){
+        if(process.env.KONGDESKTOP_DOCK_SUMMON_ONLY==='1'){
           await checkSummon();
           assert.deepEqual(errors,[]);
           report.passed=true;

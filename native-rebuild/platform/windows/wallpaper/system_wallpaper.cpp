@@ -4,7 +4,7 @@
 #include <shobjidl.h>
 #include <wrl/client.h>
 
-namespace lume::platform::windows::wallpaper {
+namespace kongdesktop::platform::windows::wallpaper {
 namespace {
 using Microsoft::WRL::ComPtr;
 struct Apartment {
@@ -87,4 +87,4 @@ bool SetSystemWallpaper(const RECT& monitor, const std::wstring& image, bool cov
     wallpaper->SetPosition(cover ? DWPOS_FILL : DWPOS_FIT);
     return SUCCEEDED(wallpaper->SetWallpaper(id.c_str(), image.c_str()));
 }
-}  // namespace lume::platform::windows::wallpaper
+}  // namespace kongdesktop::platform::windows::wallpaper

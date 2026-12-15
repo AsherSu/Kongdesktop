@@ -3,10 +3,10 @@
 #include <iostream>
 #include <stdexcept>
 #include <vector>
-using namespace lume::application_settings;
-using namespace lume::update_notification;
-using lume::shell::UpdateNotificationSession;
-using lume::platform::windows::UpdateNotice;
+using namespace kongdesktop::application_settings;
+using namespace kongdesktop::update_notification;
+using kongdesktop::shell::UpdateNotificationSession;
+using kongdesktop::platform::windows::UpdateNotice;
 namespace {
 void Check(bool value, const char* reason) { if (!value) throw std::runtime_error(reason); }
 struct File final : IPreferencesFile {
@@ -25,8 +25,8 @@ struct Fixture {
     std::vector<bool> requests;
     bool busy = false, failShow = false, visible = false;
     int closed = 0, changed = 0, defaultRequests = 0;
-    lume::shell::UpdateNotificationOptions Options() {
-        lume::shell::UpdateNotificationOptions options;
+    kongdesktop::shell::UpdateNotificationOptions Options() {
+        kongdesktop::shell::UpdateNotificationOptions options;
         options.verification = true;
         options.testPorts.file = file;
         options.testPorts.now = [this] { return now; };
@@ -174,7 +174,7 @@ void SilentOffline() {
     Check(f.requests.size() == 2, "offline retry remains possible without consuming day");
 }
 void Verification(const std::filesystem::path& root) {
-    lume::shell::UpdateNotificationOptions options;
+    kongdesktop::shell::UpdateNotificationOptions options;
     options.verification = true; options.statePath = (root / "must-not-exist.json").u8string();
     int requests = 0;
     UpdateNotificationSession session(nullptr, options, [&](bool) { ++requests; return true; });

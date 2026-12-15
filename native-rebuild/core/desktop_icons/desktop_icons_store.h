@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::desktop_icons {
+namespace kongdesktop::desktop_icons {
 constexpr std::size_t MaxPreferencesBytes = 4096;
 bool Encode(const Preferences&, std::string&);
 bool Decode(std::string_view, Preferences&);

@@ -7,8 +7,8 @@
 #include <cstdio>
 #include <vector>
 
-using namespace lume;
-using namespace lume::platform::windows;
+using namespace kongdesktop;
+using namespace kongdesktop::platform::windows;
 using Microsoft::WRL::ComPtr;
 
 int wmain(int argc, wchar_t** argv) {

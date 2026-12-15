@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 using taskbar::Error;
 Error TaskbarCoreDialogError(std::wstring_view text) {
     // The upstream uses the same restart notice for both a pinned DLL that
@@ -446,4 +446,4 @@ bool TaskbarCoreProcess::ReloadResolved() const {
         current && current != impl_->launchExplorerPid;
 }
 std::uintptr_t TaskbarCoreProcess::ExitSignal() const { return reinterpret_cast<std::uintptr_t>(impl_->process); }
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

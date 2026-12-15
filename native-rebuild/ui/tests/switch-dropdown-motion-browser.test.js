@@ -14,7 +14,7 @@ function installHost({defaults,theme}) {
     systemTray:false,iconScale:95,position:50,positionMode:'center',positionOffset:0,bottomOffset:0,iconSpacing:16,
     pinned:0,added:0,launchpadScale:100,launchpadIconScale:100,materialStatus:'inactive',loadStatus:'loaded',error:'',result:'snapshot',saved:false};
   let island={version:1,type:'dynamicIsland-state',enabled:false,running:false,locked:true,expanded:false,
-    focusing:false,finished:false,remaining:0,hideFullscreen:true,topmost:false,hover:false,autoHide:false,
+    focusing:false,finished:false,remaining:0,hideFullscreen:true,topmost:false,hover:false,autoHide:false,autoPopupEnabled:false,
     size:'standard',material:'none',shape:'capsule',leftWidget:0,rightWidget:0,screen:1,screens:[1],
     loadStatus:'loaded',error:'',result:'snapshot',saved:false};
   let notifications={version:1,type:'island-notifications-state',preferences:defaults,revision:1,loaded:'loaded',
@@ -109,12 +109,12 @@ async function sampleMenu(page,triggerSelector,menuSelector,name,output) {
   assert.equal(sample.close.inert,true,'outgoing menu cannot receive clicks');
   assert.equal(sample.close.ariaHidden,'true','outgoing menu is removed from accessibility while closing');
   await page.waitForTimeout(200);
-  assert.equal(await page.locator('[data-lume-motion-closing]').count(),0,'collapsed menu releases outgoing pixels');
+  assert.equal(await page.locator('[data-kongdesktop-motion-closing]').count(),0,'collapsed menu releases outgoing pixels');
   return sample;
 }
 
 test('actual management pages animate every switch family and both dropdown implementations',{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:90000,
+  skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:90000,
 },async()=>{
   const output=fileURLToPath(new URL('../../../build-artifacts/switch-dropdown-motion-20261127',import.meta.url));
   const harness=await createBrowserHarness(output),report=[];
@@ -140,9 +140,11 @@ test('actual management pages animate every switch family and both dropdown impl
         assert.equal(record.choice.portalled,true,'language dropdown exercises the body portal');
         await page.evaluate(()=>motionRegression.navigate('dynamicIsland'));
         await page.locator('[data-tab="settings"]').click();
-        record.island=await sampleSwitch(page,'[data-action="dynamicIsland-autoHide"]',theme+'-island',output);
-        record.islandOff=await sampleSwitch(page,'[data-action="dynamicIsland-autoHide"]',theme+'-island-off',output);
-        record.settingSelect=await sampleMenu(page,'#dynamicIsland-layer','#dynamicIsland-layer-options',theme+'-setting-select',output);
+        record.island=await sampleSwitch(page,'[data-action="dynamicIsland-autoPopupEnabled"]',theme+'-island',output);
+        record.islandOff=await sampleSwitch(page,'[data-action="dynamicIsland-autoPopupEnabled"]',theme+'-island-off',output);
+        await page.evaluate(()=>motionRegression.navigate('clock'));
+        record.settingSelect=await sampleMenu(page,'#clock-style','#clock-style-options',theme+'-setting-select',output);
+        await page.evaluate(()=>motionRegression.navigate('dynamicIsland'));
         await page.locator('[data-tab="notifications"]').click();
         record.notification=await sampleSwitch(page,'[data-island-notification-key="waterEnabled"]',theme+'-notification',output);
         record.notificationOff=await sampleSwitch(page,'[data-island-notification-key="waterEnabled"]',theme+'-notification-off',output);

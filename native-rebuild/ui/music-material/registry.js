@@ -9,6 +9,6 @@ export function registerMusicMaterialSceneSource(canvas,{refresh}={}) {
 }
 
 // A canvas in a lyric stage iframe lives in another realm and cannot reach this
-// registry; it carries its synchronous redraw as lumeMaterialSceneRefresh instead.
+// registry; it carries its synchronous redraw as kongdesktopMaterialSceneRefresh instead.
 export const musicMaterialSceneSource=canvas=>providers.get(canvas)??
-  (typeof canvas?.lumeMaterialSceneRefresh==='function'?{refresh:canvas.lumeMaterialSceneRefresh}:undefined);
+  (typeof canvas?.kongdesktopMaterialSceneRefresh==='function'?{refresh:canvas.kongdesktopMaterialSceneRefresh}:undefined);

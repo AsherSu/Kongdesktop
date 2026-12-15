@@ -5,7 +5,7 @@
 #include <objbase.h>
 namespace {
 void Expect(bool ok,const char* message){if(!ok){std::cerr<<message<<'\n';std::exit(1);}}
-class Files:public lume::settings::IFileStore{
+class Files:public kongdesktop::settings::IFileStore{
 public:
     bool Read(const std::string& p,std::string& out)const override{auto i=values.find(p);if(i==values.end())return false;out=i->second;return true;}
     bool Exists(const std::string& p)const override{return values.count(p)!=0;}
@@ -21,29 +21,29 @@ void Pump(unsigned ms){
 }
 }
 int main(){
-    using lume::ui::PageCommand;
-    Expect(lume::ui::ParsePageCommand(L"v1|performance|material|frosted-glass")==PageCommand::PerformanceFrostedGlass,"bridge accepts exact new material command");
+    using kongdesktop::ui::PageCommand;
+    Expect(kongdesktop::ui::ParsePageCommand(L"v1|performance|material|frosted-glass")==PageCommand::PerformanceFrostedGlass,"bridge accepts exact new material command");
     Expect(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM");
     Files files;const auto instance=GetModuleHandleW(nullptr);
     {
         constexpr const char* path = "performance-1.1.5.json";
         const std::string previous = R"({"version":1,"enabled":true,"locked":false,"material":"frosted-glass","placed":true,"x":92,"y":116,"width":320,"height":152})";
         files.values[path] = previous;
-        lume::shell::PerformanceSession restored(instance,path,{},[]{},&files);
-        const auto geometryKept = [](const lume::widget::Preferences& prefs) {
+        kongdesktop::shell::PerformanceSession restored(instance,path,{},[]{},&files);
+        const auto geometryKept = [](const kongdesktop::widget::Preferences& prefs) {
             return prefs.placed && prefs.x == 92 && prefs.y == 116 && prefs.width == 320 && prefs.height == 152;
         };
         Expect(restored.Restore() && restored.Running() && restored.Snapshot().frosted &&
             geometryKept(restored.Snapshot()) && files.values[path] == previous,
             "restore preserves a 1.1.5 performance strip's saved size, position and material");
         SendMessageW(restored.Handle(),WM_CLOSE,0,0);
-        lume::widget::Preferences saved;
-        Expect(!restored.Running() && lume::widget::Decode(files.values[path],saved,{}) &&
+        kongdesktop::widget::Preferences saved;
+        Expect(!restored.Running() && kongdesktop::widget::Decode(files.values[path],saved,{}) &&
             !saved.enabled && saved.frosted && geometryKept(saved),
             "a native preference change preserves the 1.1.5 strip geometry");
     }
     {
-        lume::shell::PerformanceSession session(instance,"performance.json",{},[]{},&files);
+        kongdesktop::shell::PerformanceSession session(instance,"performance.json",{},[]{},&files);
         Expect(session.Restore()&&!session.Running()&&!session.Sample(),"disabled restore is resource free");
         Expect(session.State().find(L"\"result\":\"snapshot\"")!=std::wstring::npos,"state notifications are not command acknowledgements");
         Expect(session.Snapshot().width==400&&session.Snapshot().height==190,"source default size");
@@ -72,14 +72,14 @@ int main(){
         Expect(!session.HandlePage(PageCommand::PerformanceEnable),"stopped session cannot resurrect");
     }
     {
-        lume::shell::PerformanceSession restored(instance,"performance.json",{},[]{},&files);
+        kongdesktop::shell::PerformanceSession restored(instance,"performance.json",{},[]{},&files);
         Expect(restored.Restore()&&restored.Running(),"saved enabled restores");
         restored.Shutdown();
     }
     const auto valid=files.values["performance.json"];
     files.values["performance.json.bak"]=valid;files.values["performance.json"]="{broken";
     {
-        lume::shell::PerformanceSession recovered(instance,"performance.json",{},[]{},&files);
+        kongdesktop::shell::PerformanceSession recovered(instance,"performance.json",{},[]{},&files);
         Expect(recovered.Restore()&&recovered.Running(),"valid backup recovers");
         Expect(files.values["performance.json"]=="{broken","read-only restore preserves corrupt evidence");
         recovered.HandlePage(PageCommand::PerformanceDisable);

@@ -4,7 +4,7 @@
 #include <functional>
 #include <string>
 
-namespace lume::update_notification {
+namespace kongdesktop::update_notification {
 inline constexpr std::int64_t ReminderInterval = 6 * 60 * 60 * 1000;
 struct ClockSample {
     std::int64_t utcMillis = 0;

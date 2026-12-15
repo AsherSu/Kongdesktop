@@ -10,10 +10,10 @@
 #include <algorithm>
 #include <array>
 #include "core/todo/todo_time.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
-#include "platform/windows/widget_ui/LumeWidgetColorPicker.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetMenu.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetColorPicker.h"
 #include <utility>
-namespace lume::shell {
+namespace kongdesktop::shell {
 using namespace platform::windows;
 namespace {
 // It can be dragged narrower than the other widgets, down to 220 DIP.
@@ -29,7 +29,7 @@ struct TodayTodoSession::Impl {
         todos(std::move(todos)),openTodoEditor(std::move(openTodoEditor)),
         slot(slot),
         store(files?*files:localFiles,Limits),loaded(store.Load(this->path)),prefs(loaded.value),
-        window(instance,L"Lume 今日待办",Limits,lume::platform::windows::WithGlassScope(WidgetWindowPorts{
+        window(instance,L"Kongdesktop 今日待办",Limits,kongdesktop::platform::windows::WithGlassScope(WidgetWindowPorts{
             [this](WidgetCanvas& c,float w,float h){view.Draw(c,w,h);},
             [this](WidgetAction a,const auto& bounds){Native(a,bounds);},
             {},
@@ -77,8 +77,8 @@ struct TodayTodoSession::Impl {
         auto& target=Selected();
         PickerGraphics graphics;
         const int panel=target.prefs.panelColor;
-        LumeWidgetColor color{static_cast<BYTE>((panel>>16)&255),static_cast<BYTE>((panel>>8)&255),static_cast<BYTE>(panel&255),255};
-        if(!graphics.Ready()||!LumeWidgetColorPicker::Show(owner,color,RGB(44,44,46))||stopped)return State();
+        KongdesktopWidgetColor color{static_cast<BYTE>((panel>>16)&255),static_cast<BYTE>((panel>>8)&255),static_cast<BYTE>(panel&255),255};
+        if(!graphics.Ready()||!KongdesktopWidgetColorPicker::Show(owner,color,RGB(44,44,46))||stopped)return State();
         auto next=target.prefs;next.solid=true;next.transparent=false;next.acrylic=false;next.panelColor=(color.red<<16)|(color.green<<8)|color.blue;
         const bool saved=target.Apply(next);return State(true,saved);
     }
@@ -369,7 +369,7 @@ struct TodayTodoSession::Impl {
         POINT local=point;ScreenToClient(hwnd,&local);const auto dpi=GetDpiForWindow(hwnd);const float scale=96.f/(dpi?dpi:96);
         CheckDate();Refresh();const auto selected=view.TaskAt(view.Hit(local.x*scale,local.y*scale));
         const auto scope=view.Scope();const auto day=view.Date();
-        menuOpen=true;const auto command=LumeWidgetMenu::ShowTodayTodo(hwnd,point,selected.has_value(),
+        menuOpen=true;const auto command=KongdesktopWidgetMenu::ShowTodayTodo(hwnd,point,selected.has_value(),
             view.Writable(),CanCreate(),prefs.frosted,prefs.locked,prefs.solid,prefs.transparent,true,prefs.acrylic);menuOpen=false;
         if(stopped||!window.Handle()||!prefs.enabled)return;
         if(command==52){OpenEditor();return;}
@@ -386,7 +386,7 @@ struct TodayTodoSession::Impl {
             case 1:Native(WidgetAction::Close,window.Bounds());break;
             case 8:Native(WidgetAction::Liquid,window.Bounds());break;
             case 9:Native(WidgetAction::Frosted,window.Bounds());break;
-            case LumeWidgetMenu::AcrylicCommand:Native(WidgetAction::Acrylic,window.Bounds());break;
+            case KongdesktopWidgetMenu::AcrylicCommand:Native(WidgetAction::Acrylic,window.Bounds());break;
             case 20:Native(WidgetAction::Solid,window.Bounds());break;
             case 7:Native(WidgetAction::Transparent,window.Bounds());break;
             case 10:Native(WidgetAction::Reset,window.Bounds());break;

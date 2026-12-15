@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createBridge,validHostMessage} from '../bridge.js';
 import {createMusicFontAssetQuery} from '../music-font-asset-query.js';
 const id='a'.repeat(32);
-const asset={id,family:`LumeImportedFont_${id}`,label:'Fixture Font',extension:'otf',size:100};
+const asset={id,family:`KongdesktopImportedFont_${id}`,label:'Fixture Font',extension:'otf',size:100};
 const state=(request=0,patch={})=>({version:1,type:'music-font-assets-state',request,error:'',assets:[asset],candidate:null,...patch});
 function fixture(now=()=>0) {
   const listeners=new Set(),sent=[],assets=[];

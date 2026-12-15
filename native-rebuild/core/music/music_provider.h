@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lume::music {
+namespace kongdesktop::music {
 
 enum class ProviderError { None, SignedOut, Empty, NotFound, Unsupported };
 
@@ -50,4 +50,4 @@ private:
     bool cancelled_ = false;
 };
 
-}  // namespace lume::music
+}  // namespace kongdesktop::music

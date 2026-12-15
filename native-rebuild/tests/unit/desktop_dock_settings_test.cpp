@@ -3,7 +3,7 @@
 // is modified and no pinned fixture application is launched.
 #include "apps/shell/desktop_application.h"
 #include "platform/windows/dock/dock_sources.h"
-#include "platform/windows/lume_window_ids.h"
+#include "platform/windows/kongdesktop_window_ids.h"
 #include "vendor/nlohmann/json.hpp"
 #include <filesystem>
 #include <fstream>
@@ -12,7 +12,7 @@
 #include <string>
 
 namespace {
-using namespace lume;
+using namespace kongdesktop;
 bool passed=true;
 void Check(bool ok,const char* why){if(!ok){passed=false;std::cerr<<"FAIL: "<<why<<'\n';}}
 HWND DockWindow(){
@@ -65,7 +65,7 @@ struct Probe {
         Check(!stored.value("animation",true) && stored.value("animateClose",false) &&
               stored.value("animationDuration",0)==400,"unmodified Dock animation settings survive reopening the native WebView");
         Check(!stored.value("runningPreview",true),"unmodified preview style survives reopening the native WebView");
-        Check(stored.value("enabled",false)&&stored.value("controlCenter",false)&&stored.value("lumeVisible",false)&&
+        Check(stored.value("enabled",false)&&stored.value("controlCenter",false)&&stored.value("kongdesktopVisible",false)&&
               stored.value("pinned",std::vector<std::string>{})==pinned,
               "running-area setting preserves enabled Dock preferences, control center and fixed application order");
     }
@@ -99,7 +99,7 @@ struct Probe {
             Check(initialDefault,"legacy preferences reach WebView with running area enabled by default");
             Check(enabled&&!showRunning&&controlCenter&&pinnedCount==pinned.size(),
                   "real settings click updates native state while retaining fixed controls");
-            // Two pins, fixed Lume, launchpad, Start, Control Center, its
+            // Two pins, fixed Kongdesktop, launchpad, Start, Control Center, its
             // separator and the separate notification-area icon remain.
             Check(visibleItems==pinned.size()+6,"native Dock hides its running section and retains both fixed tray icons");
             dock=DockWindow();Check(dock&&IsWindow(dock),"Dock window remains alive with running area hidden");
@@ -112,7 +112,7 @@ struct Probe {
             Check(reopenedDisabled,"reopened real WebView receives the persisted disabled setting before the next click");
             Check(showRunning&&enabled&&controlCenter&&pinnedCount==pinned.size(),
                   "reopened settings switch restores the native running area");
-            Check(visibleItems>pinned.size()+6,"manager's running Lume entry returns when running area is enabled");
+            Check(visibleItems>pinned.size()+6,"manager's running Kongdesktop entry returns when running area is enabled");
             Check(DockWindow()==dock,"settings reopen and toggle reuse the same native Dock window");
             CheckStored(true);
             Check(!app->ClockRunning()&&!app->CalendarRunning(),"Dock settings do not enable unrelated widgets");
@@ -133,9 +133,9 @@ int main(int argc,char** argv){
     Probe probe;probe.preferences=root/L"dock.json";
     probe.acrylicOnly=argc==2&&std::strcmp(argv[1],"--acrylic-only")==0;
     probe.summonOnly=argc==2&&std::strcmp(argv[1],"--summon-only")==0;
-    probe.pinned={"C:\\LumeDockSettingsFixture\\first.exe","C:\\LumeDockSettingsFixture\\second.exe"};
+    probe.pinned={"C:\\KongdesktopDockSettingsFixture\\first.exe","C:\\KongdesktopDockSettingsFixture\\second.exe"};
     dock::Preferences seed;seed.enabled=seed.transparent=true;seed.pinned=probe.pinned;
-    seed.controlCenter=seed.lumeVisible=true;
+    seed.controlCenter=seed.kongdesktopVisible=true;
     if(probe.summonOnly){seed.summonEnabled=true;seed.summonMode=dock::SummonMode::Edge;seed.summonShortcutCode=0;}
     std::string encoded;
     Check(dock::Encode(seed,encoded),"encode isolated Dock preferences");

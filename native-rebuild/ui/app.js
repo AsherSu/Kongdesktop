@@ -66,7 +66,7 @@ import {createMusicDesktop,musicDesktopPage,syncMusicDesktopSettings} from './mu
 import { createWallpaperScrollMemory } from "./wallpaper-navigation.js";
 import { mountApplicationSettings } from "./application-settings.js";
 import { createNoticeController } from "./notice.js";
-import { createLumeModalController } from "./lume-modal.js";
+import { createKongdesktopModalController } from "./kongdesktop-modal.js";
 import { createDailyUpdateReminder } from "./daily-update-reminder.js";
 import { setLanguage, t } from "./localization.js";
 import { DIAGNOSTICS_ENABLED, createDiagnosticsRecorder, buildDiagnosticReport, diagnosticReportText } from "./diagnostics.js";
@@ -206,7 +206,7 @@ const titlebar = mountTitlebar(
   notify,
   { onSettings: showApplicationSettings, onLogout: () => applicationSettings.logout() },
 );
-const modal = createLumeModalController(document, {
+const modal = createKongdesktopModalController(document, {
   onLogin: () => showApplicationSettings("user"),
   onUpdateDownload: () => {
     const accepted = applicationSettings.downloadUpdate();
@@ -930,8 +930,8 @@ const unsubscribe = bridge.subscribe((message) => {
     : [issue.module||'',issue.kind||'',issue.expected||'',issue.actual||'',issue.error||''].join('|')):'';
   if(issue&&!showedMismatchNotice&&!announcedDiagnosticFaults.has(issueKey)) {
     announcedDiagnosticFaults.add(issueKey);
-    showNotice(t('Lume 发现组件运行异常，诊断记录已保存。打开“诊断与维护”查看详情。',
-      'Lume detected a component fault and saved diagnostic details. Open Diagnostics & maintenance to review them.'));
+    showNotice(t('Kongdesktop 发现组件运行异常，诊断记录已保存。打开“诊断与维护”查看详情。',
+      'Kongdesktop detected a component fault and saved diagnostic details. Open Diagnostics & maintenance to review them.'));
   }
   if(message.type==='diagnostics-state'&&diagnosticsRecorder.native().events.length===0&&
       diagnosticsRecorder.native().mismatches.length===0)announcedDiagnosticFaults.clear();

@@ -3,7 +3,7 @@
 #include <array>
 #include <set>
 #include <stdexcept>
-namespace lume::weather {
+namespace kongdesktop::weather {
 bool DecodePreferences(const std::string& text,Preferences& out){
     if(text.empty()||text.size()>8192)return false;
     try{

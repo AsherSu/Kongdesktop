@@ -2,12 +2,12 @@
 #include <cstdint>
 #include <string_view>
 
-// Each component owns one set of liquid glass settings (LumeStudioSettings):
+// Each component owns one set of liquid glass settings (KongdesktopStudioSettings):
 // its windows attach with the component's number as
-// LumeMaterialParameters::studioScope, and the settings page addresses the same
+// KongdesktopMaterialParameters::studioScope, and the settings page addresses the same
 // set by its key. Numbers and keys are stored in glass-settings.json: add new
 // ones at the end and never reuse one.
-namespace lume::platform::windows::glass_scope {
+namespace kongdesktop::platform::windows::glass_scope {
 inline constexpr uint32_t None=0;          // The defaults; nothing can change them.
 inline constexpr uint32_t Dock=1;          // Also the launchpad and the control centre it opens.
 inline constexpr uint32_t DynamicIsland=2;

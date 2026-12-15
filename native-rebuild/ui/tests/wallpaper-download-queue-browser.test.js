@@ -5,7 +5,7 @@ import {fileURLToPath} from "node:url";
 import {createBrowserHarness} from "./component-settings-browser.mjs";
 
 test("wallpaper download queue leaves other wallpapers usable",{
-  skip:process.env.LUME_UI_BROWSER_TESTS!=="1",timeout:30000,
+  skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=="1",timeout:30000,
 },async()=>{
   const output=fileURLToPath(new URL("../../../build-artifacts/native-rebuild/wallpaper-download-queue/browser/",import.meta.url));
   const harness=await createBrowserHarness(output);
@@ -14,7 +14,7 @@ test("wallpaper download queue leaves other wallpapers usable",{
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
     const cover=await readFile(new URL("../assets/black-texture.webp",import.meta.url));
-    await page.route(/^https:\/\/(?:static\.lumedesktop\.com|lume-wallpaper\.local)\//,route=>
+    await page.route(/^https:\/\/(?:static\.lumedesktop\.com|kongdesktop-wallpaper\.local)\//,route=>
       route.fulfill({contentType:"image/webp",body:cover}));
     await page.addInitScript(()=>{
       const listeners=new Set();
@@ -22,7 +22,7 @@ test("wallpaper download queue leaves other wallpapers usable",{
         thumbnail:`https://static.lumedesktop.com/${id}-thumb.webp`,url:`https://static.lumedesktop.com/${id}.webp`,
         bytes:1000,width:1920,height:1080,libraryId:""}));
       const library=[{id:"cached",title:"Cached wallpaper",kind:"image",thumbnail:"",
-        url:"https://lume-wallpaper.local/cached.webp",bytes:1000,missing:false}];
+        url:"https://kongdesktop-wallpaper.local/cached.webp",bytes:1000,missing:false}];
       const displays=[{id:"1",name:"Screen",width:1920,height:1080,primary:true,wallpaperId:"",
         state:"stopped",autoPaused:false,fit:"cover",volume:0,error:""}];
       let state={version:1,type:"wallpaper-state",revision:1,status:"busy",error:"",loadStatus:"loaded",

@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
-namespace lume::clock {
+namespace kongdesktop::clock {
 ClockController::ClockController(settings::ClockSettings initial, IClockRuntime& runtime, Save save)
     : state_(std::move(initial)), runtime_(runtime), save_(std::move(save)) {
     // A clock still set to a retired style shows its replacement from now on.

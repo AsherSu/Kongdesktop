@@ -3,10 +3,10 @@ import {
 } from "./chunks/chunk-42RMLPHV.js";
 import {
   VisualizerSubtitleOverlay_default,
-  getLumeEmbeddedTopInset,
-  getLumeFullBleedLayerStyle,
+  getKongdesktopEmbeddedTopInset,
+  getKongdesktopFullBleedLayerStyle,
   publishLiquidGlassWebGLSceneFrame,
-  registerLumeTopVisualLayer,
+  registerKongdesktopTopVisualLayer,
   unregisterLiquidGlassWebGLSceneCanvas,
   useTranslation
 } from "./chunks/chunk-NWUU2L3H.js";
@@ -75,7 +75,7 @@ var VisualizerSonnet = (props) => {
   };
   const [runtimeFailed, setRuntimeFailed] = (0, import_react.useState)(false);
   const [isInstrumental, setIsInstrumental] = (0, import_react.useState)(false);
-  const topInset = getLumeEmbeddedTopInset();
+  const topInset = getKongdesktopEmbeddedTopInset();
   const topVisualLayerRef = (0, import_react.useRef)(null);
   const lyricsSig = lines.length === 0 ? "" : `${lines.length}|${lines[0]?.fullText ?? ""}`;
   const seedRef = (0, import_react.useRef)(seed);
@@ -177,7 +177,7 @@ var VisualizerSonnet = (props) => {
       const lyricCanvas = runtime.getCanvas();
       lyricCanvas.setAttribute("data-lumenic-liquid-glass-scene-lyrics", "true");
       publishLiquidGlassWebGLSceneFrame(lyricCanvas);
-      topVisualLayerRef.current = registerLumeTopVisualLayer({
+      topVisualLayerRef.current = registerKongdesktopTopVisualLayer({
         canvas: lyricCanvas,
         order: 20,
         role: "lyrics"
@@ -188,7 +188,7 @@ var VisualizerSonnet = (props) => {
     }).catch((error) => {
       if (error instanceof DOMException && error.name === "AbortError") return;
       console.error("[Sonnet] Pixi runtime initialization failed", error);
-      if (!disposed) window.dispatchEvent(new Event("lume-reference-renderer-error"));
+      if (!disposed) window.dispatchEvent(new Event("kongdesktop-reference-renderer-error"));
       if (!disposed) setRuntimeFailed(true);
     });
     return () => {
@@ -242,7 +242,7 @@ var VisualizerSonnet = (props) => {
             {
               ref: hostRef,
               className: "absolute inset-x-0 bottom-0 z-10",
-              style: getLumeFullBleedLayerStyle(topInset),
+              style: getKongdesktopFullBleedLayerStyle(topInset),
               "aria-hidden": "true"
             }
           ),

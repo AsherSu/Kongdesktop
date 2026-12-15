@@ -27,7 +27,7 @@
 #include <mutex>
 #include <set>
 
-namespace lume::platform::windows::control_center {
+namespace kongdesktop::platform::windows::control_center {
 namespace {
 using winrt::com_ptr;
 namespace Radios = winrt::Windows::Devices::Radios;
@@ -56,7 +56,7 @@ bool SetState(Radios::Radio& radio, bool on) {
         return radio.SetStateAsync(on ? Radios::RadioState::On : Radios::RadioState::Off).get() == Radios::RadioAccessStatus::Allowed;
     } catch (...) { return false; }
 }
-// Radios turned off by Lume's airplane mode, restored when it is switched off.
+// Radios turned off by Kongdesktop's airplane mode, restored when it is switched off.
 std::set<std::wstring> airplaneRestore;
 
 // --- Wi-Fi network ----------------------------------------------------------
@@ -341,7 +341,7 @@ void ReadBrightness() {
 HWND Win10Chevron() {
     const HWND notify = FindWindowExW(FindWindowW(L"Shell_TrayWnd", nullptr), nullptr, L"TrayNotifyWnd", nullptr);
     const HWND button = notify ? FindWindowExW(notify, nullptr, L"Button", nullptr) : nullptr;
-    // IsWindowVisible also tests the parent, which Lume may have hidden.
+    // IsWindowVisible also tests the parent, which Kongdesktop may have hidden.
     return button && (GetWindowLongPtrW(button,GWL_STYLE)&WS_VISIBLE) ? button : nullptr;
 }
 // Windows 11: the chevron is the leftmost SystemTray.NormalButton and, unlike
@@ -554,7 +554,7 @@ bool OpenTrayOverflow(POINT anchor, TrayPlacement placement) {
         // Explorer may have finished opening during Invoke; do not sleep first.
         if(invoked){
             const auto deadline=GetTickCount64()+1200;
-            while(!(overflow=VisibleOverflow())&&GetTickCount64()<deadline)Sleep(12);
+            while((overflow=VisibleOverflow())==nullptr&&GetTickCount64()<deadline)Sleep(12);
         }
     }
     if(!overflow)return finish(false,invoked?"tray-open-unconfirmed":"overflow-button-unavailable");
@@ -574,4 +574,4 @@ bool OpenTrayOverflow(POINT anchor, TrayPlacement placement) {
     SetForegroundWindow(overflow);
     return finish(VisibleTrayWindow(overflow),"overflow-visible");
 }
-}  // namespace lume::platform::windows::control_center
+}  // namespace kongdesktop::platform::windows::control_center

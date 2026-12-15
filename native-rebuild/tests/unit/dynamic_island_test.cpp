@@ -23,7 +23,7 @@
 #include <shlobj.h>
 #include "platform/windows/dynamic_island/compact_widgets.h"
 
-using namespace lume;
+using namespace kongdesktop;
 using ui::PageCommand;
 namespace {
 void Check(bool ok,const char* reason){if(!ok){std::cerr<<"FAIL: "<<reason<<'\n';std::exit(1);}}
@@ -69,7 +69,7 @@ void CALLBACK SelectSettings(HWND,UINT,UINT_PTR timer,DWORD){
     HWND menu=nullptr;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM value)->BOOL{
         wchar_t name[64]{};GetClassNameW(hwnd,name,64);
-        if(std::wstring(name)==L"LumeWidgetMenuWindow"&&GetWindow(hwnd,GW_OWNER)==menuOwner){
+        if(std::wstring(name)==L"KongdesktopWidgetMenuWindow"&&GetWindow(hwnd,GW_OWNER)==menuOwner){
             *reinterpret_cast<HWND*>(value)=hwnd;return FALSE;
         }
         return TRUE;
@@ -85,7 +85,7 @@ std::vector<HWND> IslandWindows(){
     std::vector<HWND> result;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL{
         wchar_t name[80]{};GetClassNameW(hwnd,name,80);
-        if(std::wstring_view(name)==L"LumeWindowsDynamicIsland")reinterpret_cast<std::vector<HWND>*>(data)->push_back(hwnd);
+        if(std::wstring_view(name)==L"KongdesktopWindowsDynamicIsland")reinterpret_cast<std::vector<HWND>*>(data)->push_back(hwnd);
         return TRUE;
     },reinterpret_cast<LPARAM>(&result));
     return result;
@@ -122,9 +122,9 @@ void AutoPopupScenario() {
         Pump(3200);window.Settle();
         Check(tucked(),"idle island starts tucked");
         IslandPresentation view;
-        view.media.id="lume-song-1";view.media.available=true;view.media.playing=true;view.media.title=L"First song";
+        view.media.id="kongdesktop-song-1";view.media.available=true;view.media.playing=true;view.media.title=L"First song";
         window.Update(view);window.Settle();
-        Check(tucked()&&!window.Expanded(),"starting a Lume song does not bring out the disabled capsule");
+        Check(tucked()&&!window.Expanded(),"starting a Kongdesktop song does not bring out the disabled capsule");
         view.media.app="BrowserVideo";view.media.id="system:7:clip-1";view.media.title=L"First video";
         window.Update(view);window.Settle();
         Check(tucked(),"switching to external video keeps the island tucked");
@@ -1208,7 +1208,7 @@ void CheckReminderHistory() {
     auto entries = std::make_shared<std::vector<IslandHistoryEntry>>();
     for (std::uint64_t i = 0; i < 7; ++i)
         entries->push_back({L"待办", L"记录 " + std::to_wstring(i), L"提醒详情", L"12-04 10:08", false, i + 1, "todo"});
-    entries->push_back({L"Lume", L"发现新版本", L"Lume 1.1.7", L"12-04 09:55", true, 8, "update"});
+    entries->push_back({L"Kongdesktop", L"发现新版本", L"Kongdesktop 1.1.7", L"12-04 09:55", true, 8, "update"});
     const auto open = [&](std::uint64_t id) {
         selected = id;
         if (id != 8) return false;
@@ -1253,7 +1253,7 @@ void CheckReminderHistory() {
     window.Settle();
     IslandNotification first{"history:other", L"提醒", L"可排队"};
     first.shown = [&] { ++shown; };
-    IslandNotification update{"lume:update:1.1.7", L"发现新版本", L"Lume 1.1.7", [&] { ++opened; }, "update"};
+    IslandNotification update{"kongdesktop:update:1.1.7", L"发现新版本", L"Kongdesktop 1.1.7", [&] { ++opened; }, "update"};
     update.shown = [&] { ++shown; };
     update.requireImmediate = true;
     Check(window.ShowNotification(first) && shown == 1, "shown fires when the first capsule starts");
@@ -1587,6 +1587,48 @@ void BrowserOverlayScenario(){
     Check(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"browser overlay COM initialization");
     unsigned checks=0;
     const auto expect=[&](bool ok,const char* reason){Check(ok,reason);++checks;};
+    {
+        Files files;
+        shell::DynamicIslandSessionOptions options;options.preferencesPath="pinned.json";
+        files.values["pinned-display.json"]=R"({"version":1,"topmost":false,"hideFullscreen":true,"autoHide":true})";
+        layer::Context policy;policy.allDisplays=true;
+        layer::contextReader=[&]{return policy;};layer::Start();
+        shell::DynamicIslandSession session(GetModuleHandleW(nullptr),options,&files);
+        session.Restore();session.HandlePage(PageCommand::IslandEnable);
+        const auto hwnd=session.Handle();
+        session.HandlePage(PageCommand::IslandTopmostOff);
+        expect(State(session)["autoHide"]==true,"existing auto-hide preference is restored");
+        session.HandlePage(PageCommand::IslandHideFullscreenOn);
+        Pump(800);
+        expect(hwnd&&IsWindowVisible(hwnd)&&!layer::Suppressed(hwnd)&&(GetWindowLongPtrW(hwnd,GWL_EXSTYLE)&WS_EX_TOPMOST),
+               "legacy settings and commands cannot hide or lower an island started in fullscreen");
+        SetWindowPos(hwnd,HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+        SendMessageW(hwnd,WM_TIMER,1,0);
+        expect((GetWindowLongPtrW(hwnd,GWL_EXSTYLE)&WS_EX_TOPMOST)!=0,"timer repairs lost topmost state");
+        MONITORINFO monitor{sizeof(monitor)};
+        GetMonitorInfoW(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST),&monitor);
+        const auto pinned=[&]{return session.Handle()==hwnd && IsWindowVisible(hwnd) &&
+            (GetWindowLongPtrW(hwnd,GWL_EXSTYLE)&WS_EX_TOPMOST);};
+        RECT rect{};
+        SendMessageW(hwnd,WM_MOUSELEAVE,0,0);Pump(3600);
+        GetWindowRect(hwnd,&rect);
+        expect(pinned() && rect.bottom>monitor.rcMonitor.top &&
+               rect.bottom<=monitor.rcMonitor.top+IslandPx(8,GetDpiForWindow(hwnd)),
+               "idle pinned island leaves a reachable edge above fullscreen apps");
+        SendMessageW(hwnd,WM_MOUSEMOVE,0,MAKELPARAM((rect.right-rect.left)/2,rect.bottom-rect.top-1));
+        Pump(850,hwnd);GetWindowRect(hwnd,&rect);
+        expect(pinned() && rect.top>=monitor.rcMonitor.top,"hover reveals the pinned island");
+        session.HandlePage(PageCommand::IslandAutoHideOff);
+        SendMessageW(hwnd,WM_MOUSELEAVE,0,0);Pump(3900);GetWindowRect(hwnd,&rect);
+        expect(pinned() && rect.top>=monitor.rcMonitor.top && State(session)["autoHide"]==false &&
+               nlohmann::json::parse(files.values["pinned-display.json"])["autoHide"]==false,
+               "turning auto-hide off persists and keeps the pinned island visible");
+        session.HandlePage(PageCommand::IslandAutoHideOn);
+        expect(pinned() && State(session)["autoHide"]==true &&
+               nlohmann::json::parse(files.values["pinned-display.json"])["autoHide"]==true,
+               "turning auto-hide back on preserves the pinned window");
+        session.Shutdown();layer::Stop();layer::contextReader={};
+    }
     for(const auto shape:{IslandShape::Capsule,IslandShape::Standard}){
         layer::Context policy;policy.foreignForeground=true;
         layer::contextReader=[&]{return policy;};layer::Start();
@@ -1658,7 +1700,7 @@ void BrowserOverlayScenario(){
         expect(window.SetDisplay(display),"hide-fullscreen can be disabled while browser stays fullscreen");
         visible(true,"disabling hide-fullscreen restores overlay without a browser resize");
         apply(monitor,false,WS_POPUP|WS_VISIBLE,QUNS_RUNNING_D3D_FULL_SCREEN);
-        visible(false,"exclusive-game protection remains stronger than overlay preference");
+        visible(true,"an exclusive game report does not hide the pinned island");
         apply(normal,false,WS_OVERLAPPEDWINDOW,QUNS_ACCEPTS_NOTIFICATIONS);
         visible(true,"ordinary browser restores after exclusive-game protection clears");
         display.hideFullscreen=true;expect(window.SetDisplay(display),"restore normal fullscreen preference");
@@ -1767,7 +1809,7 @@ void Scenario(){
         Check(!session.HandlePage(PageCommand::DockEnable),"unrelated commands rejected");
         Check(session.HandlePage(PageCommand::IslandEnable).has_value()&&session.Running(),"enable creates window");
         Check(!weatherActive,"island without a weather widget leaves the shared weather worker idle");
-        Check((GetWindowLongPtrW(session.Handle(),GWL_EXSTYLE)&WS_EX_TOPMOST)==0,"island stays in the desktop layer by default");
+        Check((GetWindowLongPtrW(session.Handle(),GWL_EXSTYLE)&WS_EX_TOPMOST)!=0,"island starts above applications");
         Pump(900);Check(IsWindowVisible(session.Handle()),"idle capsule is visible by default");
         Check(GetForegroundWindow()==foreground,"enable never takes focus");
         Check(SendMessageW(session.Handle(),WM_MOUSEACTIVATE,0,0)==MA_NOACTIVATE,"click never activates");
@@ -1816,7 +1858,7 @@ void Scenario(){
         GetClientRect(hwnd,&r);Check(r.right==IslandPx(372,dpi)&&r.bottom==IslandPx(182,dpi),"spring settles at the expanded standard size with navigation");
         Click(hwnd,186,140);Check(controls==1&&last==dynamic_island::Action::Toggle,"real play pause button routes narrow control");
         Click(hwnd,114,140);Click(hwnd,258,140);Check(controls==3&&last==dynamic_island::Action::Next,"previous next route controls");
-        Check(State(session)["hideFullscreen"]==true&&State(session)["size"]=="standard","default display options");
+        Check(State(session)["hideFullscreen"]==false&&State(session)["size"]=="standard","default display options");
         Check(State(session)["shape"]=="capsule","legacy preferences retain floating capsule by default");
         Check(session.SaveCountdownSettings({"距离新年还有",0,false}),"countdown title settings save through the native session");
         Check(State(session)["countdownTitle"]=="距离新年还有","dynamic island state preserves UTF-8 countdown titles");
@@ -1841,14 +1883,14 @@ void Scenario(){
          Check(State(session)["shape"]=="standard"&&State(session)["error"]=="save"&&files.values["island-display.json"]==saved,"failed shape save rolls back native shape and file");files.fail=false;}
         session.HandlePage(PageCommand::IslandSizeLarge);session.HandlePage(PageCommand::IslandHoverOn);
         Check(State(session)["size"]=="large"&&State(session)["hover"]==true&&files.values.count("island-display.json"),"display options persisted beside preferences");
-        {   files.fail=true;const auto saved=files.values["island-display.json"];
-            session.HandlePage(PageCommand::IslandTopmostOn);
-            Check(State(session)["error"]=="save"&&State(session)["topmost"]==false&&session.Running()&&
-                  !(GetWindowLongPtrW(session.Handle(),GWL_EXSTYLE)&WS_EX_TOPMOST)&&files.values["island-display.json"]==saved,
-                  "failed display save keeps the previous window and file");
-            files.fail=false;}
+        const auto savedLayer=files.values["island-display.json"];
         session.HandlePage(PageCommand::IslandTopmostOff);
-        Check(session.Running()&&!(GetWindowLongPtrW(session.Handle(),GWL_EXSTYLE)&WS_EX_TOPMOST),"desktop layer option recreates a non-topmost window");
+        Check(session.Handle()==hwnd && (GetWindowLongPtrW(hwnd,GWL_EXSTYLE)&WS_EX_TOPMOST) &&
+              files.values["island-display.json"]==savedLayer,"legacy commands cannot demote or recreate the island");
+        SetWindowPos(hwnd,HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+        SendMessageW(hwnd,WM_TIMER,1,0);
+        Check((GetWindowLongPtrW(hwnd,GWL_EXSTYLE)&WS_EX_TOPMOST) && GetForegroundWindow()==foreground,
+              "lost topmost state is repaired without taking focus");
         session.HandlePage(PageCommand::IslandTopmostOn);session.HandlePage(PageCommand::IslandSizeStandard);session.HandlePage(PageCommand::IslandHoverOff);
         {
             RECT island{};GetWindowRect(session.Handle(),&island);
@@ -1873,7 +1915,7 @@ void Scenario(){
         session.HandlePage(PageCommand::IslandMaterialFrosted);Check(State(session)["material"]=="frosted-glass","material persisted");
         session.HandlePage(PageCommand::IslandMaterialNone);
         session.HandlePage(PageCommand::IslandCollapse);session.HandlePage(PageCommand::IslandAutoHideOn);
-        Check(State(session)["autoHide"]==true,"auto-hide persisted");
+        Check(State(session)["autoHide"]==true&&State(session)["hideFullscreen"]==false,"idle hiding is independent of fullscreen visibility");
         Pump(5200);{RECT rect{};GetWindowRect(session.Handle(),&rect);MONITORINFO info{sizeof(info)};
             GetMonitorInfoW(MonitorFromPoint({0,0},MONITOR_DEFAULTTOPRIMARY),&info);
             Check(rect.bottom>info.rcMonitor.top&&rect.bottom<=info.rcMonitor.top+MulDiv(8,dpi,96),"idle island tucks to a sliver at the screen top");}
@@ -1893,7 +1935,7 @@ void Scenario(){
         Check(colors.textColor==0xc00089&&colors.backgroundColor==0x388561&&colors.solidColor==0x5655ae&&
               colors.textAlpha==190&&colors.backgroundAlpha==128&&colors.solidAlpha==80&&colors.countUp,
               "countdown custom colors and opacity survive restart");
-        Check(State(restored)["topmost"]==true&&State(restored)["hideFullscreen"]==true&&State(restored)["hover"]==false&&
+        Check(State(restored)["topmost"]==true&&State(restored)["hideFullscreen"]==false&&State(restored)["hover"]==false&&
               State(restored)["autoHide"]==false&&State(restored)["material"]=="none"&&State(restored)["shape"]=="standard",
               "display options including unchecked auto-hide survive restart");restored.Shutdown();
         files.values["broken.json"]="bad data";options.preferencesPath="broken.json";
@@ -1904,7 +1946,7 @@ void Scenario(){
     {
         Files legacyFiles;
         auto legacyOptions=options;legacyOptions.preferencesPath="legacy.json";
-        const auto display=nlohmann::json{{"version",1},{"topmost",false},{"autoHide",false},{"shape","standard"},
+        const auto display=nlohmann::json{{"version",1},{"topmost",false},{"hideFullscreen",true},{"autoHide",true},{"shape","standard"},
             {"size","large"},{"material","liquid-glass"},{"countdownStyle","anniversary"},
             {"customization",{{"customIcons",true},{"overview",true},{"left",{{"widget","clock"},{"style","capsule"}}}}}}.dump()+std::string(4500,' ');
         legacyFiles.values["legacy-display.json"]=display;
@@ -1912,16 +1954,16 @@ void Scenario(){
         Check(legacy.Restore()&&!legacy.Running(),"legacy side/workspace settings never activate a disabled island");
         const auto state=State(legacy);
         Check(!state.contains("customization")&&state["size"]=="large"&&state["material"]=="liquid-glass"&&state["countdownStyle"]=="standard"&&
-              state["topmost"]==false&&state["autoHide"]==false,"legacy customization is ignored while ordinary display settings survive");
+              state["topmost"]==true&&state["hideFullscreen"]==false&&state["autoHide"]==true,"legacy customization is ignored while ordinary display settings survive");
         Check(legacyFiles.values["legacy-display.json"]==display,"loading legacy settings does not rewrite user data");
         Check(legacy.HandlePage(PageCommand::IslandSizeSmall).has_value(),"ordinary settings remain editable");
         const auto saved=nlohmann::json::parse(legacyFiles.values["legacy-display.json"]);
-        Check(!saved.contains("customization")&&saved["size"]=="small"&&saved["topmost"]==false&&saved["autoHide"]==false,
+        Check(!saved.contains("customization")&&saved["size"]=="small"&&saved["topmost"]==true&&saved["hideFullscreen"]==false&&saved["autoHide"]==true,
               "next explicit save retires customization and preserves ordinary settings");
         Check(legacy.HandlePage(PageCommand::IslandResetAppearance).has_value(),"appearance reset is supported while disabled");
         const auto reset=nlohmann::json::parse(legacyFiles.values["legacy-display.json"]);
         Check(reset["shape"]=="standard"&&reset["material"]=="none"&&reset["size"]=="standard"&&
-              reset["topmost"]==false&&reset["autoHide"]==false,
+              reset["topmost"]==true&&reset["hideFullscreen"]==false&&reset["autoHide"]==true,
               "appearance reset restores material and size without changing the shape or visibility settings");
     }
     {
@@ -2076,7 +2118,7 @@ void Scenario(){
         Click(window.Handle(),82,14);window.Settle();
         Check(window.Page()==IslandPage::Files&&window.Expanded(),"file staging has its own navigation entry");
         Click(window.Handle(),26,14);window.Settle();
-        Check(window.Page()==IslandPage::Music,"the Lume mark returns to the components page");
+        Check(window.Page()==IslandPage::Music,"the Kongdesktop mark returns to the components page");
         window.Expand(false);window.Settle();
         auto playing=media;playing.spectrum.fill(.5f);playing.spectrum[2]=.9f;playing.energy=.6f;
         window.Update({playing,L"",L"",0,false,false,false});window.Settle();SaveFrame(window.Frame(),L"compact.png");
@@ -2204,11 +2246,11 @@ void Scenario(){
             SaveFrame(paused,L"shape-standard-paused.png");
             IslandPreviewRenderer renderer;
             wchar_t samplePath[32768]{};
-            const DWORD sampleLength=GetEnvironmentVariableW(L"LUME_ISLAND_PREVIEW_SAMPLES",samplePath,32768);
+            const DWORD sampleLength=GetEnvironmentVariableW(L"KONGDESKTOP_ISLAND_PREVIEW_SAMPLES",samplePath,32768);
             const auto sampleDirectory=sampleLength&&sampleLength<32768?std::filesystem::path(samplePath):std::filesystem::path{};
             if(!sampleDirectory.empty())std::filesystem::create_directories(sampleDirectory);
             wchar_t wallpaperPath[32768]{};
-            const DWORD wallpaperLength=GetEnvironmentVariableW(L"LUME_ISLAND_PREVIEW_WALLPAPER",wallpaperPath,32768);
+            const DWORD wallpaperLength=GetEnvironmentVariableW(L"KONGDESKTOP_ISLAND_PREVIEW_WALLPAPER",wallpaperPath,32768);
             const auto sampleWallpaper=wallpaperLength&&wallpaperLength<32768?std::filesystem::path(wallpaperPath):std::filesystem::path{};
             const auto same=window.Handle();
             for(const auto shape:{IslandShape::Standard,IslandShape::Capsule})
@@ -2368,7 +2410,7 @@ void Scenario(){
             display.hideFullscreen=false;Check(window.SetDisplay(display),"fullscreen visibility preference applies live");window.Settle();
             Check(IsWindowVisible(window.Handle())&&!Suppressed(window.Handle()),"actual island resumes over ordinary fullscreen when explicitly allowed");
             policy.exclusive=true;Update(policy);Pump(50);window.Settle();
-            Check(!IsWindowVisible(window.Handle()),"actual island still yields to exclusive game protection");
+            Check(IsWindowVisible(window.Handle()),"the pinned island stays visible during game protection");
             policy={};Update(policy);Pump(1100);window.Settle();
             Check(IsWindowVisible(window.Handle()),"actual island restores after game protection clears");
             display.topmost=false;display.hideFullscreen=true;Check(window.SetDisplay(display),"desktop layer can be restored");window.Settle();
@@ -2403,17 +2445,17 @@ void CheckRemoteMessageFeed(){
     using namespace platform::windows;
     constexpr std::int64_t now=1800000000;
     const auto valid=ParseRemoteIslandMessageFeed(
-        R"({"version":1,"message":{"id":"msg-001","title":"Lume 消息","body":"服务端下发的通知","expiresAt":1800000600}})",now);
-    Check(valid&&valid->id=="msg-001"&&valid->title=="Lume 消息"&&valid->body=="服务端下发的通知",
-        "remote Lume messages parse title, body and stable id");
+        R"({"version":1,"message":{"id":"msg-001","title":"Kongdesktop 消息","body":"服务端下发的通知","expiresAt":1800000600}})",now);
+    Check(valid&&valid->id=="msg-001"&&valid->title=="Kongdesktop 消息"&&valid->body=="服务端下发的通知",
+        "remote Kongdesktop messages parse title, body and stable id");
     Check(!ParseRemoteIslandMessageFeed(
         R"({"version":1,"message":{"id":"expired","title":"过期","body":"忽略","expiresAt":1799999999}})",now),
-        "expired remote Lume messages are ignored");
+        "expired remote Kongdesktop messages are ignored");
     Check(!ParseRemoteIslandMessageFeed(
-        R"({"version":1,"message":{"id":"bad/id","title":"Lume","body":"忽略","expiresAt":1800000600}})",now),
-        "remote Lume message ids reject path characters");
+        R"({"version":1,"message":{"id":"bad/id","title":"Kongdesktop","body":"忽略","expiresAt":1800000600}})",now),
+        "remote Kongdesktop message ids reject path characters");
     Check(!ParseRemoteIslandMessageFeed(R"({"version":2,"message":null})",now),
-        "unsupported remote Lume message feeds are ignored");
+        "unsupported remote Kongdesktop message feeds are ignored");
 }
 int main(int argc,char** argv){
     const bool browserOnly=argc==2&&std::strcmp(argv[1],"--browser-overlay-only")==0;
@@ -2422,7 +2464,7 @@ int main(int argc,char** argv){
     if(argc!=1&&!browserOnly&&!autoPopupOnly&&!historyOnly)return 2;
     CheckRemoteMessageFeed();
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const auto name=L"LumeIslandTest-"+std::to_wstring(GetCurrentProcessId());
+    const auto name=L"KongdesktopIslandTest-"+std::to_wstring(GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Check(desktop!=nullptr,"create isolated desktop");
     std::thread runner([&]{Check(SetThreadDesktop(desktop)!=FALSE,"bind isolated desktop");
         Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;Check(Gdiplus::GdiplusStartup(&token,&input,nullptr)==Gdiplus::Ok,"PNG encoder");

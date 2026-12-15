@@ -11,10 +11,10 @@
 
 namespace {
 namespace fs = std::filesystem;
-using lume::music::auth::Json;
-using lume::platform::windows::EnsureFoliaRuntime;
-using lume::platform::windows::EnsureFoliaRuntimeForTests;
-using lume::platform::windows::FoliaRuntimeAvailable;
+using kongdesktop::music::auth::Json;
+using kongdesktop::platform::windows::EnsureFoliaRuntime;
+using kongdesktop::platform::windows::EnsureFoliaRuntimeForTests;
+using kongdesktop::platform::windows::FoliaRuntimeAvailable;
 
 void CheckSelection(const fs::path& application, const fs::path& accounts, const fs::path& expected) {
     const auto selected = EnsureFoliaRuntime(application, accounts, {}, [](auto) {
@@ -26,7 +26,7 @@ void CheckSelection(const fs::path& application, const fs::path& accounts, const
 void CheckIntegrity(const fs::path& source, const fs::path& archive) {
     // Use the extracted package's real descriptor and hashes; never edit the source payload.
     const auto parent = fs::canonical(fs::temp_directory_path());
-    const auto root = UniqueTestDirectory(parent, "lume-runtime-integrity-");
+    const auto root = UniqueTestDirectory(parent, "kongdesktop-runtime-integrity-");
     struct Cleanup {
         const fs::path& root;
         const fs::path& parent;
@@ -45,7 +45,7 @@ void CheckIntegrity(const fs::path& source, const fs::path& archive) {
     const auto descriptor = application / "music-runtime.json";
     fs::copy_file(source / "music-runtime.json", descriptor);
     const auto copyRuntime = [&](const fs::path& directory) {
-        for (const auto* name : {"runtime-inventory.json", "LumeMusicProviderHost.exe", "main.cjs", "dist/providers.cjs",
+        for (const auto* name : {"runtime-inventory.json", "KongdesktopMusicProviderHost.exe", "main.cjs", "dist/providers.cjs",
                 "provider/facade.cjs", "vendor/folia/electron/qishui/session.cjs"}) {
             const auto target = directory / name;
             fs::create_directories(target.parent_path());
@@ -122,8 +122,8 @@ void CheckIntegrity(const fs::path& source, const fs::path& archive) {
 }
 
 int main(int argc, char** argv) {
-    using namespace lume::platform::windows;
-    using namespace lume::music::auth;
+    using namespace kongdesktop::platform::windows;
+    using namespace kongdesktop::music::auth;
     try {
         if ((argc == 3 || argc == 4) && std::string_view(argv[1]) == "integrity") {
             CheckIntegrity(std::filesystem::absolute(argv[2]), argc == 4 ? std::filesystem::absolute(argv[3]) : fs::path{});

@@ -57,20 +57,20 @@ BGRA；Edge 加载只读原版 `index.html` 及其真实样式、脚本；双方
 验收资源或向未指定目录输出图片。
 
 ```cmake
-add_executable(lume-widget-foreground-capture EXCLUDE_FROM_ALL widget_foreground_capture.cpp)
-target_compile_definitions(lume-widget-foreground-capture PRIVATE
+add_executable(kongdesktop-widget-foreground-capture EXCLUDE_FROM_ALL widget_foreground_capture.cpp)
+target_compile_definitions(kongdesktop-widget-foreground-capture PRIVATE
   UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(lume-widget-foreground-capture PRIVATE
-  lume-almanac-view lume-performance-view lume-organizer-view ole32)
-set_target_properties(lume-widget-foreground-capture PROPERTIES
+target_link_libraries(kongdesktop-widget-foreground-capture PRIVATE
+  kongdesktop-almanac-view kongdesktop-performance-view kongdesktop-organizer-view ole32)
+set_target_properties(kongdesktop-widget-foreground-capture PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if(MINGW)
-  target_link_options(lume-widget-foreground-capture PRIVATE -static)
+  target_link_options(kongdesktop-widget-foreground-capture PRIVATE -static)
 endif()
 if(MSVC)
-  target_compile_options(lume-widget-foreground-capture PRIVATE /utf-8)
+  target_compile_options(kongdesktop-widget-foreground-capture PRIVATE /utf-8)
 endif()
-lume_enable_native_warnings(lume-widget-foreground-capture)
+kongdesktop_enable_native_warnings(kongdesktop-widget-foreground-capture)
 ```
 
 ## 允许图形工作后的执行方式
@@ -83,7 +83,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File `
 ```
 
 默认探针：
-`build-artifacts/native-rebuild/release/lume-widget-foreground-capture.exe`。
+`build-artifacts/native-rebuild/release/kongdesktop-widget-foreground-capture.exe`。
 默认输出：
 `build-artifacts/native-rebuild/verification/widget-foreground-reference-96dpi`。
 本次任务的自定义输出也应放在本仓库 `build-artifacts` 内。后续修正前景时，
@@ -91,7 +91,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File `
 脚本从已有天气对照
 `build-artifacts/native-rebuild/verification/weather-reference-20260926/reference-layout.json`
 读取原版 widgets 目录，当前为：
-`H:\refactor\history\lume1.0.1\src\lume-electron-shell\widgets`。
+`H:\refactor\history\lume1.0.1\src\kongdesktop-electron-shell\widgets`。
 
 当前发现的既有依赖：
 

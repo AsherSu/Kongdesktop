@@ -80,7 +80,7 @@ css +=
 fs.writeFileSync(output + "/reference.css", css);
 const titlebar = read(
   history +
-    "/third_party/folia-major/upstream/shared/lume-titlebar/titlebar.ts",
+    "/third_party/folia-major/upstream/shared/kongdesktop-titlebar/titlebar.ts",
 );
 const titleCss = titlebar
   .match(/const TITLEBAR_CSS = `([\s\S]*?)`;/)[1]

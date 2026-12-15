@@ -1,7 +1,7 @@
 #include "core/weather/weather_places.h"
 #include <algorithm>
 #include <cstdint>
-namespace lume::weather {
+namespace kongdesktop::weather {
 namespace {
 struct PlaceEntry {
     std::uint32_t source, destination;

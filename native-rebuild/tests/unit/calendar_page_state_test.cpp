@@ -3,7 +3,7 @@
 #include <iostream>
 
 namespace {
-using namespace lume;
+using namespace kongdesktop;
 void Expect(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); }
 }

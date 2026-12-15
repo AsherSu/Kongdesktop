@@ -38,8 +38,8 @@ export function mountReference(host,initial,mode,{ensureFont,onError}={}) {
       if(!active())return;
       keepAlive=window.requestAnimationFrame(tick);
       const canvas=frame.contentDocument?.querySelector('canvas[data-lumenic-liquid-glass-scene-effect]');
-      if(!canvas?.lumeMaterialSceneRefresh||!canvas.width)return;
-      try{canvas.lumeMaterialSceneRefresh();context?.drawImage(canvas,0,0,1,1);}catch{}
+      if(!canvas?.kongdesktopMaterialSceneRefresh||!canvas.width)return;
+      try{canvas.kongdesktopMaterialSceneRefresh();context?.drawImage(canvas,0,0,1,1);}catch{}
     };
     steady=()=>{
       if(active()&&keepAlive===null)keepAlive=window.requestAnimationFrame(tick);
@@ -60,7 +60,7 @@ export function mountReference(host,initial,mode,{ensureFont,onError}={}) {
     const analysis=analysisSnapshot(lastAnalysis,
       visible&&state.playing&&current&&!changedTrack&&state.analysis!==blockedAnalysis?state.analysis:null);
     // Transfer the bounded lyric payload once per track, never once per frame.
-    frame.contentWindow.postMessage({type:'lume-lyric-stage',mode,
+    frame.contentWindow.postMessage({type:'kongdesktop-lyric-stage',mode,
       state:{currentTime:state.currentTime,duration:state.duration,activeLineIndex:state.activeLineIndex,
         playing:state.playing,visible,
         analysis:lastAnalysis===analysis?undefined:analysis,
@@ -70,7 +70,7 @@ export function mountReference(host,initial,mode,{ensureFont,onError}={}) {
   };
   const receive=event=>{
     if(disposed||event.source!==frame.contentWindow||event.origin!==source.origin)return;
-    if(event.data?.type==='lume-lyric-stage-ready'){
+    if(event.data?.type==='kongdesktop-lyric-stage-ready'){
       const nextDocument=frame.contentDocument;
       if(!fonts || nextDocument!==fontDocument) {
         fonts?.dispose();fontDocument=nextDocument;
@@ -78,8 +78,8 @@ export function mountReference(host,initial,mode,{ensureFont,onError}={}) {
       }
       ready=true;lastLines=null;lastTrack=null;lastPreferences=undefined;lastAnalysis=undefined;publish();
     }
-    else if(event.data?.type==='lume-lyric-stage-error')host.dataset.visualizerState='error';
-    else if(event.data?.type==='lume-lyric-stage-key') {
+    else if(event.data?.type==='kongdesktop-lyric-stage-error')host.dataset.visualizerState='error';
+    else if(event.data?.type==='kongdesktop-lyric-stage-key') {
       const data=event.data;
       if(data.mode!==mode || !['keydown','keyup'].includes(data.eventType) ||
         ![' ','Spacebar','ArrowLeft','ArrowRight','Escape','k','K'].includes(data.key) ||

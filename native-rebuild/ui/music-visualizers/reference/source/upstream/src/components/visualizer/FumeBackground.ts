@@ -80,7 +80,7 @@ export const buildFumeBackgroundScene = ({ viewport, world, seed = 'fume' }: {
     return { width, height, shapes };
 };
 
-// Lume wallpapers and rain-window effects are owned by VisualizerShell.
+// Kongdesktop wallpapers and rain-window effects are owned by VisualizerShell.
 export const drawFumeBackground = ({ context, scene, theme, time = 0, audioLevels, parallax, objectOpacityMultiplier = 1 }: {
     context: CanvasRenderingContext2D;
     scene: FumeBackgroundScene;

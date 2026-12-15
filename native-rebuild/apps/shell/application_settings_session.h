@@ -9,7 +9,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 struct ApplicationSettingsTestPorts {
     std::shared_ptr<application_settings::IPreferencesFile> preferencesFile;
     std::shared_ptr<application_settings::IStartupRegistration> startup;

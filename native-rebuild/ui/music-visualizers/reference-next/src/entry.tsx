@@ -32,8 +32,8 @@ function reportError(error:unknown) {
   if(disposed||failed)return;
   failed=true;host.dataset.referenceState='error';
   updateAudio();
-  console.error('[Lume reference]',error);
-  if(parent!==window)parent.postMessage({type:'lume-lyric-stage-error'},origin);
+  console.error('[Kongdesktop reference]',error);
+  if(parent!==window)parent.postMessage({type:'kongdesktop-lyric-stage-error'},origin);
 }
 class Boundary extends React.Component<any,{failed:boolean}> {
   state={failed:false};
@@ -109,7 +109,7 @@ function forwardKey(event:KeyboardEvent) {
   if(space&&target?.closest('button,a[href],[role="button"],[role="link"]'))return;
   if(!space&&!['ArrowLeft','ArrowRight','Escape'].includes(key)&&!((ctrlKey||metaKey)&&key.toLowerCase()==='k'))return;
   if(event.type==='keydown')event.preventDefault();
-  parent.postMessage({type:'lume-lyric-stage-key',mode,eventType:event.type,key,repeat,ctrlKey,metaKey,altKey,shiftKey},origin);
+  parent.postMessage({type:'kongdesktop-lyric-stage-key',mode,eventType:event.type,key,repeat,ctrlKey,metaKey,altKey,shiftKey},origin);
 }
 function dispose() {
   if(disposed)return;
@@ -128,7 +128,7 @@ window.addEventListener('keyup',forwardKey);
 window.addEventListener('pagehide',dispose,{once:true});
 window.addEventListener('error',event=>reportError(event.error??event.message));
 window.addEventListener('unhandledrejection',event=>reportError(event.reason));
-window.addEventListener('lume-reference-renderer-error',()=>reportError('Renderer initialization failed'));
+window.addEventListener('kongdesktop-reference-renderer-error',()=>reportError('Renderer initialization failed'));
 document.addEventListener('visibilitychange',visibilityChanged);
-if(MODES.includes(mode)&&parent!==window&&origin!=='null')parent.postMessage({type:'lume-lyric-stage-ready'},origin);
+if(MODES.includes(mode)&&parent!==window&&origin!=='null')parent.postMessage({type:'kongdesktop-lyric-stage-ready'},origin);
 else reportError('Reference stage requires a supported hash and a same-origin parent');

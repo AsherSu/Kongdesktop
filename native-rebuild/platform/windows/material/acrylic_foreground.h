@@ -3,7 +3,7 @@
 #include "platform/windows/material/acrylic_background.h"
 #include <vector>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 
 // The clock and calendar use their own font renderers. Their foreground pixels
 // use the same premultiplied format as WidgetCanvas.

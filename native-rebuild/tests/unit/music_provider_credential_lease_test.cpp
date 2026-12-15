@@ -6,8 +6,8 @@
 #include <iostream>
 #include <thread>
 
-using namespace lume::music::auth;
-using namespace lume::shell;
+using namespace kongdesktop::music::auth;
+using namespace kongdesktop::shell;
 using namespace std::chrono_literals;
 namespace {
 void Require(bool value, const char* message) {

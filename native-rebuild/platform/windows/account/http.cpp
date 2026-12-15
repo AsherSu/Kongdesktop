@@ -5,8 +5,8 @@
 #include <condition_variable>
 #include <mutex>
 
-namespace lume::platform::windows::account {
-using namespace lume::account;
+namespace kongdesktop::platform::windows::account {
+using namespace kongdesktop::account;
 namespace {
 struct Internet {
     HINTERNET h = nullptr;
@@ -59,7 +59,7 @@ std::string Header(HINTERNET request, DWORD query) {
 HttpResponse Attempt(const HttpRequest& request, const Cancellation& cancel, bool direct) {
     cancel.Check();
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
-    Internet session{WinHttpOpen(L"LumeNativeAccount/1", direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    Internet session{WinHttpOpen(L"KongdesktopNativeAccount/1", direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC)};
     if (!session.h) throw NativeFailure{GetLastError()};
     WinCheck(WinHttpSetTimeouts(session.h, 3000, 3000, 3000, 3000));

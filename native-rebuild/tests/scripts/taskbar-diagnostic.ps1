@@ -8,7 +8,7 @@ $nativeSource = @'
 using System;
 using System.Runtime.InteropServices;
 
-public static class LumeTaskbarDiagnosticNative20261018 {
+public static class KongdesktopTaskbarDiagnosticNative20261018 {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int left, top, right, bottom; }
     [StructLayout(LayoutKind.Sequential)] public struct APPBARDATA {
         public uint cbSize; public IntPtr hWnd; public uint uCallbackMessage; public uint uEdge;
@@ -49,7 +49,7 @@ try {
     # The script is allowed to be run more than once in the same PowerShell.
 }
 
-$native = [LumeTaskbarDiagnosticNative20261018]
+$native = [KongdesktopTaskbarDiagnosticNative20261018]
 $reportPath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) ("taskbar-diagnostic-{0}.json" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
 
 function Hex([IntPtr] $value) { return ('0x{0:X}' -f $value.ToInt64()) }
@@ -138,20 +138,20 @@ $explorer = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Objec
 $gpu = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object {
     [pscustomobject]@{ name=$_.Name; driverVersion=$_.DriverVersion; status=$_.Status }
 })
-$lumeStatePath = Join-Path $env:LOCALAPPDATA 'Lume	askbar-state.json'
-$lumeState = $null
-$lumeStatePath = Join-Path (Join-Path $env:LOCALAPPDATA 'Lume') 'taskbar-state.json'
-if (Test-Path -LiteralPath $lumeStatePath) {
+$kongdesktopStatePath = Join-Path $env:LOCALAPPDATA 'Kongdesktop	askbar-state.json'
+$kongdesktopState = $null
+$kongdesktopStatePath = Join-Path (Join-Path $env:LOCALAPPDATA 'Kongdesktop') 'taskbar-state.json'
+if (Test-Path -LiteralPath $kongdesktopStatePath) {
     try {
-        $raw = Get-Content -LiteralPath $lumeStatePath -Raw | ConvertFrom-Json
-        $lumeState = [ordered]@{
-            exists=$true; lastWrite=(Get-Item -LiteralPath $lumeStatePath).LastWriteTime.ToString('o')
+        $raw = Get-Content -LiteralPath $kongdesktopStatePath -Raw | ConvertFrom-Json
+        $kongdesktopState = [ordered]@{
+            exists=$true; lastWrite=(Get-Item -LiteralPath $kongdesktopStatePath).LastWriteTime.ToString('o')
             enabled=$raw.enabled; transparentTaskbar=$raw.transparentTaskbar
             autoHideTaskbar=$raw.autoHideTaskbar; ownsCore=$raw.ownsCore
             appearances=if($raw.appearances){$raw.appearances.Count}else{0}; pendingRecovery=($raw.ownsCore -or $raw.appearances.Count -gt 0)
         }
-    } catch { $lumeState = [ordered]@{ exists=$true; parseError=$_.Exception.Message } }
-} else { $lumeState = [ordered]@{ exists=$false } }
+    } catch { $kongdesktopState = [ordered]@{ exists=$true; parseError=$_.Exception.Message } }
+} else { $kongdesktopState = [ordered]@{ exists=$false } }
 
 $accent = @()
 foreach ($taskbar in $taskbars) {
@@ -167,7 +167,7 @@ $report = [ordered]@{
     sessionName=[Environment]::GetEnvironmentVariable('SESSIONNAME')
     isAdministrator=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     composition=$composition; api=$api; taskbars=$taskbars; accent=$accent
-    appbarState=$appbarState; explorer=$explorer; gpu=$gpu; conflicts=$conflicts; lumeState=$lumeState
+    appbarState=$appbarState; explorer=$explorer; gpu=$gpu; conflicts=$conflicts; kongdesktopState=$kongdesktopState
     likelyCauses=@(
         if (!$taskbars.Count) { 'taskbar-window-not-found' }
         if ($composition.dwmEnabled -eq $false) { 'dwm-disabled' }

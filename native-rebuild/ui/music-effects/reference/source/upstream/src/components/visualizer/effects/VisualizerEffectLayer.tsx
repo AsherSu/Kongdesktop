@@ -10,10 +10,10 @@ import StarRiverCanvas from './StarRiverCanvas';
 import { RAIN_SHADER_SOURCE, RIPPLES_SHADER_SOURCE } from './shaders';
 import type { VisualizerEffectMode } from './definition';
 import {
-    getLumeEmbeddedTopInset,
-    getLumeFullBleedLayerStyle,
-    registerLumeTopVisualLayer,
-} from '../lumeTopVisualCompositor';
+    getKongdesktopEmbeddedTopInset,
+    getKongdesktopFullBleedLayerStyle,
+    registerKongdesktopTopVisualLayer,
+} from '../kongdesktopTopVisualCompositor';
 
 interface VisualizerEffectLayerProps {
     mode?: VisualizerEffectMode;
@@ -67,7 +67,7 @@ const ShaderCanvas: React.FC<ShaderCanvasProps> = ({
     targetFps = 30,
 }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const topInset = getLumeEmbeddedTopInset();
+    const topInset = getKongdesktopEmbeddedTopInset();
     const resolvedEffectOpacity = Math.max(0, Math.min(1, effectOpacity));
 
     useEffect(() => {
@@ -95,7 +95,7 @@ const ShaderCanvas: React.FC<ShaderCanvasProps> = ({
             gl.deleteShader(pixelShader);
             return;
         }
-        const topVisualLayer = registerLumeTopVisualLayer({
+        const topVisualLayer = registerKongdesktopTopVisualLayer({
             canvas,
             order: 10,
             opacity: resolvedEffectOpacity,
@@ -303,7 +303,7 @@ const ShaderCanvas: React.FC<ShaderCanvasProps> = ({
             data-lumenic-liquid-glass-scene-effect
             className={`absolute inset-x-0 bottom-0 w-full pointer-events-none ${className}`.trim()}
             style={{
-                ...getLumeFullBleedLayerStyle(topInset),
+                ...getKongdesktopFullBleedLayerStyle(topInset),
                 opacity: resolvedEffectOpacity,
             }}
         />
@@ -312,14 +312,14 @@ const ShaderCanvas: React.FC<ShaderCanvasProps> = ({
 
 const StarsCanvas: React.FC<{ paused?: boolean; }> = ({ paused = false }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const topInset = getLumeEmbeddedTopInset();
+    const topInset = getKongdesktopEmbeddedTopInset();
 
     useEffect(() => {
         const canvas = canvasRef.current;
         const context = canvas?.getContext('2d');
         if (!canvas || !context) return;
         const ctx = context;
-        const topVisualLayer = registerLumeTopVisualLayer({
+        const topVisualLayer = registerKongdesktopTopVisualLayer({
             canvas,
             order: 10,
             opacity: 0.8,
@@ -441,7 +441,7 @@ const StarsCanvas: React.FC<{ paused?: boolean; }> = ({ paused = false }) => {
             ref={canvasRef}
             data-lumenic-liquid-glass-scene-effect
             className="absolute inset-x-0 bottom-0 w-full mix-blend-screen opacity-80 pointer-events-none"
-            style={getLumeFullBleedLayerStyle(topInset)}
+            style={getKongdesktopFullBleedLayerStyle(topInset)}
         />
     );
 };
@@ -490,14 +490,14 @@ export const RainWindowCanvas: React.FC<RainWindowCanvasProps> = ({
     fallbackBackgroundUrl,
 }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const topInset = getLumeEmbeddedTopInset();
+    const topInset = getKongdesktopEmbeddedTopInset();
 
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const backgroundUrl = backgroundMedia?.url || fallbackBackgroundUrl;
         if (!backgroundUrl) return;
-        const topVisualLayer = registerLumeTopVisualLayer({
+        const topVisualLayer = registerKongdesktopTopVisualLayer({
             canvas,
             order: 10,
             role: 'effect',
@@ -555,7 +555,7 @@ export const RainWindowCanvas: React.FC<RainWindowCanvasProps> = ({
             ref={canvasRef}
             data-lumenic-liquid-glass-scene-effect
             className="absolute inset-x-0 bottom-0 w-full pointer-events-none"
-            style={getLumeFullBleedLayerStyle(topInset)}
+            style={getKongdesktopFullBleedLayerStyle(topInset)}
         />
     );
 };

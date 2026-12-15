@@ -88,7 +88,7 @@ Run from repository root, with the existing reference dependencies installed:
 ```powershell
 node native-rebuild/ui/tools/extract-music-gallery.mjs H:/refactor/history/lume1.0.1/third_party/folia-major/upstream
 node native-rebuild/ui/tools/extract-music-gallery.mjs H:/refactor/history/lume1.0.1/third_party/folia-major/upstream --check
-$env:LUME_JSDOM_PATH='H:/refactor/history/lume1.0.1/src/vscode-windhawk-ui/node_modules/jsdom/lib/api.js'
+$env:KONGDESKTOP_JSDOM_PATH='H:/refactor/history/lume1.0.1/src/vscode-windhawk-ui/node_modules/jsdom/lib/api.js'
 node --test native-rebuild/ui/tests/music-gallery*.js
 ```
 

@@ -15,7 +15,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 struct IslandCountdownSettings {
     std::string title;
     int date = 0;

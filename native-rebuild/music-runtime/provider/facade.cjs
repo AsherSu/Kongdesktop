@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const { requestCancelled } = require('./request-context.cjs');
 
-// Translate Lume's small public contract while keeping Folia songs, keys and routing metadata private.
+// Translate Kongdesktop's small public contract while keeping Folia songs, keys and routing metadata private.
 const PROVIDERS = new Set(['netease', 'qq', 'kugou', 'qishui']);
 const ACTIONS = new Set(['home', 'explore', 'playlist', 'search', 'favorites', 'recent', 'likes',
     'like', 'createPlaylist', 'addToPlaylist', 'resolve', 'lyrics']);
@@ -75,8 +75,8 @@ function createFacade({ providers, mediaUrl, store }) {
         return { id: key, title: pageText(song.name), artist: pageText(artists),
             album: pageText(song.album?.name), artwork: image(song.album?.coverUrl),
             duration: Math.max(0, Math.min(604800, Number(song.durationMs) / 1000 || 0)), source: `online:${key}`,
-            vipRequired: song.sourceRef.providerData?.lumeVipRequired === true || Number(song.fee) === 1 || Number(song.fee) === 4,
-            ...(song.sourceRef.providerData?.lumeMembershipBadge ? { membershipBadge: song.sourceRef.providerData.lumeMembershipBadge } : {}) };
+            vipRequired: song.sourceRef.providerData?.kongdesktopVipRequired === true || Number(song.fee) === 1 || Number(song.fee) === 4,
+            ...(song.sourceRef.providerData?.kongdesktopMembershipBadge ? { membershipBadge: song.sourceRef.providerData.kongdesktopMembershipBadge } : {}) };
     };
     const keepCollection = (id, raw) => {
         if (requestCancelled()) fail('cancelled');

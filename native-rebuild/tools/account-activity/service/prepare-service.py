@@ -1,4 +1,4 @@
-"""Apply the activity observer to an isolated copy of Lume Account Web.
+"""Apply the activity observer to an isolated copy of Kongdesktop Account Web.
 
 The input and output must both be on a local staging host. This script does
 not connect to production, build an image, or deploy anything.

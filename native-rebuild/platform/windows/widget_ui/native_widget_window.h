@@ -5,7 +5,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 // Create: 新建 in the right-click menu asks for another widget of this kind.
 enum class WidgetAction { Close,Settings,Reset,Lock,Liquid,Frosted,Bounds,Refresh,Solid,Transparent,Create,Acrylic };
 struct WidgetWindowPorts {
@@ -15,7 +15,7 @@ struct WidgetWindowPorts {
     std::function<void()> materialChanged;
     // Optional feature input/timer handling; common lifecycle cannot be intercepted.
     std::function<std::optional<LRESULT>(HWND,UINT,WPARAM,LPARAM)> event={};
-    std::function<std::vector<LumeMaterialPanel>(float,float)> panels={};
+    std::function<std::vector<KongdesktopMaterialPanel>(float,float)> panels={};
     std::function<bool(float,float)> interactiveAt={};
     bool canRefresh=false;
     bool canDropFiles=false;

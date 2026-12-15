@@ -15,14 +15,14 @@
 #include <filesystem>
 #include <iomanip>
 
-using namespace lume::platform::windows;
-using namespace lume::platform::windows::minimize_detail;
+using namespace kongdesktop::platform::windows;
+using namespace kongdesktop::platform::windows::minimize_detail;
 namespace {
 constexpr UINT Action=WM_APP+180;
 constexpr UINT_PTR FirstPaintTimer=1;
-constexpr wchar_t FirstShowCloaked[]=L"Lume.Fixture.FirstShowCloaked";
-constexpr wchar_t AuxiliaryWindow[]=L"Lume.Fixture.AuxiliaryWindow";
-constexpr wchar_t WasActivated[]=L"Lume.Fixture.WasActivated";
+constexpr wchar_t FirstShowCloaked[]=L"Kongdesktop.Fixture.FirstShowCloaked";
+constexpr wchar_t AuxiliaryWindow[]=L"Kongdesktop.Fixture.AuxiliaryWindow";
+constexpr wchar_t WasActivated[]=L"Kongdesktop.Fixture.WasActivated";
 struct AtomicCreationState {volatile LONG pid=0;DWORD low=0,high=0;BOOL member=FALSE;};
 HANDLE observedJob=nullptr,observedProcess=nullptr;
 bool memberAtCreation=false,failExitWait=false;
@@ -104,7 +104,7 @@ int StalledInitializationHost() {
     return 13;
 }
 void AtomicCreationCrashRegression(const std::filesystem::path& executable,const std::filesystem::path& directory) {
-    const auto name=L"Local\\Lume.Minimize.AtomicFixture."+std::to_wstring(GetCurrentProcessId())+
+    const auto name=L"Local\\Kongdesktop.Minimize.AtomicFixture."+std::to_wstring(GetCurrentProcessId())+
         L"."+std::to_wstring(GetTickCount64());
     HANDLE mapping=CreateFileMappingW(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,sizeof(AtomicCreationState),name.c_str());
     auto* state=mapping ? static_cast<AtomicCreationState*>(
@@ -140,12 +140,12 @@ void AtomicCreationCrashRegression(const std::filesystem::path& executable,const
 }
 void InitializationOwnerCrashRegression(const std::filesystem::path& executable) {
     const auto directory=std::filesystem::temp_directory_path()/
-        (L"LumeMinimizeInitialization-"+std::to_wstring(GetCurrentProcessId())+L"-"+
+        (L"KongdesktopMinimizeInitialization-"+std::to_wstring(GetCurrentProcessId())+L"-"+
          std::to_wstring(GetTickCount64()));
     std::error_code error;
     Check(std::filesystem::create_directory(directory,error),"create isolated initialization fixture");
-    const auto fixture=directory/(L"LumeMinimizeHost"+std::to_wstring(NativeBits)+L".exe");
-    const auto library=directory/(L"LumeMinimizeHook"+std::to_wstring(NativeBits)+L".dll");
+    const auto fixture=directory/(L"KongdesktopMinimizeHost"+std::to_wstring(NativeBits)+L".exe");
+    const auto library=directory/(L"KongdesktopMinimizeHook"+std::to_wstring(NativeBits)+L".dll");
     Check(CopyFileW(executable.c_str(),fixture.c_str(),TRUE),"copy non-graphical owned Host fixture");
     HANDLE placeholder=CreateFileW(library.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
     Check(placeholder!=INVALID_HANDLE_VALUE,"create fixture-only payload sentinel");
@@ -196,7 +196,7 @@ void ShutdownLeaseRegression(const std::wstring& payloadDirectory) {
     scope.requireBothArchitectures=false;scope.directory=payloadDirectory;
     MinimizeAnimationTimings timings;timings.stopTimeoutMs=HostDrainTimeoutMs+250;
     MinimizeAnimationRuntime runtime(scope,timings);
-    lume::minimize_animation::Preferences settings;settings.enabled=true;
+    kongdesktop::minimize_animation::Preferences settings;settings.enabled=true;
     Check(runtime.Start(settings),"start thread-scoped shutdown fixture without creating windows");
     HANDLE mapping=OpenFileMappingW(FILE_MAP_ALL_ACCESS,FALSE,ObjectName(NativeBits,L"Control").c_str());
     auto* state=mapping ? static_cast<SharedControl*>(
@@ -233,7 +233,7 @@ void RetainedOwnershipRegression(const std::wstring& payloadDirectory) {
     scope.threadId=GetCurrentThreadId();scope.processId=GetCurrentProcessId();
     scope.requireBothArchitectures=false;scope.directory=payloadDirectory;
     MinimizeAnimationTimings timings;timings.stopTimeoutMs=30;timings.finalExitTimeoutMs=50;timings.waitSliceMs=1;
-    lume::minimize_animation::Preferences settings;settings.enabled=true;
+    kongdesktop::minimize_animation::Preferences settings;settings.enabled=true;
     HANDLE mapping=nullptr,host=nullptr;SharedControl* state=nullptr;
     {
         MinimizeAnimationRuntime runtime(scope,timings);
@@ -313,9 +313,9 @@ struct ProcessResources {
             <<" sampled_working_peak_mib="<<peakWorking/MiB<<'\n';
     }
 };
-void MeasureEngine(MinimizeAnimationRuntime& runtime,lume::minimize_animation::Preferences settings,
-                   lume::minimize_animation::Engine engine,HWND target,HANDLE fixture) {
-    const char* label=engine==lume::minimize_animation::Engine::Modern ? "modern" : "classic";
+void MeasureEngine(MinimizeAnimationRuntime& runtime,kongdesktop::minimize_animation::Preferences settings,
+                   kongdesktop::minimize_animation::Engine engine,HWND target,HANDLE fixture) {
+    const char* label=engine==kongdesktop::minimize_animation::Engine::Modern ? "modern" : "classic";
     settings.engine=engine;settings.durationMs=180;settings.launch=false;
     Check(runtime.Configure(settings),"apply engine for real cross-process resource sample");
     RECT bounds{};Check(GetWindowRect(target,&bounds),"measure actual resource fixture dimensions");
@@ -373,7 +373,7 @@ struct Outline {
 };
 Outline FixtureOutline(RECT bounds) {
     const int w=bounds.right-bounds.left,h=bounds.bottom-bounds.top;
-    if (w<1 || h<1 || !lume::minimize_animation::SnapshotBytes(w,h)) return {};
+    if (w<1 || h<1 || !kongdesktop::minimize_animation::SnapshotBytes(w,h)) return {};
     BITMAPINFO info{};
     info.bmiHeader={sizeof(BITMAPINFOHEADER),w,-h,1,32,BI_RGB};
     HDC screen=GetDC(nullptr),dc=CreateCompatibleDC(screen);
@@ -436,7 +436,7 @@ LRESULT CALLBACK Fixture(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         HBRUSH brush=CreateSolidBrush(RGB(38,73,116));FillRect(dc,&r,brush);DeleteObject(brush);
         SetBkMode(dc,TRANSPARENT);SetTextColor(dc,RGB(255,255,255));
         if (!GetWindowLongPtrW(hwnd,GWLP_USERDATA))
-            DrawTextW(dc,L"Lume 跨进程动画测试窗口",-1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+            DrawTextW(dc,L"Kongdesktop 跨进程动画测试窗口",-1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
         if (msg==WM_PAINT) EndPaint(hwnd,&paint);
         return 0;
     }
@@ -459,7 +459,7 @@ LRESULT CALLBACK Fixture(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
                 ShowWindow(hwnd,SW_RESTORE);
                 break;
             case 16: {
-                const auto auxiliary=CreateWindowExW(0,L"LumeMinimizeFixture",L"Lume auxiliary window",
+                const auto auxiliary=CreateWindowExW(0,L"KongdesktopMinimizeFixture",L"Kongdesktop auxiliary window",
                     WS_OVERLAPPEDWINDOW,205,155,600,420,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
                 if (!auxiliary) return 0;
                 SetPropW(auxiliary,AuxiliaryWindow,LongToHandle(1));
@@ -479,7 +479,7 @@ LRESULT CALLBACK Fixture(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
             case 9: {
                 wchar_t title[256]{};GetWindowTextW(hwnd,title,256);
                 const auto nextTitle=std::wstring(title)+(l<0 ? L" blank" : L" launch");
-                HWND next=CreateWindowExW(0,L"LumeMinimizeFixture",nextTitle.c_str(),l ? WS_POPUP : WS_OVERLAPPEDWINDOW,
+                HWND next=CreateWindowExW(0,L"KongdesktopMinimizeFixture",nextTitle.c_str(),l ? WS_POPUP : WS_OVERLAPPEDWINDOW,
                     210,170,600,420,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
                 SetWindowLongPtrW(next,GWLP_USERDATA,l);
                 if (l>0) SetTimer(next,FirstPaintTimer,static_cast<UINT>(l),nullptr);
@@ -496,7 +496,7 @@ LRESULT CALLBACK Fixture(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
 }
 int Child(const wchar_t* title) {
     WNDCLASSW wc{};wc.lpfnWndProc=Fixture;wc.hInstance=GetModuleHandleW(nullptr);
-    wc.lpszClassName=L"LumeMinimizeFixture";RegisterClassW(&wc);
+    wc.lpszClassName=L"KongdesktopMinimizeFixture";RegisterClassW(&wc);
     HWND hwnd=CreateWindowExW(0,wc.lpszClassName,title,WS_OVERLAPPEDWINDOW,
         180,140,600,420,nullptr,nullptr,wc.hInstance,nullptr);
     if (!hwnd) return 2;
@@ -507,7 +507,7 @@ int Child(const wchar_t* title) {
 }
 int wmain(int argc,wchar_t** argv) {
     const auto executable=Executable();
-    if (argc==1 && executable.filename()==L"LumeMinimizeHost"+std::to_wstring(NativeBits)+L".exe")
+    if (argc==1 && executable.filename()==L"KongdesktopMinimizeHost"+std::to_wstring(NativeBits)+L".exe")
         return StalledInitializationHost();
     const bool atomicOwner=argc==4 && std::wstring(argv[1])==L"--atomic-owner";
     if (atomicOwner || (argc==3 && std::wstring(argv[1])==L"--initialization-owner")) {
@@ -523,7 +523,7 @@ int wmain(int argc,wchar_t** argv) {
             if (!crashAfterCreation) return 15;
         }
         MinimizeAnimationRuntime runtime(scope,{},ObservedApi());
-        lume::minimize_animation::Preferences settings;settings.enabled=true;
+        kongdesktop::minimize_animation::Preferences settings;settings.enabled=true;
         runtime.Start(settings);
         Sleep(INFINITE);
         return 14;
@@ -540,7 +540,7 @@ int wmain(int argc,wchar_t** argv) {
         return 0;
     }
     if (argc==2 && std::wstring(argv[1])==L"--help") {
-        std::cout<<"Usage: lume-minimize-animation-runtime-test [--payload-directory <directory>]\n"
+        std::cout<<"Usage: kongdesktop-minimize-animation-runtime-test [--payload-directory <directory>]\n"
                  <<"Tests its own "<<NativeBits<<"-bit Host/DLL using only a dedicated child GUI thread.\n"
                  <<"The test executable is also its own fixture; no extra fixture executable is needed.\n"
                  <<"--initialization-regression runs only the non-graphical owner-crash regression.\n"
@@ -558,7 +558,7 @@ int wmain(int argc,wchar_t** argv) {
         scope.threadId=std::wcstoul(argv[2],nullptr,10);scope.processId=std::wcstoul(argv[3],nullptr,10);
         scope.requireBothArchitectures=false;scope.directory=payloadDirectory;
         MinimizeAnimationRuntime runtime(scope);
-        lume::minimize_animation::Preferences settings;settings.enabled=true;settings.durationMs=2000;
+        kongdesktop::minimize_animation::Preferences settings;settings.enabled=true;settings.durationMs=2000;
         if (!runtime.Start(settings)) return 3;
         Sleep(INFINITE);
         return 0;
@@ -569,7 +569,7 @@ int wmain(int argc,wchar_t** argv) {
         RetainedOwnershipRegression(payloadDirectory);
     }
     wchar_t exe[32768]{};GetModuleFileNameW(nullptr,exe,32768);
-    const auto title=L"Lume minimize fixture "+std::to_wstring(GetCurrentProcessId());
+    const auto title=L"Kongdesktop minimize fixture "+std::to_wstring(GetCurrentProcessId());
     std::wstring command=L"\""+std::wstring(exe)+L"\" --child \""+title+L"\"";
     STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
     fixtureJob=CreateJobObjectW(nullptr,nullptr);
@@ -584,7 +584,7 @@ int wmain(int argc,wchar_t** argv) {
     ResumeThread(pi.hThread);
     CloseHandle(pi.hThread);
     HWND target=nullptr;
-    Check(Until([&]{target=FindWindowW(L"LumeMinimizeFixture",title.c_str());return target!=nullptr;}),
+    Check(Until([&]{target=FindWindowW(L"KongdesktopMinimizeFixture",title.c_str());return target!=nullptr;}),
           "fixture window appears");
     DWORD targetPid=0;const DWORD tid=GetWindowThreadProcessId(target,&targetPid);
     Check(targetPid==pi.dwProcessId && targetPid!=GetCurrentProcessId(),"fixture is another process");
@@ -606,7 +606,7 @@ int wmain(int argc,wchar_t** argv) {
     MinimizeAnimationScope scope;scope.threadId=tid;scope.processId=targetPid;scope.requireBothArchitectures=false;
     scope.directory=payloadDirectory;
     MinimizeAnimationRuntime runtime(scope);
-    lume::minimize_animation::Preferences settings;settings.enabled=true;settings.durationMs=180;
+    kongdesktop::minimize_animation::Preferences settings;settings.enabled=true;settings.durationMs=180;
     Check(!runtime.Snapshot().running && runtime.Snapshot().hostCount==0,"disabled has no host");
     if (dockMode) {
         settings.dockOnly=true;settings.close=true;settings.durationMs=400;
@@ -615,7 +615,7 @@ int wmain(int argc,wchar_t** argv) {
         MONITORINFO info{sizeof(info)};GetMonitorInfoW(monitor,&info);
         const RECT anchor{info.rcWork.right-100,info.rcWork.bottom-100,info.rcWork.right-44,info.rcWork.bottom-44};
         WNDCLASSW tileClass{};tileClass.lpfnWndProc=DefWindowProcW;tileClass.hInstance=GetModuleHandleW(nullptr);
-        tileClass.lpszClassName=L"LumeGenieTestTile";RegisterClassW(&tileClass);
+        tileClass.lpszClassName=L"KongdesktopGenieTestTile";RegisterClassW(&tileClass);
         HWND icon=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,tileClass.lpszClassName,L"Dock test slot",
             WS_POPUP|WS_VISIBLE,anchor.left,anchor.top,56,56,nullptr,nullptr,nullptr,nullptr);
         Check(icon!=nullptr,"create a visible fixture Dock icon");
@@ -660,7 +660,7 @@ int wmain(int argc,wchar_t** argv) {
                 const auto current=Read(shared->dockFrames);
                 if (current!=previous) {
                     if (action==9 && previous==first) {
-                        const auto next=FindWindowW(L"LumeMinimizeFixture",(title+L" launch").c_str());
+                        const auto next=FindWindowW(L"KongdesktopMinimizeFixture",(title+L" launch").c_str());
                         Check(next && !GetWindowLongPtrW(next,GWLP_USERDATA),"wait for actual first content");
                     }
                     const auto now=Timer::now();
@@ -673,7 +673,7 @@ int wmain(int argc,wchar_t** argv) {
                                 std::cout<<"mid-frame neck/shoulder="<<shape.neckRatio
                                          <<" deviation from straight sides="<<shape.curvature<<std::endl;
                                 pixelSeen=shape.neckRatio<.36 && shape.curvature>.065;
-                                HWND overlay=FindWindowW(dock_genie::OverlayClass,L"LumeDockGenie");
+                                HWND overlay=FindWindowW(dock_genie::OverlayClass,L"KongdesktopDockGenie");
                                 testedHit=overlay && WindowFromPhysicalPoint(shape.interior)!=overlay;
                             }
                         }
@@ -801,7 +801,7 @@ int wmain(int argc,wchar_t** argv) {
         const auto launches=Read(shared->launched);
         Check(publisher.RecordClick(clickProgram,0,anchor),"record Dock click for delayed first paint");
         play(9,"first-show after delayed first paint");
-        const auto launch=FindWindowW(L"LumeMinimizeFixture",(title+L" launch").c_str());
+        const auto launch=FindWindowW(L"KongdesktopMinimizeFixture",(title+L" launch").c_str());
         DWORD cloak=99;
         Check(GetPropW(launch,FirstShowCloaked)==LongToHandle(1) &&
               SUCCEEDED(DwmGetWindowAttribute(launch,DWMWA_CLOAKED,&cloak,sizeof(cloak))) &&
@@ -811,7 +811,7 @@ int wmain(int argc,wchar_t** argv) {
         Check(PostMessageW(target,Action,9,-1),"show window that supplies only blank captures");
         Check(Until([&]{return Read(shared->failed)>failed && !ActiveWorkers(*shared);}),
               "blank launch expires");
-        const auto blank=FindWindowW(L"LumeMinimizeFixture",(title+L" blank").c_str());
+        const auto blank=FindWindowW(L"KongdesktopMinimizeFixture",(title+L" blank").c_str());
         Check(IsWindowVisible(blank) && GetPropW(blank,FirstShowCloaked)==LongToHandle(1) &&
               SUCCEEDED(DwmGetWindowAttribute(blank,DWMWA_CLOAKED,&cloak,sizeof(cloak))) &&
               !cloak && Read(shared->dockFrames)==frames,"blank launch hands off to the visible native window without replay");
@@ -851,9 +851,9 @@ int wmain(int argc,wchar_t** argv) {
         DWORD cloaked=99;DwmGetWindowAttribute(target,DWMWA_CLOAKED,&cloaked,sizeof(cloaked));
         Check(!cloaked,"restore leaves child window visible at compositor");
     }
-    MeasureEngine(runtime,settings,lume::minimize_animation::Engine::Modern,target,pi.hProcess);
-    MeasureEngine(runtime,settings,lume::minimize_animation::Engine::Classic,target,pi.hProcess);
-    settings.engine=lume::minimize_animation::Engine::Classic;
+    MeasureEngine(runtime,settings,kongdesktop::minimize_animation::Engine::Modern,target,pi.hProcess);
+    MeasureEngine(runtime,settings,kongdesktop::minimize_animation::Engine::Classic,target,pi.hProcess);
+    settings.engine=kongdesktop::minimize_animation::Engine::Classic;
     Check(runtime.Configure(settings),"configure classic without restarting host");
     const auto classic=runtime.Snapshot();
     PostMessageW(target,Action,0,0);

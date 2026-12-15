@@ -2,12 +2,12 @@
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/radial/radial_shortcut.h"
 #include "platform/windows/radial/radial_window.h"
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetMenu.h"
 #include "platform/windows/screenshot/screenshot_editor.h"
 #include "vendor/nlohmann/json.hpp"
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 using namespace platform::windows;
 namespace {
 bool InputReleased(unsigned trigger){
@@ -131,15 +131,15 @@ struct RadialSession::Impl {
         }
         if(command==11||command==13){Hide();if(settings)settings(command==13);return;}
         const auto request=materialSelection;
-        if(request&&(command==7||command==8||command==9||command==LumeWidgetMenu::AcrylicCommand)){
+        if(request&&(command==7||command==8||command==9||command==KongdesktopWidgetMenu::AcrylicCommand)){
             request(command==7?ui::PageCommand::RadialMaterialNone:
-                command==8?ui::PageCommand::RadialLiquidGlass:command==LumeWidgetMenu::AcrylicCommand?ui::PageCommand::RadialAcrylic:ui::PageCommand::RadialFrostedGlass,window.Handle());return;
+                command==8?ui::PageCommand::RadialLiquidGlass:command==KongdesktopWidgetMenu::AcrylicCommand?ui::PageCommand::RadialAcrylic:ui::PageCommand::RadialFrostedGlass,window.Handle());return;
         }
         auto next=prefs;
         if(command==1)next.enabled=false;
         else if(command==8){next.acrylic=false;next.frosted=false;next.transparent=false;}
         else if(command==9){next.acrylic=false;next.frosted=true;next.transparent=false;}
-        else if(command==LumeWidgetMenu::AcrylicCommand){next.acrylic=true;next.frosted=next.transparent=false;}
+        else if(command==KongdesktopWidgetMenu::AcrylicCommand){next.acrylic=true;next.frosted=next.transparent=false;}
         else if(command==7){next.acrylic=false;next.frosted=false;next.transparent=true;}
         else if(command==10){next={};next.enabled=prefs.enabled;}
         else return;

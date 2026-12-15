@@ -8,8 +8,8 @@
 #include <functional>
 #include <memory>
 #include <vector>
-namespace lume::platform::windows { struct OrganizerLayout; }
-namespace lume::shell {
+namespace kongdesktop::platform::windows { struct OrganizerLayout; }
+namespace kongdesktop::shell {
 namespace detail {
 // Internal resource planning: visible icons first, nearby prefetch within the
 // existing cache budget. Collection capacity is independent of this window.

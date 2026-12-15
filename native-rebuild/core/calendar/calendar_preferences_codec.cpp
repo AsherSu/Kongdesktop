@@ -3,7 +3,7 @@
 #include <initializer_list>
 #include <utility>
 
-namespace lume::calendar {
+namespace kongdesktop::calendar {
 namespace {
 using settings::Reader;
 constexpr std::array kProfileThemes{Theme::Spacious, Theme::Split, Theme::Island, Theme::Todo,

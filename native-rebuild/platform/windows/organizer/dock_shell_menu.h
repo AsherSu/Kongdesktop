@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <cstdint>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 enum class DockShellMenuAction : unsigned {
     None, Unavailable, Pin, Unpin, CloseWindow, Settings, Options, Open,
     NewCollection, Remove, CloseDock, NoneMaterial, Liquid, Frosted, Acrylic,
@@ -62,7 +62,7 @@ inline bool AppendDockShellMenu(HMENU root,DockShellMenuOptions options,UINT com
     }
     ok=ok&&add(menu,A::Settings,L"Dock 设置",L"Dock settings")&&
         add(menu,A::CloseDock,L"关闭 Dock",L"Close Dock")&&
-        AppendMenuW(root,MF_POPUP,reinterpret_cast<UINT_PTR>(menu),L"LumeDesktop");
+        AppendMenuW(root,MF_POPUP,reinterpret_cast<UINT_PTR>(menu),L"Kongdesktop");
     if(!ok)DestroyMenu(menu);
     return ok;
 }

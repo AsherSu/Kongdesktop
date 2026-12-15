@@ -1,6 +1,6 @@
 import { resolveRainWindowTextureSize } from './rainWindowModel';
 
-// Extracted from the installed Lume 1.2.7 Rain Window theme.
+// Extracted from the installed Kongdesktop 1.2.7 Rain Window theme.
 // Only viewport reads are adapted to the host canvas so the settings preview can size correctly.
 const createRainWindowEffect = (function() {
   'use strict';

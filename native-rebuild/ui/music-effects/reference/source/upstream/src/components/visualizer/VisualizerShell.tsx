@@ -7,7 +7,7 @@ import { resolveThemeFontStack, resolveThemeFontWeight } from '../../utils/fontS
 import { type VisualizerSharedProps } from './definition';
 import VisualizerBackgroundRenderer from './backgrounds/VisualizerBackgroundRenderer';
 import VisualizerEffectLayer from './effects/VisualizerEffectLayer';
-import { getLumeEmbeddedTopInset } from './lumeTopVisualCompositor';
+import { getKongdesktopEmbeddedTopInset } from './kongdesktopTopVisualCompositor';
 import type { VisualizerEffectMode } from './effects/definition';
 
 // Shared outer shell for all visualizers.
@@ -186,7 +186,7 @@ const VisualizerShell = forwardRef<HTMLDivElement, VisualizerShellProps>(({
                         resolvedOnBack();
                     }}
                      className="absolute top-5 left-6 z-30 h-10 w-10 rounded-full flex items-center justify-center transition-colors backdrop-blur-md bg-black/20 hover:bg-white/10 text-white/60 pointer-events-auto"
-                     style={{ top: 32 + getLumeEmbeddedTopInset(), pointerEvents: 'auto' }}
+                     style={{ top: 32 + getKongdesktopEmbeddedTopInset(), pointerEvents: 'auto' }}
                 >
                     <ChevronLeft size={20} />
                 </motion.button>

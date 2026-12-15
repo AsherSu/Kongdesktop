@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace lume::application_settings {
+namespace kongdesktop::application_settings {
 DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
     try {
         const auto json = detail::ParseObject(bytes);
@@ -195,14 +195,14 @@ StartupEntryKind ClassifyStartupEntry(const StartupEntry& entry, std::wstring_vi
         const auto directoryEnd = path.find_last_of(L"\\/");
         const auto name = path.substr(directoryEnd + 1);
         // 只接受已核实的旧版文件名及单短横线参数，不猜测其他历史命令。
-        if (SamePath(name, L"lume.exe") && arguments == L" -tray-only") {
+        if (SamePath(name, L"kongdesktop.exe") && arguments == L" -tray-only") {
             const auto executableEnd = executable.find_last_of(L"\\/");
             if (executableEnd != std::wstring_view::npos &&
                 SamePath(path.substr(0, directoryEnd + 1), executable.substr(0, executableEnd + 1)))
                 return StartupEntryKind::Legacy;
             return StartupEntryKind::OtherInstallation;
         }
-        if (SamePath(name, L"LumeShell.exe") && arguments == L" --tray-only")
+        if (SamePath(name, L"KongdesktopShell.exe") && arguments == L" --tray-only")
             return StartupEntryKind::OtherInstallation;
     } catch (...) {}
     return StartupEntryKind::Foreign;

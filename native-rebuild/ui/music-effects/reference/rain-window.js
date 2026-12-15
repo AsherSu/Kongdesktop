@@ -577,7 +577,7 @@ var createRainWindowEffect = function(canvas, resources, settings) {
           backgroundDirty = true;
           backgroundDirtyBlur = true;
         };
-        resources2.background.addEventListener?.("lume-glass-media-frame", onBackgroundFrame);
+        resources2.background.addEventListener?.("kongdesktop-glass-media-frame", onBackgroundFrame);
         frame = requestAnimationFrame(render);
         var onResize = function() {
           resizePending = true;
@@ -593,7 +593,7 @@ var createRainWindowEffect = function(canvas, resources, settings) {
         running = false;
         cleanup = true;
         cancelAnimationFrame(frame);
-        resources2.background.removeEventListener?.("lume-glass-media-frame", onBackgroundFrame);
+        resources2.background.removeEventListener?.("kongdesktop-glass-media-frame", onBackgroundFrame);
         if (resizeObserver) resizeObserver.disconnect();
         if (onResize) window.removeEventListener("resize", onResize);
         if (gl) gl.getExtension("WEBGL_lose_context")?.loseContext();

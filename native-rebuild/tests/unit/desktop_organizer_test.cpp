@@ -7,13 +7,13 @@
 #include <functional>
 #include <iostream>
 namespace {
-using namespace lume;
+using namespace kongdesktop;
 bool passed=true;
 void Check(bool ok,const char* reason){if(!ok){passed=false;std::cerr<<"FAIL: "<<reason<<'\n';}}
 HWND OrganizerWindow(){
     HWND result=nullptr;EnumThreadWindows(GetCurrentThreadId(),[](HWND hwnd,LPARAM data)->BOOL{
         wchar_t title[80]{};GetWindowTextW(hwnd,title,80);
-        if (std::wstring(title) == L"Lume 图标收纳") {
+        if (std::wstring(title) == L"Kongdesktop 图标收纳") {
             *reinterpret_cast<HWND*>(data) = hwnd;
         }
         return TRUE;
@@ -147,7 +147,7 @@ int main(int argc,char** argv){
     const bool narrow=argc==2&&std::string(argv[1])=="--narrow";
     const bool split=argc==2&&std::string(argv[1])=="--instances-split";
     const bool merged=argc==2&&std::string(argv[1])=="--instances-merged";
-    if(argc!=1&&!narrow&&!split&&!merged){std::cerr<<"Usage: lume-desktop-organizer-test [--narrow | --instances-split | --instances-merged]\n";return 2;}
+    if(argc!=1&&!narrow&&!split&&!merged){std::cerr<<"Usage: kongdesktop-desktop-organizer-test [--narrow | --instances-split | --instances-merged]\n";return 2;}
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     wchar_t executable[32768]{};GetModuleFileNameW(nullptr,executable,32768);
     const auto root=std::filesystem::path(executable).parent_path()/L"desktop-organizer-artifacts"/std::to_wstring(GetCurrentProcessId());

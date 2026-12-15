@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 namespace {
-using namespace lume::platform::windows;
+using namespace kongdesktop::platform::windows;
 std::wstring expectedOpenPath;
 std::wstring expectedWorkingDirectory;
 bool shellOpenSucceeds=true;
@@ -47,7 +47,7 @@ bool CountShellHostChildren(unsigned& count) {
     PROCESSENTRY32W entry{sizeof(entry)};
     if(Process32FirstW(snapshot,&entry))do {
         if(entry.th32ParentProcessID==GetCurrentProcessId()&&
-           _wcsicmp(entry.szExeFile,L"LumeIconHost.exe")==0)++count;
+           _wcsicmp(entry.szExeFile,L"KongdesktopIconHost.exe")==0)++count;
     }while(Process32NextW(snapshot,&entry));
     const auto error=GetLastError();CloseHandle(snapshot);
     return error==ERROR_NO_MORE_FILES;
@@ -167,7 +167,7 @@ void VerifyShellContextMenuSupport(const std::filesystem::path& directory,const 
     ProbeShellContextMenu(helper,{L"::{645FF040-5081-101B-9F08-00AA002F954E}"},"Dock Recycle Bin menu",0,true);
     ProbeShellContextMenu(helper,{L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"},"Dock This PC menu",0,true);
 }
-constexpr auto WorkingDirectoryProbe=L"LUME_TEST_SHELL_CWD_RESULT";
+constexpr auto WorkingDirectoryProbe=L"KONGDESKTOP_TEST_SHELL_CWD_RESULT";
 int RecordWorkingDirectoryProbe(const wchar_t* output) {
     std::wstring directory(32768,L'\0');
     const auto length=GetCurrentDirectoryW(static_cast<DWORD>(directory.size()),directory.data());
@@ -211,7 +211,7 @@ void VerifyRealWorkingDirectories(const std::filesystem::path& directory,const s
 }
 void VerifyShortcutPixels(const std::wstring& target,const std::wstring& fixture,const std::atomic_bool& cancelled) {
     IconFiles files(std::filesystem::temp_directory_path()/
-        (L"lume-organizer-icons-"+std::to_wstring(GetCurrentProcessId())));
+        (L"kongdesktop-organizer-icons-"+std::to_wstring(GetCurrentProcessId())));
     const auto iconPath=files.directory/L"custom.ico",shortcutPath=files.directory/L"custom.lnk";
     WriteIcon(iconPath);WriteShortcut(shortcutPath,target,iconPath.wstring());
     const auto internetShortcut=files.directory/L"steam game.url";
@@ -319,12 +319,12 @@ int main(int argc,char** argv) {
     // A fresh helper starts without COM. Verify initialization before handing
     // a folder/shortcut to the Shell, and balanced cleanup on both outcomes.
     IconFiles folderFixture(std::filesystem::temp_directory_path()/
-        (L"lume-folder-open-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())));
+        (L"kongdesktop-folder-open-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64())));
     if(argc==2&&std::string_view(argv[1])=="--shell-context-menu"){
         wchar_t executable[32768]{};
         const DWORD length=GetModuleFileNameW(nullptr,executable,ARRAYSIZE(executable));
         Check(length&&length<ARRAYSIZE(executable),"context-menu probe executable path");
-        const auto helper=std::filesystem::path(executable).parent_path()/L"lume-organizer-icon-fixture.exe";
+        const auto helper=std::filesystem::path(executable).parent_path()/L"kongdesktop-organizer-icon-fixture.exe";
         VerifyShellContextMenuSupport(folderFixture.directory,helper.wstring());
         std::cout<<"organizer Windows Shell context-menu queries passed\n";
         return 0;
@@ -365,13 +365,13 @@ int main(int argc,char** argv) {
         expectedWorkingDirectory.clear();
     });
     openThread.join();
-    using namespace lume::platform::windows;
+    using namespace kongdesktop::platform::windows;
     wchar_t executable[32768]{},windows[32768]{};
     Check(GetModuleFileNameW(nullptr,executable,32768)>0&&GetWindowsDirectoryW(windows,32768)>0,"fixture paths");
     const auto root=std::filesystem::path(executable).parent_path();
     if(argc>1)return ProbeIcons(root);
     VerifyRealWorkingDirectories(folderFixture.directory,executable);
-    const auto fixture=(root/L"lume-organizer-icon-fixture.exe").wstring();
+    const auto fixture=(root/L"kongdesktop-organizer-icon-fixture.exe").wstring();
     const auto actual=std::wstring(windows)+L"\\explorer.exe";
     std::atomic_bool cancelled{false};
     Check(SUCCEEDED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)),"COM for isolated shortcut fixture");

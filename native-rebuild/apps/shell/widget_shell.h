@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 // What a one-window desktop widget (the tomato timer, the countdown) has in
 // common: its window, where it is and which material it has, saved in the
 // shared widget format; enabling, closing, locking and the rollback when a
@@ -192,4 +192,4 @@ private:
     uint32_t glassScope_ = 0;
     platform::windows::NativeWidgetWindow window_;
 };
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace {
-using namespace lume;
+using namespace kongdesktop;
 using Json = nlohmann::json;
 using ui::PageCommand;
 namespace layer = platform::windows::window_layer;
@@ -60,7 +60,7 @@ std::vector<HWND> IslandWindows() {
     std::vector<HWND> result;
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM data) -> BOOL {
         wchar_t name[80]{}; GetClassNameW(window, name, 80);
-        if (std::wstring(name) == L"LumeWindowsDynamicIsland")
+        if (std::wstring(name) == L"KongdesktopWindowsDynamicIsland")
             reinterpret_cast<std::vector<HWND>*>(data)->push_back(window);
         return TRUE;
     }, reinterpret_cast<LPARAM>(&result));
@@ -75,6 +75,15 @@ void Pump(unsigned milliseconds) {
         }
         MsgWaitForMultipleObjects(0, nullptr, FALSE, 5, QS_ALLINPUT);
     } while (GetTickCount64() < end);
+}
+// The idle capsule is topmost too. Distinguish notification content by
+// its rendered height (62 DIPs or expanded detail versus the idle pill).
+bool NoticeShown(HWND window) {
+    Pump(180);
+    RECT area{};
+    Check(Overlay(window) && IsWindowVisible(window) && GetClientRect(window,&area),
+          "the island stays visible and topmost between notifications");
+    return area.bottom > MulDiv(48,static_cast<int>(std::lround(GetDpiForWindow(window)*1.2f)),96);
 }
 void ClickMiddle(HWND window) {
     RECT area{}; Check(GetClientRect(window, &area) != FALSE, "notification has a client area");
@@ -109,7 +118,7 @@ void NoOtherWidgetWindow() {
 }
 std::vector<HWND> NotificationDispatchers() {
     std::vector<HWND> result; HWND previous = nullptr;
-    while ((previous = FindWindowExW(HWND_MESSAGE, previous, L"LumeIslandNotificationDispatch", nullptr)) != nullptr) {
+    while ((previous = FindWindowExW(HWND_MESSAGE, previous, L"KongdesktopIslandNotificationDispatch", nullptr)) != nullptr) {
         DWORD process = 0;
         const auto thread = GetWindowThreadProcessId(previous, &process);
         if (process == GetCurrentProcessId() && thread == GetCurrentThreadId()) result.push_back(previous);
@@ -208,9 +217,9 @@ void CheckSquidwardPresentation(layer::Context& policy) {
     Saved(session, "offWorkStyle", "squidward"); Saved(session, "offWorkEnabled", true);
     Check(!session.Running() && voiceStarts == 0, "saved voice choices alone create no island or audio");
     session.HandlePage(PageCommand::IslandEnable); session.HandlePage(PageCommand::IslandAutoHideOff);
-    const auto mirrored = [&](bool overlay, const char* stage) {
+    const auto mirrored = [&](bool notice, const char* stage) {
         const auto windows = IslandWindows();
-        std::cout << "VOICE_STAGE " << stage << " windows=" << windows.size() << " expectedOverlay=" << overlay
+        std::cout << "VOICE_STAGE " << stage << " windows=" << windows.size() << " expectedNotice=" << notice
             << " starts=" << voiceStarts << " stops=" << voiceStops << " day=" << context.localDay
             << " minute=" << context.minuteOfDay << " second=" << context.secondOfMinute << '\n';
         Check(windows.size() == 2 && State(session)["screen"] == 0, "all-screen policy creates exactly two isolated native islands");
@@ -218,7 +227,7 @@ void CheckSquidwardPresentation(layer::Context& policy) {
             std::cout << "VOICE_WINDOW " << stage << " handle=" << window << " overlay=" << Overlay(window)
                 << " visible=" << IsWindowVisible(window) << " exStyle=" << GetWindowLongPtrW(window, GWL_EXSTYLE)
                 << " suppressed=" << layer::Suppressed(window) << '\n';
-            Check(Overlay(window) == overlay, "both native mirrors share the expected notification layer");
+            Check(NoticeShown(window) == notice, "both native mirrors show the expected content");
         }
     };
     mirrored(false, "before-trigger");
@@ -274,7 +283,7 @@ void CheckSquidwardPresentation(layer::Context& policy) {
     const auto protectedWindows = IslandWindows();
     Check(protectedWindows.size() == 2, "fullscreen protection preserves both native window lifetimes");
     for (const auto window : protectedWindows)
-        Check(!IsWindowVisible(window) && layer::Suppressed(window), "fullscreen protection hides and suppresses both native mirrors");
+        Check(Overlay(window) && IsWindowVisible(window) && !layer::Suppressed(window), "fullscreen keeps both pinned islands visible");
     Check(!voicePlaying && voiceStops == 4, "fullscreen protection cancels the two live mirrors with one shared voice stop");
     policy.allDisplays = false; layer::Refresh();
     for (const auto window : IslandWindows()) SendMessageW(window, WM_TIMER, 1, 0);
@@ -316,7 +325,7 @@ void CheckSquidwardPresentation(layer::Context& policy) {
     context.secondOfMinute=55;context.nowMs+=1000;session.PollNotifications();
     mirrored(true,"retimed-again-same-day");
     Check(voiceStarts==6&&voiceStops==5&&voicePlaying,
-        "a second distinct time on the same day also starts once without restarting Lume");
+        "a second distinct time on the same day also starts once without restarting Kongdesktop");
     Saved(session,"offWorkTime","18:00");
     Saved(session,"offWorkTime","18:01");
     Saved(session,"offWorkTime","18:02");
@@ -477,8 +486,8 @@ void Scenario() {
         session.HandlePage(PageCommand::IslandEnable); session.HandlePage(PageCommand::IslandAutoHideOff);
         Check(session.Running() && Notifications(session)["runtime"]["care"] == "active", "explicit island enable starts saved care policy");
         HWND window = session.Handle(); const HWND foreground = GetForegroundWindow();
-        Check(!Overlay(window), "idle island keeps its selected desktop layer");
-        Advance(session, context, 14); Check(!Overlay(window), "no care reminder before the configured interval");
+        Check(Overlay(window), "idle island is pinned above applications");
+        Advance(session, context, 14); Check(!NoticeShown(window), "no care reminder before the configured interval");
         const auto savedFile = files.values.at("notification-session-notifications.json");
         files.fail = true; state = Set(session, "waterIntervalMinutes", 240);
         Check(state["saved"] == false && state["error"] == "save" && state["preferences"]["waterIntervalMinutes"] == 15 &&
@@ -496,7 +505,7 @@ void Scenario() {
         Check(NotificationDispatchers().empty(), "a failed message opt-in cannot create a receiver dispatcher");
         NoMessaging(state); files.fail = false;
         Advance(session, context, 1);
-        Check(Overlay(window) && GetForegroundWindow() == foreground, "confirmed care timer reaches a real native transient notice without activation");
+        Check(NoticeShown(window) && GetForegroundWindow() == foreground, "confirmed care timer reaches a real native transient notice without activation");
         const auto beforeCareRead = files.values;
         Pump(180); ClickMiddle(window);
         Check(Overlay(window) && State(session)["expanded"] == true && GetForegroundWindow() == foreground,
@@ -504,21 +513,21 @@ void Scenario() {
         Check(todoFinds == 0 && todoMutations == 0 && weatherSettings == 0 && files.values == beforeCareRead,
             "reading care details neither enters todo history nor opens settings or changes preferences");
         session.HandlePage(PageCommand::IslandCollapse);
-        Check(!Overlay(window) && State(session)["expanded"] == false,
-            "explicit collapse closes care details and restores the configured desktop layer");
+        Check(!NoticeShown(window) && State(session)["expanded"] == false,
+            "explicit collapse closes care details and restores the idle capsule");
         session.HandlePage(PageCommand::IslandExpand);
         SendMessageW(window, WM_MOUSEWHEEL, MAKEWPARAM(0, static_cast<WORD>(-WHEEL_DELTA)), 0); Pump(180);
         Check(todoFinds == 0 && todoMutations == 0, "care notifications never enter todo lookup, history or mutations");
         session.HandlePage(PageCommand::IslandCollapse);
-        Advance(session, context, 15); Check(Overlay(window), "next interval can display another transient notice");
+        Advance(session, context, 15); Check(NoticeShown(window), "next interval can display another transient notice");
         session.HandlePage(PageCommand::IslandDisable);
         state = Notifications(session);
         Check(!IsWindow(window) && !session.Running() && state["runtime"]["islandEnabled"] == false &&
             state["runtime"]["care"] == "island-off", "disabling the island clears the notice and reports island-off");
         Advance(session, context, 120);
         session.HandlePage(PageCommand::IslandEnable); window = session.Handle();
-        Check(!Overlay(window), "reenabling never replays the old visible notice or missed intervals");
-        Advance(session, context, 14); Check(!Overlay(window), "reenabled care starts a fresh full interval");
+        Check(!NoticeShown(window), "reenabling never replays the old visible notice or missed intervals");
+        Advance(session, context, 14); Check(!NoticeShown(window), "reenabled care starts a fresh full interval");
         Saved(session, "waterEnabled", false);
 
         Saved(session, "weatherSevere", false); Saved(session, "weatherTemperatureDrop", false);
@@ -535,7 +544,7 @@ void Scenario() {
         context.weather.hourly[1] = {L"13", 23, 61, true};
         context.weatherAgeMs = 0; context.weatherRevision = 1;
         session.PollNotifications();
-        Check(Notifications(session)["runtime"]["weather"] == "active" && Overlay(window),
+        Check(Notifications(session)["runtime"]["weather"] == "active" && NoticeShown(window),
             "fresh actual hourly weather reaches the native notification surface");
         const auto beforeWeatherRead = files.values;
         Pump(180); ClickMiddle(window);
@@ -543,14 +552,14 @@ void Scenario() {
             todoFinds == 0 && todoMutations == 0 && files.values == beforeWeatherRead,
             "weather notice click reads its island detail without settings, todo access or preference changes");
         session.HandlePage(PageCommand::IslandCollapse);
-        Check(!Overlay(window) && State(session)["expanded"] == false && weatherSettings == 0,
+        Check(!NoticeShown(window) && State(session)["expanded"] == false && weatherSettings == 0,
             "explicit collapse closes weather details without opening weather settings");
         const auto consumerCalls = weatherConsumers.size();
         files.fail = true; state = Set(session, "weatherRain", false);
         Check(state["saved"] == false && state["preferences"]["weatherRain"] == true &&
             weatherConsumers.size() == consumerCalls && weatherConsumers.back(), "failed weather disable keeps the confirmed shared consumer");
         files.fail = false; Saved(session, "weatherRain", false);
-        Check(!weatherConsumers.back() && Notifications(session)["runtime"]["weather"] == "off" && !Overlay(window),
+        Check(!weatherConsumers.back() && Notifications(session)["runtime"]["weather"] == "off" && !NoticeShown(window),
             "successful weather disable releases its consumer and clears pending notices");
         Saved(session, "weatherRain", true);
         Check(weatherConsumers.back(), "weather consumer can be enabled again");
@@ -563,10 +572,10 @@ void Scenario() {
         Saved(session, "offWorkTime", "18:00"); Saved(session, "offWorkEnabled", true);
         context.minuteOfDay = 17 * 60 + 59;
         session.HandlePage(PageCommand::IslandEnable); window = session.Handle();
-        Check(!Overlay(window) && Notifications(session)["preferences"]["offWorkEnabled"] == true,
+        Check(!NoticeShown(window) && Notifications(session)["preferences"]["offWorkEnabled"] == true,
             "confirmed work reminder waits for its configured time on the enabled island");
         Advance(session, context, 1);
-        Check(Overlay(window) && defaultVoiceCalls == 0, "configured default end-of-work time reaches the native surface silently");
+        Check(NoticeShown(window) && defaultVoiceCalls == 0, "configured default end-of-work time reaches the native surface silently");
         const auto beforeWorkRead = files.values;
         Pump(180); ClickMiddle(window);
         Check(Overlay(window) && State(session)["expanded"] == true && files.values == beforeWorkRead &&
@@ -575,7 +584,7 @@ void Scenario() {
         NoMessaging(Notifications(session));
         session.HandlePage(PageCommand::IslandCollapse);
         Advance(session, context, 1);
-        Check(!Overlay(window), "work reminder is not replayed on subsequent polls that day");
+        Check(!NoticeShown(window), "work reminder is not replayed on subsequent polls that day");
         session.HandlePage(PageCommand::IslandDisable);
         session.Shutdown(); session.PollNotifications();
         Check(!session.Running() && !session.HandleNotifications(LR"({"version":1,"scope":"island-notifications","action":"snapshot"})"),
@@ -590,7 +599,7 @@ void Scenario() {
 } // namespace
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    const auto name = L"LumeIslandNotificationSessionTest-" + std::to_wstring(GetCurrentProcessId());
+    const auto name = L"KongdesktopIslandNotificationSessionTest-" + std::to_wstring(GetCurrentProcessId());
     const HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop != nullptr, "create private desktop without switching user input");
     std::thread worker([&] {

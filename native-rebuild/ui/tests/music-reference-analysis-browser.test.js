@@ -8,18 +8,18 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 test('native analysis crosses the real iframe bridge without React churn or stale playback',
-  {skip:process.env.LUME_UI_BROWSER_TESTS!=='1',timeout:120000},async()=>{
+  {skip:process.env.KONGDESKTOP_UI_BROWSER_TESTS!=='1',timeout:120000},async()=>{
   const ui=fileURLToPath(new URL('..',import.meta.url));
   const evidence=path.resolve(ui,`../../build-artifacts/native-rebuild/music-analysis-${new Date().toISOString().replace(/[:.]/g,'-')}`);
   await mkdir(evidence,{recursive:true});
   const require=createRequire(import.meta.url);
   const runtime=path.join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
-  const {chromium}=require(process.env.LUME_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
+  const {chromium}=require(process.env.KONGDESKTOP_PLAYWRIGHT_DIR||path.join(runtime,'playwright'));
   const {PNG}=require(path.join(runtime,'pngjs'));
   const cover=new PNG({width:16,height:16});
   cover.data.fill(255);
   const coverBytes=PNG.sync.write(cover);
-  const coverUrls=['https://y.gtimg.cn/__lume-test-cover.png',
+  const coverUrls=['https://y.gtimg.cn/__kongdesktop-test-cover.png',
     'http://127.0.0.1:49123/'+'a'.repeat(64)+'/media.png'];
   const root=path.resolve(ui);
   const server=createServer(async(req,res)=>{
@@ -59,7 +59,7 @@ test('native analysis crosses the real iframe bridge without React churn or stal
         };
         window.testDeltas=[];
         addEventListener('message',event=>{
-          if(event.data?.type==='lume-lyric-stage')testDeltas.push(event.data.state);
+          if(event.data?.type==='kongdesktop-lyric-stage')testDeltas.push(event.data.state);
         });
         window.testPixels=()=>{
           const canvas=document.querySelector('canvas');
@@ -76,7 +76,7 @@ test('native analysis crosses the real iframe bridge without React churn or stal
         window.fixture={lines:Array.from({length:8},(_,i)=>({startTime:i*6,endTime:i*6+6,
           fullText:['A melody through the night','The morning comes in quietly'][i%2],
           words:[],translation:''})),
-          current:{id:'analysis-fixture',source:'online:analysis-fixture',title:'Measured sound',artist:'Lume',album:'Reference',
+          current:{id:'analysis-fixture',source:'online:analysis-fixture',title:'Measured sound',artist:'Kongdesktop',album:'Reference',
             artwork:'assets/music/forest.webp'},
           currentTime:13,activeLineIndex:2,duration:48,playing:true,visible:true,
           analysis:{energy:0,bins:Array(32).fill(0)}};

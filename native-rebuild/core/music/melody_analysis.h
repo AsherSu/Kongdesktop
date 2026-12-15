@@ -4,7 +4,7 @@
 #include <functional>
 #include <vector>
 
-namespace lume::music {
+namespace kongdesktop::music {
 
 // Lead-melody pitch track and beat grid of a whole song, for the 音符律动
 // lyric style. Pitch uses harmonic-summation salience (Salamon & Gómez style)
@@ -23,4 +23,4 @@ struct MelodyAnalysis {
 MelodyAnalysis AnalyzeMelody(const std::vector<float>& mono, double rate,
                              const std::function<bool()>& cancelled = {});
 
-}  // namespace lume::music
+}  // namespace kongdesktop::music

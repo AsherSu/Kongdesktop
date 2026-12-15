@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <array>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 // Dock-only policy: no application window may be below the Dock. Other desktop
 // widgets retain their existing direct-selection behavior.
 class DockDesktopLayer final {
@@ -31,4 +31,4 @@ private:
     std::array<HWINEVENTHOOK, 4> hooks_{};
     bool pending_ = false, covered_ = false, fallback_ = false, summoned_ = false, summonFullscreenBypass_ = false;
 };
-}  // namespace lume::platform::windows
+}  // namespace kongdesktop::platform::windows

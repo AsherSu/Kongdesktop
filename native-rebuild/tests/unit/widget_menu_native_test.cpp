@@ -1,4 +1,4 @@
-#include "platform/windows/widget_ui/LumeWidgetMenu.h"
+#include "platform/windows/widget_ui/KongdesktopWidgetMenu.h"
 #include "core/clock/clock_types.h"
 
 #include <windows.h>
@@ -22,7 +22,7 @@ BOOL CALLBACK FindMenu(HWND window, LPARAM data)
 	auto* probe = reinterpret_cast<Probe*>(data);
 	wchar_t className[64]{};
 	GetClassNameW(window, className, _countof(className));
-	if (std::wcscmp(className, L"LumeWidgetMenuWindow") != 0) return TRUE;
+	if (std::wcscmp(className, L"KongdesktopWidgetMenuWindow") != 0) return TRUE;
 
 	RECT bounds{};
 	if (!GetWindowRect(window, &bounds) ||
@@ -69,7 +69,7 @@ int main()
 
 	Probe probe;
 	std::thread driver(DriveEscape, &probe);
-	const UINT result = LumeWidgetMenu::ShowActions(
+	const UINT result = KongdesktopWidgetMenu::ShowActions(
 		owner, POINT{ 32000, 32000 }, true, true, false, false,
 		false, true, false, true, false);
 	driver.join();
@@ -84,7 +84,7 @@ int main()
         ChildProbe menuProbe;menuProbe.owner=parent;
         EnumWindows([](HWND hwnd,LPARAM data)->BOOL{
             auto& current=*reinterpret_cast<ChildProbe*>(data);wchar_t name[64]{};GetClassNameW(hwnd,name,64);
-            if(std::wcscmp(name,L"LumeWidgetMenuWindow")==0&&GetWindow(hwnd,GW_OWNER)==current.owner){current.menu=hwnd;return FALSE;}
+            if(std::wcscmp(name,L"KongdesktopWidgetMenuWindow")==0&&GetWindow(hwnd,GW_OWNER)==current.owner){current.menu=hwnd;return FALSE;}
             return TRUE;
         },reinterpret_cast<LPARAM>(&menuProbe));
         return menuProbe.menu;
@@ -122,7 +122,7 @@ int main()
             if(HWND child=findOwned(root))PostMessageW(child,WM_KEYDOWN,VK_ESCAPE,1);
             if(IsWindow(root))PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
         });
-        const auto selected=LumeWidgetMenu::ShowOrganizer(owner,{200,200},childRow%2==0,childRow>=2,true,false);
+        const auto selected=KongdesktopWidgetMenu::ShowOrganizer(owner,{200,200},childRow%2==0,childRow>=2,true,false);
         menuDriver.join();
         if(selected==expected&&(childRow<0||openedChild))return true;
         std::cerr<<"FAIL organizer menu row "<<rootRow<<", child "<<childRow<<", opened submenu "<<openedChild
@@ -134,7 +134,7 @@ int main()
         organizerMenus=selectOrganizer(0,option,static_cast<UINT>(4+option))&&organizerMenus;
     organizerMenus=selectOrganizer(1,-1,3)&&organizerMenus;
     organizerMenus=selectOrganizer(2,0,8)&&organizerMenus;
-    organizerMenus=selectOrganizer(2,2,LumeWidgetMenu::OrganizerMaterialNone)&&organizerMenus;
+    organizerMenus=selectOrganizer(2,2,KongdesktopWidgetMenu::OrganizerMaterialNone)&&organizerMenus;
     organizerMenus=selectOrganizer(3,-1,11)&&organizerMenus;
     organizerMenus=selectOrganizer(4,-1,12)&&organizerMenus;
     organizerMenus=selectOrganizer(5,-1,1)&&organizerMenus;
@@ -195,9 +195,9 @@ int main()
         if(selected==expectedLast&&mask==(1u<<expectedRow))return true;
         std::cerr<<"FAIL "<<label<<" material check mask "<<mask<<", last command "<<selected<<'\n';return false;
     };
-    compactMenus=checkMaterialMenu("almanac",[&]{return LumeWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,false,0,false,L"新建黄历",true);},1,3,2,7)&&compactMenus;
-    compactMenus=checkMaterialMenu("today todo",[&]{return LumeWidgetMenu::ShowTodayTodo(owner,{200,200},false,true,false,true,false,false,true);},1,4,3,7)&&compactMenus;
-    compactMenus=checkMaterialMenu("notes",[&]{return LumeWidgetMenu::ShowNotes(owner,{200,200},false,false);},1,3,0,LumeWidgetMenu::AcrylicCommand)&&compactMenus;
+    compactMenus=checkMaterialMenu("almanac",[&]{return KongdesktopWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,false,0,false,L"新建黄历",true);},1,3,2,7)&&compactMenus;
+    compactMenus=checkMaterialMenu("today todo",[&]{return KongdesktopWidgetMenu::ShowTodayTodo(owner,{200,200},false,true,false,true,false,false,true);},1,4,3,7)&&compactMenus;
+    compactMenus=checkMaterialMenu("notes",[&]{return KongdesktopWidgetMenu::ShowNotes(owner,{200,200},false,false);},1,3,0,KongdesktopWidgetMenu::AcrylicCommand)&&compactMenus;
     {
         std::thread menuDriver([&]{
             if(HWND root=waitForMenu(owner)){
@@ -207,8 +207,8 @@ int main()
                 }else PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
             }
         });
-        const auto selected=LumeWidgetMenu::Show(owner,{200,200},0,0,100,false,
-            static_cast<int>(lume::clock::Style::AnalogSquare),lume::clock::kMaterialFrosted);
+        const auto selected=KongdesktopWidgetMenu::Show(owner,{200,200},0,0,100,false,
+            static_cast<int>(kongdesktop::clock::Style::AnalogSquare),kongdesktop::clock::kMaterialFrosted);
         menuDriver.join();
         if(selected!=7){std::cerr<<"FAIL frosted square clock must offer no material\n";compactMenus=false;}
     }
@@ -219,7 +219,7 @@ int main()
                 PostMessageW(root,WM_KEYDOWN,VK_RETURN,1);
             }
         });
-        const auto selected=LumeWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,true,theme,true);
+        const auto selected=KongdesktopWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,true,theme,true);
         menuDriver.join();
         if(selected!=11){std::cerr<<"FAIL calendar settings must follow theme and material without color rows\n";compactMenus=false;}
     }
@@ -232,15 +232,15 @@ int main()
                 }else PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
             }
         });
-        const auto selected=LumeWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,true,0,true);
+        const auto selected=KongdesktopWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,true,false,true,0,true);
         menuDriver.join();
         if(selected!=16){std::cerr<<"FAIL island calendar theme command\n";compactMenus=false;}
     }
-    compactMenus=selectBeforeClose("widget actions",[&]{return LumeWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,false,false,false,0,false);},12)&&compactMenus;
-    compactMenus=selectBeforeClose("spectrum",[&]{return LumeWidgetMenu::ShowSpectrum(owner,{200,200},0,100,false,0,0);},12)&&compactMenus;
-    compactMenus=selectBeforeClose("radial",[&]{return LumeWidgetMenu::ShowRadial(owner,{200,200},false);},11)&&compactMenus;
-    compactMenus=selectBeforeClose("notes",[&]{return LumeWidgetMenu::ShowNotes(owner,{200,200},false,false);},12)&&compactMenus;
-    compactMenus=selectBeforeClose("today todo",[&]{return LumeWidgetMenu::ShowTodayTodo(owner,{200,200},false,true,true,false,false,false);},12)&&compactMenus;
+    compactMenus=selectBeforeClose("widget actions",[&]{return KongdesktopWidgetMenu::ShowActions(owner,{200,200},false,false,false,false,false,false,false,false,0,false);},12)&&compactMenus;
+    compactMenus=selectBeforeClose("spectrum",[&]{return KongdesktopWidgetMenu::ShowSpectrum(owner,{200,200},0,100,false,0,0);},12)&&compactMenus;
+    compactMenus=selectBeforeClose("radial",[&]{return KongdesktopWidgetMenu::ShowRadial(owner,{200,200},false);},11)&&compactMenus;
+    compactMenus=selectBeforeClose("notes",[&]{return KongdesktopWidgetMenu::ShowNotes(owner,{200,200},false,false);},12)&&compactMenus;
+    compactMenus=selectBeforeClose("today todo",[&]{return KongdesktopWidgetMenu::ShowTodayTodo(owner,{200,200},false,true,true,false,false,false);},12)&&compactMenus;
 
     bool weatherMenus=true;
     bool openedProvince=false,openedCity=false,openedDistrict=false;
@@ -273,11 +273,11 @@ int main()
         if(IsWindow(province))PostMessageW(province,WM_KEYDOWN,VK_ESCAPE,1);
         if(IsWindow(root))PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
     });
-    const auto weatherCommand=LumeWidgetMenu::ShowWeather(owner,{200,200},0,false,false,nullptr,false,false,false,"auto");
+    const auto weatherCommand=KongdesktopWidgetMenu::ShowWeather(owner,{200,200},0,false,false,nullptr,false,false,false,"auto");
     weatherDriver.join();
-    const auto weatherLocation=LumeWidgetMenu::WeatherLocationFromCommand(weatherCommand);
+    const auto weatherLocation=KongdesktopWidgetMenu::WeatherLocationFromCommand(weatherCommand);
     if(!openedProvince||!openedCity||!openedDistrict||!weatherLocation||*weatherLocation!="geo-1783650"||
-        LumeWidgetMenu::WeatherLocationFromCommand(LumeWidgetMenu::WeatherLocationCommandFirst-1)){
+        KongdesktopWidgetMenu::WeatherLocationFromCommand(KongdesktopWidgetMenu::WeatherLocationCommandFirst-1)){
         std::cerr<<"FAIL weather province/city/district selection: province "<<openedProvince<<", city "<<openedCity
             <<", district "<<openedDistrict
             <<", command "<<weatherCommand<<", location "<<(weatherLocation?*weatherLocation:"<none>")<<'\n';
@@ -292,7 +292,7 @@ int main()
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
         if(IsWindow(root))PostMessageW(root,WM_KEYDOWN,VK_ESCAPE,1);
     });
-    const auto weatherRefreshCommand=LumeWidgetMenu::ShowWeather(owner,{200,200},0,false,false,nullptr,false,false,false,"auto");
+    const auto weatherRefreshCommand=KongdesktopWidgetMenu::ShowWeather(owner,{200,200},0,false,false,nullptr,false,false,false,"auto");
     weatherRefreshDriver.join();
     if(weatherRefreshCommand!=2){
         std::cerr<<"FAIL weather refresh command: expected 2, got "<<weatherRefreshCommand<<'\n';

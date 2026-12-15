@@ -3,7 +3,7 @@
 #include <array>
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace {
 using Json = nlohmann::json;
 using Preferences = IslandNotificationSettings;
@@ -155,4 +155,4 @@ std::optional<std::wstring> IslandNotificationPreferences::Handle(std::wstring_v
     const bool saved = Commit(next);
     return State(true, saved);
 }
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

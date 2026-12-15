@@ -4,9 +4,9 @@
   "builderVersion": "0.25.12",
   "reference": "lume1.0.1/third_party/folia-major/upstream",
   "sources": {
-    "src/components/liquid-glass/glassMediaSource.ts": "df2c8b338b0474816f6b8a6907c651b9f952aa81fe9429ca1ff9cc32dbbd5b37",
+    "src/components/liquid-glass/glassMediaSource.ts": "7a841603eca7ecadf08bee3966633e14ea79fbcc6e6666ad112bc65d8b82e42b",
     "src/components/visualizer/backgrounds/wallpaper/AnimatedWallpaperImage.ts": "77945a676dac22491c6973f87dda621dc7464c9f0ee82343bf708bf2ef8ac94f",
-    "src/components/visualizer/backgrounds/wallpaper/WallpaperCompositor.ts": "43a07d63a473b08934fb48222b253869b28d616dc506a2dc36971e8a8a44fc78"
+    "src/components/visualizer/backgrounds/wallpaper/WallpaperCompositor.ts": "963da7c706147e33dca502fcef139401aa74f6b919515663573eee9e3fc62354"
   },
   "adaptations": [
     "WallpaperCompositor and AnimatedWallpaperImage are bundled as browser-only ESM with no React, store, native or global registry dependency.",
@@ -18,8 +18,8 @@
   "generated": [
     {
       "path": "background.js",
-      "bytes": 16683,
-      "sha256": "93c8ba0f67af7d2f6d73e75af15acbed7eba39afb4e1a5aea8dbf988a1b9fd62"
+      "bytes": 16690,
+      "sha256": "c2a0d7947c65e640fe97e2f0ac4b8ddcb34f031cd00a62c114ec55686883f841"
     },
     {
       "path": "licenses/Folia-AGPL-3.0.txt",
@@ -34,7 +34,7 @@
     {
       "path": "source/upstream/src/components/liquid-glass/glassMediaSource.ts",
       "bytes": 4647,
-      "sha256": "df2c8b338b0474816f6b8a6907c651b9f952aa81fe9429ca1ff9cc32dbbd5b37"
+      "sha256": "7a841603eca7ecadf08bee3966633e14ea79fbcc6e6666ad112bc65d8b82e42b"
     },
     {
       "path": "source/upstream/src/components/visualizer/backgrounds/wallpaper/AnimatedWallpaperImage.ts",
@@ -44,7 +44,7 @@
     {
       "path": "source/upstream/src/components/visualizer/backgrounds/wallpaper/WallpaperCompositor.ts",
       "bytes": 13033,
-      "sha256": "43a07d63a473b08934fb48222b253869b28d616dc506a2dc36971e8a8a44fc78"
+      "sha256": "963da7c706147e33dca502fcef139401aa74f6b919515663573eee9e3fc62354"
     }
   ]
 }

@@ -1,4 +1,4 @@
-// Per-component surface settings. The glass controls follow LumeStudioSettings
+// Per-component surface settings. The glass controls follow KongdesktopStudioSettings
 // in material_api.h; Acrylic defaults follow acrylic_background.h.
 
 // The components with their own set (glass_scope.h); a page exists for some.

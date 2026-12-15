@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::ui {
+namespace kongdesktop::ui {
 
 enum class PageCommand {
     Invalid,
@@ -239,4 +239,4 @@ struct OrganizerRenamePageCommand {
 // The settings editor sends the collection ID and a bounded, hex-encoded UTF-8 title.
 std::optional<OrganizerRenamePageCommand> ParseOrganizerRenamePageJson(std::wstring_view json) noexcept;
 
-}  // namespace lume::ui
+}  // namespace kongdesktop::ui

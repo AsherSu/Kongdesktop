@@ -33,7 +33,7 @@
 #include <set>
 #include <cstring>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace {
 
 namespace fs = std::filesystem;
@@ -49,7 +49,7 @@ using Clock = std::chrono::steady_clock;
 constexpr std::uint64_t kMaxMediaBytes = 512ull * 1024ull * 1024ull;
 constexpr std::size_t kMaxThumbnailBytes = 8 * 1024 * 1024;
 
-using lume::text::Utf8;
+using kongdesktop::text::Utf8;
 
 std::wstring ChooseWithDialog(HWND owner, IFileOpenDialog*& activeDialog) {
     IFileOpenDialog* dialog = nullptr;
@@ -433,8 +433,9 @@ struct MediaFoundation {
         if (platform) FreeLibrary(platform);
     }
     bool Start() {
-        return startup && shutdown && attributes && mediaType && byteStream && sourceReader &&
-            (started = SUCCEEDED(startup(MF_VERSION, MFSTARTUP_LITE)));
+        if (!startup || !shutdown || !attributes || !mediaType || !byteStream || !sourceReader) return false;
+        started = SUCCEEDED(startup(MF_VERSION, MFSTARTUP_LITE));
+        return started;
     }
 };
 
@@ -1186,7 +1187,7 @@ private:
     music::MusicBackgroundStore store_;
     std::optional<music::MusicBackgroundMedia> visibleMedia;
     Result loadResult = Result::Load;
-    platform::windows::WallpaperMediaServer server{"https://lume.local"};
+    platform::windows::WallpaperMediaServer server{"https://kongdesktop.local"};
     std::string currentId, currentUrl, outgoing;
     std::vector<std::string> thumbnailIds;
     std::size_t thumbnailBytes = 0;
@@ -1242,4 +1243,4 @@ void MusicBackgroundSession::SetVisible(bool visible) { impl_->SetVisible(visibl
 void MusicBackgroundSession::CancelActive() { impl_->CancelActive(); }
 void MusicBackgroundSession::Shutdown() { impl_->Shutdown(); }
 
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

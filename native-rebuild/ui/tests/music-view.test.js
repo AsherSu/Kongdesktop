@@ -6,7 +6,7 @@ import {initialMusicState} from "../music.js";
 import {DEFAULT_MUSIC_PREFERENCES} from '../music-preferences.js';
 import {rendererModule} from "./music-view-dom.mjs";
 
-const jsdomPath = process.env.LUME_JSDOM_PATH;
+const jsdomPath = process.env.KONGDESKTOP_JSDOM_PATH;
 const {JSDOM} = jsdomPath ? createRequire(import.meta.url)(jsdomPath) : {};
 const test = (name, run) => nodeTest(name, {skip:!jsdomPath}, run);
 const controllerUrl = new URL("../music-view.js", import.meta.url);
@@ -48,7 +48,7 @@ const nativeState = (fields = {}) => ({...initialMusicState(), session:7, revisi
 async function setup(t, state = nativeState(), production = false, extraOptions = {}) {
   const mount = production ? (await import(controllerUrl.href)).mountMusicView : await mountFunction();
   const dom = new JSDOM('<main id="host"></main><button id="outside" data-music-action="toggle">Outside</button>',
-    {url:"https://lume.local/", pretendToBeVisual:true});
+    {url:"https://kongdesktop.local/", pretendToBeVisual:true});
   const {document} = dom.window, root = document.querySelector("main");
   const sent = [], imported = [], notices = [], commits = [];
   let accepted = true, importAccepted = true;
@@ -258,7 +258,7 @@ test("captureView restores only bounded display state and scroll without copying
   assert.equal(Object.hasOwn(saved,'queue'),false);
   assert.equal(Object.hasOwn(saved,'lyrics'),false);
   f.controller.dispose();
-  const dom=new JSDOM('<main></main>',{url:'https://lume.local/',pretendToBeVisual:true});
+  const dom=new JSDOM('<main></main>',{url:'https://kongdesktop.local/',pretendToBeVisual:true});
   const root=dom.window.document.querySelector('main');
   const controller=f.mount(root,{snapshot:nativeState({session:8,current:tracks[1],lyrics:[]}),viewState:saved,
     createBackground:()=>({update(){},dispose(){}}),
@@ -783,7 +783,7 @@ test('native preference updates preview in place and settings survive structural
 
 test('imported font metadata refreshes labels without remounting the player or changing its family',async t=>{
   const {DEFAULT_MUSIC_PREFERENCES:defaults}=await import('../music-preferences.js');
-  const family=`LumeImportedFont_${'a'.repeat(32)}`;
+  const family=`KongdesktopImportedFont_${'a'.repeat(32)}`;
   let label;
   const f=await setup(t,nativeState({pageVisible:true}),true,{
     preferences:{preferences:{...defaults,fontFamily:family},loaded:true,pending:false},
@@ -794,7 +794,7 @@ test('imported font metadata refreshes labels without remounting the player or c
   assert.equal(field.selectedOptions[0].textContent,'已导入字体');
   const quick=f.find('[data-music-font-trigger="quick"]');
   assert.equal(quick.textContent,'已导入字体');
-  assert.equal(quick.textContent.includes('LumeImportedFont_'),false);
+  assert.equal(quick.textContent.includes('KongdesktopImportedFont_'),false);
   label='Imported <Test> Font';
   f.controller.refreshFontLabels();
   assert.equal(field.value,family);

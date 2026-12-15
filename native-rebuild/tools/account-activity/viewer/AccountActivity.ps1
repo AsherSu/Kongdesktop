@@ -51,7 +51,7 @@ function New-Viewer {
     [xml]$layout = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Lume · 账号活跃统计" Width="670" SizeToContent="Height" MinWidth="590"
+        Title="Kongdesktop · 账号活跃统计" Width="670" SizeToContent="Height" MinWidth="590"
         ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI"
         Background="#F2F5F8" Foreground="#172C3D" UseLayoutRounding="True">
   <StackPanel Margin="28">
@@ -60,7 +60,7 @@ function New-Viewer {
               Content="立即刷新" AutomationProperties.Name="立即刷新" />
       <StackPanel>
         <TextBlock Text="账号活跃统计" FontSize="26" FontWeight="SemiBold" />
-        <TextBlock Text="Lume Windows 客户端 · 按账号去重" FontSize="13" Margin="0,6,0,0" Foreground="#4C6270" />
+        <TextBlock Text="Kongdesktop Windows 客户端 · 按账号去重" FontSize="13" Margin="0,6,0,0" Foreground="#4C6270" />
       </StackPanel>
     </DockPanel>
     <Border Background="#E6EEF3" CornerRadius="6" Padding="12,9" Margin="0,18,0,14">
@@ -144,7 +144,7 @@ $window = New-Viewer
 $statusLabel = $window.FindName('StatusText')
 $refreshButton = $window.FindName('RefreshButton')
 $ssh = Join-Path $env:SystemRoot 'System32\OpenSSH\ssh.exe'
-$key = Join-Path $env:USERPROFILE '.ssh\lume-single-device-20260917'
+$key = Join-Path $env:USERPROFILE '.ssh\kongdesktop-single-device-20260917'
 $session = @{
     Last = $null; Failure = ''; Job = $null
     Next = [DateTimeOffset]::MinValue
@@ -185,7 +185,7 @@ function Start-Fetch {
     # Do not apply ambient SSH config or accept an unverified host key.
     $info.Arguments = '-F NUL -n -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes ' +
         '-o ConnectTimeout=5 -o ConnectionAttempts=1 -i "' + $key + '" root@119.45.170.56 ' +
-        '"cat -- /opt/lume-account-web/data/activity-v1.json"'
+        '"cat -- /opt/kongdesktop-account-web/data/activity-v1.json"'
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     $info.RedirectStandardOutput = $true

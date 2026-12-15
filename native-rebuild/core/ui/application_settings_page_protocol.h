@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace lume::ui {
+namespace kongdesktop::ui {
 enum class ApplicationSettingsAction {
     Snapshot, Language, UiTheme, BalancedMode, PerformanceSettings, Autostart, UpdateReminders,
     CheckUpdate, DownloadUpdate, InstallUpdate,

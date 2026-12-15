@@ -4,7 +4,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 struct OrganizerPoint { float x=0,y=0; };
 struct OrganizerMotionCell {
     std::size_t index=0;

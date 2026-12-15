@@ -7,12 +7,12 @@ import {
 import type { VisualizerSharedProps } from '../definition';
 import VisualizerShell from '../VisualizerShell';
 import {
-    captureLumeTopVisualFrame,
-    getLumeEmbeddedTopInset,
-    getLumeFullBleedLayerStyle,
-    registerLumeTopVisualLayer,
-    type LumeTopVisualLayerRegistration,
-} from '../lumeTopVisualCompositor';
+    captureKongdesktopTopVisualFrame,
+    getKongdesktopEmbeddedTopInset,
+    getKongdesktopFullBleedLayerStyle,
+    registerKongdesktopTopVisualLayer,
+    type KongdesktopTopVisualLayerRegistration,
+} from '../kongdesktopTopVisualCompositor';
 import { Mineradio3DStageRuntime, type Mineradio3DStageState } from './stageRuntime';
 
 const VisualizerMineradio3D = (props: VisualizerSharedProps) => {
@@ -31,8 +31,8 @@ const VisualizerMineradio3D = (props: VisualizerSharedProps) => {
     } = props;
     const hostRef = useRef<HTMLDivElement>(null);
     const runtimeRef = useRef<Mineradio3DStageRuntime | null>(null);
-    const topVisualLayerRef = useRef<LumeTopVisualLayerRegistration | null>(null);
-    const topInset = getLumeEmbeddedTopInset();
+    const topVisualLayerRef = useRef<KongdesktopTopVisualLayerRegistration | null>(null);
+    const topInset = getKongdesktopEmbeddedTopInset();
     const stateRef = useRef<Mineradio3DStageState>({
         lines: showText ? lines : [],
         activeLineIndex: currentLineIndex,
@@ -72,14 +72,14 @@ const VisualizerMineradio3D = (props: VisualizerSharedProps) => {
             host,
             stateRef.current,
             canvas => {
-                const capturedTopFrame = captureLumeTopVisualFrame(canvas, topVisualCanvas, topInset);
+                const capturedTopFrame = captureKongdesktopTopVisualFrame(canvas, topVisualCanvas, topInset);
                 publishLiquidGlassWebGLSceneFrame(canvas);
                 if (capturedTopFrame) topVisualLayerRef.current?.requestFrame();
             },
         );
         runtimeRef.current = runtime;
         registerLiquidGlassSceneCanvas(runtime.getCanvas(), () => runtime.refreshSceneFrame());
-        topVisualLayerRef.current = registerLumeTopVisualLayer({
+        topVisualLayerRef.current = registerKongdesktopTopVisualLayer({
             canvas: topVisualCanvas,
             order: 20,
             role: 'lyrics',
@@ -114,7 +114,7 @@ const VisualizerMineradio3D = (props: VisualizerSharedProps) => {
                 ref={hostRef}
                 data-visualizer="mineradio-3d"
                 className="absolute inset-x-0 bottom-0 z-10 pointer-events-auto"
-                style={getLumeFullBleedLayerStyle(topInset)}
+                style={getKongdesktopFullBleedLayerStyle(topInset)}
             />
         </VisualizerShell>
     );

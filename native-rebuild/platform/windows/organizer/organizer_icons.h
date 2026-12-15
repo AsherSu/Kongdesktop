@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 // Standard icon working-set budget used by Dock and Launchpad, and the
 // prefetch budget for organizer windows.
 inline constexpr std::size_t MaxIconPaths = 256;

@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <utility>
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 namespace {
 using namespace application_settings;
 constexpr DWORD MaxBytes = 65536;

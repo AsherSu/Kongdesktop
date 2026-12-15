@@ -3,7 +3,7 @@
 #include <optional>
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 inline constexpr int MaterialCaptureAccessAllowed = 4;
 inline constexpr int MaterialCaptureAccessPromptRequired = 3;
 
@@ -63,4 +63,4 @@ public:
 private:
     std::optional<ui::PageCommand> command_;
 };
-} // namespace lume::shell
+} // namespace kongdesktop::shell

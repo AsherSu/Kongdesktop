@@ -2,7 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace lume::minimize_animation {
+namespace kongdesktop::minimize_animation {
 enum class Engine { Modern, Classic };
 struct Preferences {
     bool enabled = false;

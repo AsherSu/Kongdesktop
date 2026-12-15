@@ -18,11 +18,11 @@ import VisualizerShell from '../VisualizerShell';
 import VisualizerSubtitleOverlay from '../VisualizerSubtitleOverlay';
 import { resolveWordColor } from '../wordColoring';
 import {
-    captureLumeTopVisualFrame,
-    getLumeEmbeddedTopInset,
-    getLumeFullBleedLayerStyle,
-    registerLumeTopVisualLayer,
-} from '../lumeTopVisualCompositor';
+    captureKongdesktopTopVisualFrame,
+    getKongdesktopEmbeddedTopInset,
+    getKongdesktopFullBleedLayerStyle,
+    registerKongdesktopTopVisualLayer,
+} from '../kongdesktopTopVisualCompositor';
 
 // This mode is basically "turn the whole lyric into an article, then move a camera through it".
 // So the pipeline is much bigger than the others: prebuild the article layout, split it into blocks/render lines/graphemes,
@@ -1912,7 +1912,7 @@ const VisualizerFume: React.FC<VisualizerProps> = (props) => {
     } = props;
     const viewportRef = useRef<HTMLDivElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    const topInset = getLumeEmbeddedTopInset();
+    const topInset = getKongdesktopEmbeddedTopInset();
     const currentLineIndexRef = useRef(currentLineIndex);
     const cameraInitializedRef = useRef(false);
     const cameraRetargetRef = useRef<CameraRetargetState>({
@@ -2150,7 +2150,7 @@ const VisualizerFume: React.FC<VisualizerProps> = (props) => {
         topVisualCanvas.style.visibility = 'hidden';
         topVisualCanvas.style.pointerEvents = 'none';
         canvas.parentElement?.appendChild(topVisualCanvas);
-        const topVisualLayer = registerLumeTopVisualLayer({
+        const topVisualLayer = registerKongdesktopTopVisualLayer({
             canvas: topVisualCanvas,
             order: 20,
             role: 'lyrics',
@@ -2904,7 +2904,7 @@ const VisualizerFume: React.FC<VisualizerProps> = (props) => {
             // visualizer. This preserves the Fume canvas pixels when Chromium
             // cannot reliably sample a transformed 2D canvas directly.
             publishLiquidGlassWebGLSceneFrame(canvas);
-            if (captureLumeTopVisualFrame(canvas, topVisualCanvas, topInset)) {
+            if (captureKongdesktopTopVisualFrame(canvas, topVisualCanvas, topInset)) {
                 topVisualLayer.requestFrame();
             }
 
@@ -2968,7 +2968,7 @@ const VisualizerFume: React.FC<VisualizerProps> = (props) => {
                         transition={{ duration: 0.45, ease: 'easeOut' }}
                          className="absolute inset-x-0 bottom-0"
                          style={{
-                             ...getLumeFullBleedLayerStyle(topInset),
+                             ...getKongdesktopFullBleedLayerStyle(topInset),
                              width: renderViewport.width,
                              height: renderViewport.height,
                          }}

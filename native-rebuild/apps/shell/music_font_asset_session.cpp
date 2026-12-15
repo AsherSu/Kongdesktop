@@ -12,7 +12,7 @@
 #include <set>
 #include <utility>
 
-namespace lume::shell {
+namespace kongdesktop::shell {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
@@ -20,7 +20,7 @@ constexpr std::uint64_t MaxFile = 50ULL * 1024 * 1024;
 constexpr std::uint64_t MaxTotal = 200ULL * 1024 * 1024;
 constexpr std::size_t MaxCount = 8, MaxMetadata = 16384;
 constexpr std::uint64_t MaxRequest = 9007199254740991ULL;
-constexpr char Prefix[] = "LumeImportedFont_";
+constexpr char Prefix[] = "KongdesktopImportedFont_";
 
 struct Failure { const char* code; };
 void Require(bool ok, const char* code = "save") { if (!ok) throw Failure{code}; }
@@ -504,4 +504,4 @@ std::uint64_t MusicFontAssetSession::AssetSize(std::wstring_view filename) const
 }
 void MusicFontAssetSession::Cancel() noexcept { impl_->Cancel(); }
 void MusicFontAssetSession::Shutdown() noexcept { impl_->stopped = true; impl_->Cancel(); }
-}  // namespace lume::shell
+}  // namespace kongdesktop::shell

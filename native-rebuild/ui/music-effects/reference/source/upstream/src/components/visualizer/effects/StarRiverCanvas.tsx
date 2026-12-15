@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { StarRiverParticles } from './StarRiverParticles';
-import { getLumeEmbeddedTopInset, getLumeFullBleedLayerStyle, registerLumeTopVisualLayer } from '../lumeTopVisualCompositor';
+import { getKongdesktopEmbeddedTopInset, getKongdesktopFullBleedLayerStyle, registerKongdesktopTopVisualLayer } from '../kongdesktopTopVisualCompositor';
 import { publishLiquidGlassWebGLSceneFrame, unregisterLiquidGlassWebGLSceneCanvas } from '../../liquid-glass/LiquidGlassWebGLSceneBridge';
 
 // Fixed-camera host for non-3D lyrics; the 3D stage owns its own shared-scene instance.
@@ -27,7 +27,7 @@ export default function StarRiverCanvas({ paused = false, coverUrl }: {
         const river = new StarRiverParticles();
         riverRef.current = river;
         scene.add(river);
-        const layer = registerLumeTopVisualLayer({ canvas, order: 10, role: 'effect' });
+        const layer = registerKongdesktopTopVisualLayer({ canvas, order: 10, role: 'effect' });
         const resize = () => {
             const width = Math.max(1, canvas.clientWidth);
             const height = Math.max(1, canvas.clientHeight);
@@ -65,5 +65,5 @@ export default function StarRiverCanvas({ paused = false, coverUrl }: {
 
     useEffect(() => { riverRef.current?.setCoverUrl(coverUrl); }, [coverUrl]);
 
-    return <canvas ref={canvasRef} data-visualizer-effect="star-river" data-lumenic-liquid-glass-scene-effect="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full" style={getLumeFullBleedLayerStyle(getLumeEmbeddedTopInset())} />;
+    return <canvas ref={canvasRef} data-visualizer-effect="star-river" data-lumenic-liquid-glass-scene-effect="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full" style={getKongdesktopFullBleedLayerStyle(getKongdesktopEmbeddedTopInset())} />;
 }

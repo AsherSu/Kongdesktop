@@ -20,13 +20,13 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 . (Join-Path $PSScriptRoot 'package-verification-cache.ps1')
 . (Join-Path $repoRoot 'native-rebuild\tools\signing\Signing-Common.ps1')
 . (Join-Path $repoRoot 'native-rebuild\tools\signing\Sign-TaskbarPayload.ps1')
-$ownedProducts = @(Get-LumeOwnedSigningFiles -WithoutMusicHost)
+$ownedProducts = @(Get-KongdesktopOwnedSigningFiles -WithoutMusicHost)
 $codeSigningEnabled = -not [string]::IsNullOrWhiteSpace($CertificateThumbprint)
 $codeSigningContext = $null
 if ($codeSigningEnabled) {
     if (-not $TimestampUrl) { throw 'Code signing requires -TimestampUrl <RFC3161 endpoint>.' }
     if ($NotificationIdentityPackage) { throw 'Choose automatic certificate signing or an externally signed NotificationIdentityPackage, not both.' }
-    $codeSigningContext = New-LumeCodeSigningContext -CertificateThumbprint $CertificateThumbprint `
+    $codeSigningContext = New-KongdesktopCodeSigningContext -CertificateThumbprint $CertificateThumbprint `
         -CertificateStoreLocation $CertificateStoreLocation -TimestampUrl $TimestampUrl -SignToolPath $SignToolPath
 } elseif ($PSBoundParameters.ContainsKey('CertificateThumbprint') -or $PSBoundParameters.ContainsKey('TimestampUrl') -or $PSBoundParameters.ContainsKey('CertificateStoreLocation') -or
         $PSBoundParameters.ContainsKey('SignToolPath') -or $PSBoundParameters.ContainsKey('MakeAppxPath')) {
@@ -55,9 +55,9 @@ function Initialize-ProbeEnvironment {
 }
 function Set-ProbeEnvironment {
     param([System.Diagnostics.ProcessStartInfo]$Info, [string]$Name, [string]$Value)
-    if (-not $Info.PSObject.Properties['LumeEnvironmentSeeded']) {
+    if (-not $Info.PSObject.Properties['KongdesktopEnvironmentSeeded']) {
         Initialize-ProbeEnvironment $Info
-        Add-Member -InputObject $Info -NotePropertyName LumeEnvironmentSeeded -NotePropertyValue $true -Force
+        Add-Member -InputObject $Info -NotePropertyName KongdesktopEnvironmentSeeded -NotePropertyValue $true -Force
     }
     $Info.EnvironmentVariables[$Name] = $Value
 }
@@ -69,11 +69,11 @@ $packageRoot = Join-Path $repoRoot ('build-artifacts\native-rebuild\package-orig
 $stage = Join-Path $packageRoot 'stage'
 $outputRoot = Join-Path $packageRoot 'output'
 $extractRoot = Join-Path $packageRoot 'extracted'
-$outputName = 'LumeSetup-1.1.7.exe'
+$outputName = 'KongdesktopSetup-1.1.7.exe'
 $output = Join-Path $OutputDirectory $outputName
-# LUME_ISCC / LUME_INNOUNP select other installs of Inno Setup 6 and innounp.
-$iscc = if ($env:LUME_ISCC) { $env:LUME_ISCC } else { Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe' }
-$innounp = if ($env:LUME_INNOUNP) { $env:LUME_INNOUNP } else { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\JurgenRathlev.innounp_Microsoft.Winget.Source_8wekyb3d8bbwe\innounp.exe' }
+# KONGDESKTOP_ISCC / KONGDESKTOP_INNOUNP select other installs of Inno Setup 6 and innounp.
+$iscc = if ($env:KONGDESKTOP_ISCC) { $env:KONGDESKTOP_ISCC } else { Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe' }
+$innounp = if ($env:KONGDESKTOP_INNOUNP) { $env:KONGDESKTOP_INNOUNP } else { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\JurgenRathlev.innounp_Microsoft.Winget.Source_8wekyb3d8bbwe\innounp.exe' }
 foreach ($path in @($iscc, $innounp)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing packaging input: $path" }
 }
@@ -94,7 +94,7 @@ if ($WallpaperValidationOnly -and -not $IncludeWallpaperValidationRuntime) {
     throw 'WallpaperValidationOnly requires IncludeWallpaperValidationRuntime'
 }
 # Bind the shipped products and statically linked probes to this clean checkout.
-# A passing probe alone cannot prove an older LumeShell.exe contains the change.
+# A passing probe alone cannot prove an older KongdesktopShell.exe contains the change.
 New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
 $configureLog = Join-Path $packageRoot 'release-configure.log'
 $buildLog = Join-Path $packageRoot 'release-build.log'
@@ -111,20 +111,20 @@ if ($NotificationIdentityPackage) {
         $identityReuseEntries = @($identityReuseArchive.Entries | Where-Object { $_.FullName -ceq 'AppxManifest.xml' })
         if ($identityReuseEntries.Count -ne 1 -or $identityReuseEntries[0].Length -gt 65536) { throw 'Invalid reused identity manifest.' }
         $identityReuseStream = $identityReuseEntries[0].Open()
-        try { $identityReuseManifest = Read-LumeIdentityXml $identityReuseStream } finally { $identityReuseStream.Dispose() }
+        try { $identityReuseManifest = Read-KongdesktopIdentityXml $identityReuseStream } finally { $identityReuseStream.Dispose() }
         $identityReuseVersion = [string]$identityReuseManifest.Package.Identity.Version
         if ($identityReuseVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid reused identity version.' }
     } finally { $identityReuseArchive.Dispose() }
 }
-$identityReuseArgument = '-DLUME_NOTIFICATION_IDENTITY_REUSE_VERSION=' + $identityReuseVersion
+$identityReuseArgument = '-DKONGDESKTOP_NOTIFICATION_IDENTITY_REUSE_VERSION=' + $identityReuseVersion
 $taskbarSource = Join-Path $repoRoot 'native-rebuild/vendor/taskbar-runtime/2026.1'
-$signedTaskbarArgument = '-DLUME_SIGNED_TASKBAR_SOURCE:PATH='
+$signedTaskbarArgument = '-DKONGDESKTOP_SIGNED_TASKBAR_SOURCE:PATH='
 if ($codeSigningEnabled) {
     $signingCMakeCache = Join-Path $packageRoot 'signing-publisher.cmake'
-    Write-LumeSigningCMakeCache -Context $codeSigningContext -Path $signingCMakeCache
+    Write-KongdesktopSigningCMakeCache -Context $codeSigningContext -Path $signingCMakeCache
     $signedTaskbarSource = Join-Path $packageRoot 'signed-taskbar-runtime'
     & {
-        foreach ($record in (New-LumeSignedTaskbarPayload -SourceDirectory $taskbarSource -DestinationDirectory $signedTaskbarSource -Context $codeSigningContext)) {
+        foreach ($record in (New-KongdesktopSignedTaskbarPayload -SourceDirectory $taskbarSource -DestinationDirectory $signedTaskbarSource -Context $codeSigningContext)) {
             $codeSigningRecords.Add($record)
         }
     } *> (Join-Path $packageRoot 'signing-taskbar.log')
@@ -140,20 +140,20 @@ Complete-PackagePhase 'configure-and-prerequisites'
 if ($LASTEXITCODE -ne 0) { Get-Content -LiteralPath $buildLog -Tail 60; throw 'Release build failed before packaging' }
 Complete-PackagePhase 'release-build'
 if ($codeSigningEnabled) {
-    # Sign only Lume-owned products, after all linking and before staging or
+    # Sign only Kongdesktop-owned products, after all linking and before staging or
     # payload hashes. Dependency/probe bytes remain untouched.
     $productSigningLog = Join-Path $packageRoot 'signing-products.log'
     try {
         & {
             foreach ($relative in $ownedProducts) {
-                $record = Invoke-LumeCodeSignFile -Path (Join-Path $releaseRoot $relative) -Context $codeSigningContext
+                $record = Invoke-KongdesktopCodeSignFile -Path (Join-Path $releaseRoot $relative) -Context $codeSigningContext
                 Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'owned-product'
                 Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $relative
                 $codeSigningRecords.Add($record)
             }
         } *> $productSigningLog
     } catch { Get-Content -LiteralPath $productSigningLog -Tail 25; throw }
-    $NotificationIdentityPackage = Join-Path $packageRoot 'Lume.NotificationIdentity.msix'
+    $NotificationIdentityPackage = Join-Path $packageRoot 'Kongdesktop.NotificationIdentity.msix'
     $identitySigningArguments = @{
         IdentityDirectory = Join-Path $releaseRoot 'notification-identity'
         OutputPath = $NotificationIdentityPackage
@@ -166,14 +166,14 @@ if ($codeSigningEnabled) {
     $identitySigningLog = Join-Path $packageRoot 'signing-notification-identity.log'
     try {
         & (Join-Path $repoRoot 'native-rebuild\packaging\notification-identity\Build-NotificationIdentityPackage.ps1') @identitySigningArguments *> $identitySigningLog
-        $record = Assert-LumeSignedFile -Path $NotificationIdentityPackage -Context $codeSigningContext
+        $record = Assert-KongdesktopSignedFile -Path $NotificationIdentityPackage -Context $codeSigningContext
         Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'notification-identity'
-        Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue 'notification-identity/Lume.NotificationIdentity.msix'
+        Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue 'notification-identity/Kongdesktop.NotificationIdentity.msix'
         $codeSigningRecords.Add($record)
     } catch { Get-Content -LiteralPath $identitySigningLog -Tail 25; throw }
     Complete-PackagePhase 'product-and-identity-signing'
 }
-foreach ($path in @((Join-Path $releaseRoot 'ui\index.html'), (Join-Path $releaseRoot 'lume-webview-page-window-test.exe'))) {
+foreach ($path in @((Join-Path $releaseRoot 'ui\index.html'), (Join-Path $releaseRoot 'kongdesktop-webview-page-window-test.exe'))) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing built packaging input: $path" }
 }
 # This x86 test binary is only used by interactive acceptance. The shipped
@@ -202,29 +202,29 @@ $musicOnlineNotices = [ordered]@{
     'miniz-SOURCES.md' = 'native-rebuild/vendor/miniz/SOURCES.md'
 }
 $focusedReleaseProbes = @(
-  [pscustomobject]@{name='lume-ui-integrity-test'; mode=''},
-  [pscustomobject]@{name='lume-application-settings-protocol-test'; mode=''},
-  [pscustomobject]@{name='lume-application-settings-file-test'; mode=''},
-  [pscustomobject]@{name='lume-application-settings-session-test'; mode='data-directory-only'},
-  [pscustomobject]@{name='lume-local-settings-file-store-test'; mode=''},
-  [pscustomobject]@{name='lume-desktop-settings-account-test'; mode=''},
-  [pscustomobject]@{name='lume-control-center-native-test'; mode=''},
-  [pscustomobject]@{name='lume-application-tray-menu-test'; mode=''},
-  [pscustomobject]@{name='lume-desktop-dock-settings-test'; mode=''},
-  [pscustomobject]@{name='lume-dock-context-menu-test'; mode=''},
-  [pscustomobject]@{name='lume-dock-interaction-test'; mode=''},
-  [pscustomobject]@{name='lume-dock-application-layer-test'; mode=''},
-  [pscustomobject]@{name='lume-organizer-drop-target-test'; mode=''},
-  [pscustomobject]@{name='lume-organizer-icons-test'; mode=''},
-  [pscustomobject]@{name='lume-organizer-session-test'; mode='large-collection'},
-  [pscustomobject]@{name='lume-desktop-icons-session-test'; mode='persistence-only'},
-  [pscustomobject]@{name='lume-taskbar-runtime-test'; mode=''},
-  [pscustomobject]@{name='lume-taskbar-session-test'; mode=''},
-  [pscustomobject]@{name='lume-taskbar-payload-test'; mode=''},
-  [pscustomobject]@{name='lume-taskbar-frameworks-test'; mode=''},
-  [pscustomobject]@{name='lume-installer-shutdown-test'; mode=''},
-  [pscustomobject]@{name='lume-application-settings-installer-test'; mode=''},
-  [pscustomobject]@{name='lume-shell-activation-test'; mode=''}
+  [pscustomobject]@{name='kongdesktop-ui-integrity-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-application-settings-protocol-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-application-settings-file-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-application-settings-session-test'; mode='data-directory-only'},
+  [pscustomobject]@{name='kongdesktop-local-settings-file-store-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-desktop-settings-account-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-control-center-native-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-application-tray-menu-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-desktop-dock-settings-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-dock-context-menu-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-dock-interaction-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-dock-application-layer-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-organizer-drop-target-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-organizer-icons-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-organizer-session-test'; mode='large-collection'},
+  [pscustomobject]@{name='kongdesktop-desktop-icons-session-test'; mode='persistence-only'},
+  [pscustomobject]@{name='kongdesktop-taskbar-runtime-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-taskbar-session-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-taskbar-payload-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-taskbar-frameworks-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-installer-shutdown-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-application-settings-installer-test'; mode=''},
+  [pscustomobject]@{name='kongdesktop-shell-activation-test'; mode=''}
 )
 foreach ($name in $licenses) {
     if (-not (Test-Path -LiteralPath (Join-Path $licenseRoot $name) -PathType Leaf)) { throw "Missing license: $name" }
@@ -238,7 +238,7 @@ $probeManifestPath = Join-Path $releaseRoot 'acceptance-probes-Release.json'
 $probeManifest = Get-Content -LiteralPath $probeManifestPath -Raw | ConvertFrom-Json
 Copy-Item -LiteralPath $probeManifestPath -Destination (Join-Path $packageRoot 'acceptance-probes-Release.json')
 $probeSources = @{}
-foreach ($name in (@('lume-webview-page-window-test', 'lume-organizer-icon-fixture') + @($focusedReleaseProbes.name | Sort-Object -Unique))) {
+foreach ($name in (@('kongdesktop-webview-page-window-test', 'kongdesktop-organizer-icon-fixture') + @($focusedReleaseProbes.name | Sort-Object -Unique))) {
     $property = $probeManifest.PSObject.Properties[$name]
     if (-not $property) { throw "Acceptance target missing from current CMake manifest: $name" }
     $source = [string]$property.Value
@@ -259,15 +259,15 @@ foreach ($entry in (Get-Content -LiteralPath (Join-Path $packageRoot 'acceptance
     $probeHashes[$entry.target] = $entry.sha256
 }
 New-Item -ItemType Directory -Force -Path $stage, $outputRoot, $extractRoot, (Split-Path $output -Parent) | Out-Null
-$products = @('LumeLauncher.exe', 'LumeShell.exe', 'LumeIconHost.exe', 'LumeGlass.dll', 'LumeGlass.NOTICE',
+$products = @('KongdesktopLauncher.exe', 'KongdesktopShell.exe', 'KongdesktopIconHost.exe', 'KongdesktopGlass.dll', 'KongdesktopGlass.NOTICE',
   'WebView2Loader.dll', 'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt',
-  'LumeMinimizeHost32.exe', 'LumeMinimizeHost64.exe', 'LumeMinimizeHook32.dll', 'LumeMinimizeHook64.dll',
-  'LumeMinimize.NOTICE.md', 'LumeMinimize.SOURCES.md')
+  'KongdesktopMinimizeHost32.exe', 'KongdesktopMinimizeHost64.exe', 'KongdesktopMinimizeHook32.dll', 'KongdesktopMinimizeHook64.dll',
+  'KongdesktopMinimize.NOTICE.md', 'KongdesktopMinimize.SOURCES.md')
 foreach ($name in $products) {
     Copy-Item -LiteralPath (Join-Path $releaseRoot $name) -Destination (Join-Path $stage $name)
 }
 $notificationIdentityRoot = Join-Path $releaseRoot 'notification-identity'
-$notificationIdentityEnabled = Select-String -LiteralPath (Join-Path $releaseRoot 'CMakeCache.txt') -Pattern '^LUME_NOTIFICATION_IDENTITY:BOOL=ON$' -Quiet
+$notificationIdentityEnabled = Select-String -LiteralPath (Join-Path $releaseRoot 'CMakeCache.txt') -Pattern '^KONGDESKTOP_NOTIFICATION_IDENTITY:BOOL=ON$' -Quiet
 $notificationIdentityMode = 'metadata-only-not-user-ready'
 $notificationIdentityPackageHash = $null
 if ($notificationIdentityEnabled) {
@@ -285,18 +285,18 @@ if ($notificationIdentityEnabled) {
     # ExternalLocation, even though its manifest is in notification-identity.
     . (Join-Path $notificationIdentityRoot 'Identity-Common.ps1')
     $identityManifestStream = [IO.File]::OpenRead((Join-Path $notificationIdentityRoot 'AppxManifest.xml'))
-    try { $identityManifest = Read-LumeIdentityXml $identityManifestStream } finally { $identityManifestStream.Dispose() }
-    Copy-LumeIdentityExternalAssets $identityManifest $notificationIdentityRoot $stage
+    try { $identityManifest = Read-KongdesktopIdentityXml $identityManifestStream } finally { $identityManifestStream.Dispose() }
+    Copy-KongdesktopIdentityExternalAssets $identityManifest $notificationIdentityRoot $stage
 }
 if ($NotificationIdentityPackage) {
-    if (-not $notificationIdentityEnabled) { throw 'Signed notification identity requires LUME_NOTIFICATION_IDENTITY=ON in the compiled Shell.' }
+    if (-not $notificationIdentityEnabled) { throw 'Signed notification identity requires KONGDESKTOP_NOTIFICATION_IDENTITY=ON in the compiled Shell.' }
     . (Join-Path $notificationIdentityRoot 'Identity-Common.ps1')
     $compiledIdentityConfig = Get-Content -LiteralPath (Join-Path $notificationIdentityRoot 'identity-config.json') -Raw | ConvertFrom-Json
-    $validatedIdentityPackage = Assert-LumeSignedIdentityPackage $NotificationIdentityPackage $compiledIdentityConfig
+    $validatedIdentityPackage = Assert-KongdesktopSignedIdentityPackage $NotificationIdentityPackage $compiledIdentityConfig
     if ($identityReuseVersion -and $identityReuseManifest.OuterXml -cne $identityManifest.OuterXml) {
         throw 'Reused notification identity metadata differs from the compiled manifest; sign an updated identity instead.'
     }
-    $stagedIdentityPackage = Join-Path $stage 'notification-identity\Lume.NotificationIdentity.msix'
+    $stagedIdentityPackage = Join-Path $stage 'notification-identity\Kongdesktop.NotificationIdentity.msix'
     Copy-Item -LiteralPath $validatedIdentityPackage -Destination $stagedIdentityPackage
     $notificationIdentityPackageHash = (Get-FileHash -LiteralPath $stagedIdentityPackage -Algorithm SHA256).Hash
     if ($notificationIdentityPackageHash -ne (Get-FileHash -LiteralPath $validatedIdentityPackage -Algorithm SHA256).Hash) {
@@ -361,8 +361,8 @@ foreach ($runtimeFile in $runtimeExpectedHashes.Keys) {
     New-Item -ItemType Directory -Force -Path (Split-Path $runtimeDestination -Parent) | Out-Null
     Copy-Item -LiteralPath $runtimeSource -Destination $runtimeDestination
 }
-# Lume's own mpv plugin (built here) reads protected wallpapers over a named pipe.
-Copy-Item -LiteralPath (Join-Path $releaseRoot 'lume-mpv-stream.dll') -Destination (Join-Path $stage 'wallpaper-runtime\lume-mpv-stream.dll')
+# Kongdesktop's own mpv plugin (built here) reads protected wallpapers over a named pipe.
+Copy-Item -LiteralPath (Join-Path $releaseRoot 'kongdesktop-mpv-stream.dll') -Destination (Join-Path $stage 'wallpaper-runtime\kongdesktop-mpv-stream.dll')
 $auditFiles = @('player-provenance.json', 'provenance-audit.json', 'REVIEW-HANDOFF.txt')
 if (@($auditFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $runtimeRoot $_) -PathType Leaf) }).Count -eq 0) {
     $auditRoot = Join-Path $packageRoot 'wallpaper-runtime-audit'
@@ -375,7 +375,7 @@ if (@($auditFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $runt
 }
 $runtimeHash = (Get-FileHash -LiteralPath (Join-Path $stage 'wallpaper-runtime\mpv.exe') -Algorithm SHA256).Hash
 $runtimeNotice = @"
-Lume 壁纸本机验收运行时
+Kongdesktop 壁纸本机验收运行时
 
 本目录只用于本机功能验收，不代表正式商业发行载荷。
 播放器来自原版只读目录的验证副本，完整 mpv/FFmpeg/libplacebo 构建来源和依赖许可仍在审计。
@@ -433,7 +433,7 @@ foreach ($relative in Get-Content -LiteralPath (Join-Path $releaseRoot 'ui/paylo
 }
 $uiIntegrityChecksFile=Join-Path $packageRoot 'ui-integrity-checks.iss'
 $uiInstallChecks | Set-Content -LiteralPath $uiIntegrityChecksFile -Encoding utf8
-'Lume UI integrity boundary' | Set-Content -LiteralPath (Join-Path $stage 'ui-integrity.stamp') -Encoding ascii
+'Kongdesktop UI integrity boundary' | Set-Content -LiteralPath (Join-Path $stage 'ui-integrity.stamp') -Encoding ascii
 Copy-Item -LiteralPath (Join-Path $repoRoot 'native-rebuild\platform\windows\widget_ui\LICENSE') -Destination (Join-Path $stage 'WidgetUI-LICENSE.txt')
 Copy-Item -LiteralPath (Join-Path $repoRoot 'native-rebuild\platform\windows\widget_ui\SOURCES.md') -Destination (Join-Path $stage 'WidgetUI-SOURCES.md')
 New-Item -ItemType Directory -Force -Path (Join-Path $stage 'licenses') | Out-Null
@@ -452,7 +452,7 @@ if ($codeSigningEnabled) {
 }
 if ($notificationIdentityPackageHash) {
     Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value ("notification-identity-package-sha256=" + $notificationIdentityPackageHash) -Encoding utf8
-    Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '安装器将在启动 Lume 前，以原登录用户验证并注册受信签名的通知身份包；Windows 通知访问权限仍需用户主动选择。签名包存在不代表已完成实际安装、升级和各用户授权验收。' -Encoding utf8
+    Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '安装器将在启动 Kongdesktop 前，以原登录用户验证并注册受信签名的通知身份包；Windows 通知访问权限仍需用户主动选择。签名包存在不代表已完成实际安装、升级和各用户授权验收。' -Encoding utf8
 } else {
     Add-Content -LiteralPath (Join-Path $stage 'AcceptanceNotes.txt') -Value '本包只有通知身份元数据，未携带受信签名 MSIX，不会自动注册身份。面向普通用户的即时通知部署尚未就绪；本机开发身份实测不能作为所有用户秒接收的证据。现有桌面接收路径继续作为后备。' -Encoding utf8
 }
@@ -464,9 +464,9 @@ if ($WallpaperValidationOnly) {
 本地图片缩略图及已授权当前目录条目的LUMEWP01到LUMEWP02转换已实现；旧库自动发现/清单导入、视频缩略图仍未完成。包内背景测试未传历史夹具，旧密文迁移专项跳过。
 "@ -Encoding utf8
 }
-$iss = Join-Path $repoRoot 'native-rebuild\packaging\LumeSetup.iss'
-$icon = Join-Path $repoRoot 'native-rebuild\packaging\lume.ico'
-$shutdownHelper = Join-Path $releaseRoot 'LumeSetupShutdown.exe'
+$iss = Join-Path $repoRoot 'native-rebuild\packaging\KongdesktopSetup.iss'
+$icon = Join-Path $repoRoot 'native-rebuild\packaging\kongdesktop.ico'
+$shutdownHelper = Join-Path $releaseRoot 'KongdesktopSetupShutdown.exe'
 Complete-PackagePhase 'stage-and-source-hashes'
 $notificationIdentityHashArgument = if ($notificationIdentityPackageHash) { $notificationIdentityPackageHash } else { '' }
 $isccArguments = @("/DSourceDir=$stage", "/DOutputDir=$outputRoot", "/DOutputBaseFilename=$([IO.Path]::GetFileNameWithoutExtension($outputName))",
@@ -474,7 +474,7 @@ $isccArguments = @("/DSourceDir=$stage", "/DOutputDir=$outputRoot", "/DOutputBas
     "/DUiIntegrityChecksFile=$uiIntegrityChecksFile", "/DNotificationIdentityPackageSha256=$notificationIdentityHashArgument")
 # A build to try out is compressed in parallel blocks: a little larger, much
 # sooner. The other modes keep the single solid stream.
-if ($VerificationMode -eq 'Quick') { $isccArguments += '/DLumeParallelCompression=1' }
+if ($VerificationMode -eq 'Quick') { $isccArguments += '/DKongdesktopParallelCompression=1' }
 if ($codeSigningEnabled) {
     $callbackEvidence = Join-Path $packageRoot 'signing-compiler-callbacks'
     $signedUninstallerDirectory = Join-Path $packageRoot 'signed-uninstallers'
@@ -489,24 +489,24 @@ if ($codeSigningEnabled) {
     $signingConfiguration | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $signingConfigurationPath -Encoding utf8
     $signingPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path -LiteralPath $signingPowerShell -PathType Leaf)) { throw 'Windows PowerShell is required for the Inno signing callback.' }
-    $innoSigningCommand = New-LumeInnoSigningCommand -PowerShellPath $signingPowerShell `
+    $innoSigningCommand = New-KongdesktopInnoSigningCommand -PowerShellPath $signingPowerShell `
         -HelperPath (Join-Path $repoRoot 'native-rebuild\tools\signing\Invoke-FileSigning.ps1')
-    $isccArguments += @('/DLumeCodeSigning=1', "/DSignedUninstallerDirectory=$signedUninstallerDirectory", ('/SLumeSign=' + $innoSigningCommand))
+    $isccArguments += @('/DKongdesktopCodeSigning=1', "/DSignedUninstallerDirectory=$signedUninstallerDirectory", ('/SKongdesktopSign=' + $innoSigningCommand))
 }
 $isccArguments += $iss
-$previousSigningConfiguration = [Environment]::GetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', 'Process')
+$previousSigningConfiguration = [Environment]::GetEnvironmentVariable('KONGDESKTOP_SIGNING_CONFIGURATION', 'Process')
 try {
-    if ($codeSigningEnabled) { [Environment]::SetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', $signingConfigurationPath, 'Process') }
+    if ($codeSigningEnabled) { [Environment]::SetEnvironmentVariable('KONGDESKTOP_SIGNING_CONFIGURATION', $signingConfigurationPath, 'Process') }
     & $iscc @isccArguments
     $compilerExitCode = $LASTEXITCODE
 } finally {
-    [Environment]::SetEnvironmentVariable('LUME_SIGNING_CONFIGURATION', $previousSigningConfiguration, 'Process')
+    [Environment]::SetEnvironmentVariable('KONGDESKTOP_SIGNING_CONFIGURATION', $previousSigningConfiguration, 'Process')
 }
 if ($compilerExitCode -ne 0) { throw "Inno compilation failed: $compilerExitCode" }
 Complete-PackagePhase 'installer-compression'
 $built = Join-Path $outputRoot $outputName
 if ($codeSigningEnabled) {
-    $record = Assert-LumeSignedFile -Path $built -Context $codeSigningContext
+    $record = Assert-KongdesktopSignedFile -Path $built -Context $codeSigningContext
     Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'installer'
     Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $outputName
     $codeSigningRecords.Add($record)
@@ -519,7 +519,7 @@ if ($codeSigningEnabled) {
     })
     if ($uninstallerRecords.Count -eq 0) { throw 'Inno produced no retained, signed uninstaller template evidence.' }
     foreach ($uninstallerRecord in $uninstallerRecords) {
-        $record = Assert-LumeRetainedSigningRecord -Record $uninstallerRecord -Context $codeSigningContext -EvidenceDirectory $callbackEvidence
+        $record = Assert-KongdesktopRetainedSigningRecord -Record $uninstallerRecord -Context $codeSigningContext -EvidenceDirectory $callbackEvidence
         Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'uninstaller-template'
         Add-Member -InputObject $record -NotePropertyName compilerInputPath -NotePropertyValue $uninstallerRecord.path
         Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue ('signing-compiler-callbacks/' + [IO.Path]::GetFileName($record.path))
@@ -533,7 +533,7 @@ if ($codeSigningEnabled) {
 & $innounp -x -q -b "-d$extractRoot" $built
 if ($LASTEXITCODE -ne 0) { throw 'Installer extraction failed' }
 Complete-PackagePhase 'installer-extraction'
-$extractedShutdownHelper = Join-Path $extractRoot '{tmp}\LumeSetupShutdown.exe'
+$extractedShutdownHelper = Join-Path $extractRoot '{tmp}\KongdesktopSetupShutdown.exe'
 if ((Get-FileHash -LiteralPath $shutdownHelper).Hash -ne (Get-FileHash -LiteralPath $extractedShutdownHelper).Hash) {
     throw 'Installer shutdown helper payload mismatch'
 }
@@ -547,7 +547,7 @@ foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File) {
 }
 $applicationStageFiles = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object { $_.Name -ne 'MicrosoftEdgeWebView2Setup.exe' })
 if (@(Get-ChildItem -LiteralPath (Join-Path $extractRoot '{app}') -Recurse -File).Count -ne $applicationStageFiles.Count) { throw 'Unexpected file in installer application payload' }
-foreach ($formerMusicPayload in @('music-runtime', 'music-runtime.json', 'LumeMusicHost.exe')) {
+foreach ($formerMusicPayload in @('music-runtime', 'music-runtime.json', 'KongdesktopMusicHost.exe')) {
     foreach ($payloadRoot in @($stage, (Join-Path $extractRoot '{app}'))) {
         if (Test-Path -LiteralPath (Join-Path $payloadRoot $formerMusicPayload)) {
             throw "Unexpected retired music payload: $formerMusicPayload"
@@ -559,24 +559,24 @@ if ($codeSigningEnabled) {
     # Verify the delivered copies themselves as well as the byte-for-byte chain.
     foreach ($relative in $ownedProducts) {
         $installedRelative = switch ($relative) {
-            'LumeSetupShutdown.exe' { '{tmp}/LumeSetupShutdown.exe' }
-            'lume-mpv-stream.dll' { '{app}/wallpaper-runtime/lume-mpv-stream.dll' }
+            'KongdesktopSetupShutdown.exe' { '{tmp}/KongdesktopSetupShutdown.exe' }
+            'kongdesktop-mpv-stream.dll' { '{app}/wallpaper-runtime/kongdesktop-mpv-stream.dll' }
             default { '{app}/' + $relative }
         }
-        $record = Assert-LumeSignedFile -Path (Join-Path $extractRoot $installedRelative) -Context $codeSigningContext
+        $record = Assert-KongdesktopSignedFile -Path (Join-Path $extractRoot $installedRelative) -Context $codeSigningContext
         Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'extracted-owned-product'
         Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $installedRelative
         $codeSigningRecords.Add($record)
     }
-    foreach ($relative in (Get-LumeTaskbarSigningFiles)) {
+    foreach ($relative in (Get-KongdesktopTaskbarSigningFiles)) {
         $installedRelative = '{app}/taskbar-runtime/' + $relative
-        $record = Assert-LumeSignedFile -Path (Join-Path $extractRoot $installedRelative) -Context $codeSigningContext
+        $record = Assert-KongdesktopSignedFile -Path (Join-Path $extractRoot $installedRelative) -Context $codeSigningContext
         Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'extracted-taskbar-product'
         Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $installedRelative
         $codeSigningRecords.Add($record)
     }
-    $installedIdentityRelative = '{app}/notification-identity/Lume.NotificationIdentity.msix'
-    $record = Assert-LumeSignedFile -Path (Join-Path $extractRoot $installedIdentityRelative) -Context $codeSigningContext
+    $installedIdentityRelative = '{app}/notification-identity/Kongdesktop.NotificationIdentity.msix'
+    $record = Assert-KongdesktopSignedFile -Path (Join-Path $extractRoot $installedIdentityRelative) -Context $codeSigningContext
     Add-Member -InputObject $record -NotePropertyName role -NotePropertyValue 'extracted-notification-identity'
     Add-Member -InputObject $record -NotePropertyName relativePath -NotePropertyValue $installedIdentityRelative
     $codeSigningRecords.Add($record)
@@ -612,9 +612,9 @@ if ($IncludeWallpaperValidationRuntime) {
 }
 Complete-PackagePhase 'wallpaper-runtime-smoke'
 # Test executable is copied only to the verification extraction, never to the installer.
-Copy-Item -LiteralPath $probeSources['lume-organizer-icon-fixture'] -Destination (Join-Path $extractRoot '{app}\lume-organizer-icon-fixture.exe')
-$probe = Join-Path $extractRoot '{app}\lume-webview-page-window-test.exe'
-Copy-Item -LiteralPath $probeSources['lume-webview-page-window-test'] -Destination $probe
+Copy-Item -LiteralPath $probeSources['kongdesktop-organizer-icon-fixture'] -Destination (Join-Path $extractRoot '{app}\kongdesktop-organizer-icon-fixture.exe')
+$probe = Join-Path $extractRoot '{app}\kongdesktop-webview-page-window-test.exe'
+Copy-Item -LiteralPath $probeSources['kongdesktop-webview-page-window-test'] -Destination $probe
 $info = [System.Diagnostics.ProcessStartInfo]::new()
 $info.FileName = $probe
 $info.Arguments = ''
@@ -626,7 +626,7 @@ $info.RedirectStandardError = $true
 Set-ProbeEnvironment $info 'PATH' "$env:SystemRoot\System32;$env:SystemRoot"
 $pageDiagnostics = Join-Path $packageRoot 'webview-page-artifacts'
 New-Item -ItemType Directory -Force -Path $pageDiagnostics | Out-Null
-Set-ProbeEnvironment $info 'LUME_CORNER_DIAGNOSTICS' $pageDiagnostics
+Set-ProbeEnvironment $info 'KONGDESKTOP_CORNER_DIAGNOSTICS' $pageDiagnostics
 $process = [System.Diagnostics.Process]::Start($info)
 try {
     $stdout = $process.StandardOutput.ReadToEndAsync()
@@ -641,7 +641,7 @@ try {
 } finally {
     $process.Dispose()
     $info.Arguments = ''
-    $info.EnvironmentVariables.Remove('LUME_CORNER_DIAGNOSTICS')
+    $info.EnvironmentVariables.Remove('KONGDESKTOP_CORNER_DIAGNOSTICS')
 }
 Complete-PackagePhase 'webview-startup-smoke'
 # Both release modes use the same focused scope. Quick is a local build check;
@@ -667,11 +667,11 @@ $uiRoot = Join-Path $stage 'ui'
 $uiPrefix = [IO.Path]::GetFullPath($uiRoot).TrimEnd('\') + '\'
 $runtimeFiles = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
     -not $_.FullName.StartsWith($uiPrefix, [StringComparison]::OrdinalIgnoreCase) -and
-    $_.Name -notin @('LumeShell.exe', 'AcceptanceNotes.txt')
+    $_.Name -notin @('KongdesktopShell.exe', 'AcceptanceNotes.txt')
 })
-# LumeShell code is statically linked into the desktop integration probes.
+# KongdesktopShell code is statically linked into the desktop integration probes.
 # Auxiliary executables and DLLs are external inputs and must invalidate them.
-$runtimeHash = Get-PackageTextHash ((Get-PackageFileSetHash $stage $runtimeFiles) + '|' + $probeHashes['lume-organizer-icon-fixture'])
+$runtimeHash = Get-PackageTextHash ((Get-PackageFileSetHash $stage $runtimeFiles) + '|' + $probeHashes['kongdesktop-organizer-icon-fixture'])
 $uiHash = Get-PackageFileSetHash $uiRoot @(Get-ChildItem -LiteralPath $uiRoot -Recurse -File)
 $probeResults = [Collections.Generic.List[object]]::new()
 $executedProbes = 0
@@ -684,22 +684,22 @@ foreach ($run in $acceptanceRuns) {
     $context = Get-PackageProbeContext $name $runtimeHash $uiHash
     $cacheKey = Get-PackageTextHash ($policyHash + '|' + $probeHashes[$name] + '|' + $logName + '|' + $context)
     $cachePath = Join-Path $cacheRoot ($cacheKey + '.json')
-    $alwaysRun = $run.mode -in @('acrylic-only', 'drag-diagnostics') -or $name -in @('lume-acrylic-background-test', 'lume-installer-shutdown-test', 'lume-update-presenter-test',
-        'lume-todo-sheet-native-test', 'lume-control-center-native-test',
-        'lume-ui-integrity-test',
-        'lume-interface-scale-window-test',
-        'lume-window-layer-policy-test', 'lume-widget-display-restore-test',
-        'lume-application-tray-menu-test',
-        'lume-dynamic-island-test',
-        'lume-island-notification-audio-test',
-        'lume-external-lyrics-test',
-        'lume-widget-layer-stress-test', 'lume-music-system-fonts-test',
-        'lume-taskbar-payload-test', 'lume-taskbar-frameworks-test',
-        'lume-taskbar-controller-test', 'lume-taskbar-visibility-test', 'lume-taskbar-port-test',
-        'lume-taskbar-store-test', 'lume-taskbar-session-test',
-        'lume-taskbar-runtime-test', 'lume-diagnostic-report-test',
-        'lume-material-capture-compatibility-test', 'lume-material-capture-retirement-test',
-        'lume-material-presentation-recovery-test', 'lume-native-material-test', 'lume-mpv-process-controller-test')
+    $alwaysRun = $run.mode -in @('acrylic-only', 'drag-diagnostics') -or $name -in @('kongdesktop-acrylic-background-test', 'kongdesktop-installer-shutdown-test', 'kongdesktop-update-presenter-test',
+        'kongdesktop-todo-sheet-native-test', 'kongdesktop-control-center-native-test',
+        'kongdesktop-ui-integrity-test',
+        'kongdesktop-interface-scale-window-test',
+        'kongdesktop-window-layer-policy-test', 'kongdesktop-widget-display-restore-test',
+        'kongdesktop-application-tray-menu-test',
+        'kongdesktop-dynamic-island-test',
+        'kongdesktop-island-notification-audio-test',
+        'kongdesktop-external-lyrics-test',
+        'kongdesktop-widget-layer-stress-test', 'kongdesktop-music-system-fonts-test',
+        'kongdesktop-taskbar-payload-test', 'kongdesktop-taskbar-frameworks-test',
+        'kongdesktop-taskbar-controller-test', 'kongdesktop-taskbar-visibility-test', 'kongdesktop-taskbar-port-test',
+        'kongdesktop-taskbar-store-test', 'kongdesktop-taskbar-session-test',
+        'kongdesktop-taskbar-runtime-test', 'kongdesktop-diagnostic-report-test',
+        'kongdesktop-material-capture-compatibility-test', 'kongdesktop-material-capture-retirement-test',
+        'kongdesktop-material-presentation-recovery-test', 'kongdesktop-native-material-test', 'kongdesktop-mpv-process-controller-test')
     # Quick: a build to try out. Packaging, unpack, payload hashes and the
     # install/update probes above still run; the isolated regressions do not.
     if ($VerificationMode -eq 'Quick' -and -not $alwaysRun) {
@@ -715,7 +715,7 @@ foreach ($run in $acceptanceRuns) {
         # integrity and installer probes below always run.
         $cacheKey = Get-PackageTextHash ($cacheKey + '|quick|' + $uiHash)
         $cachePath = Join-Path $cacheRoot ($cacheKey + '.json')
-        if ($name -notin @('lume-installer-shutdown-test', 'lume-application-settings-installer-test', 'lume-ui-integrity-test')) {
+        if ($name -notin @('kongdesktop-installer-shutdown-test', 'kongdesktop-application-settings-installer-test', 'kongdesktop-ui-integrity-test')) {
             $cached = Get-PackageCachedPass $cachePath $cacheKey (Join-Path $repoRoot 'build-artifacts')
         }
     } elseif ($VerificationMode -eq 'Incremental' -and -not $alwaysRun) {
@@ -730,32 +730,32 @@ foreach ($run in $acceptanceRuns) {
     # A forced run that fails must invalidate an older success for this key.
     if (Test-Path -LiteralPath $cachePath -PathType Leaf) { Remove-Item -LiteralPath $cachePath -Force }
     $acceptanceProbe = Join-Path $extractRoot ('{app}\' + $name + '.exe')
-    if ($name -eq 'lume-update-presenter-test' -and -not $run.mode) {
+    if ($name -eq 'kongdesktop-update-presenter-test' -and -not $run.mode) {
         $fallbackRoot = Join-Path $packageRoot 'update-presenter-fallback'
         New-Item -ItemType Directory -Force -Path $fallbackRoot | Out-Null
         $acceptanceProbe = Join-Path $fallbackRoot ($name + '.exe')
     }
     Copy-Item -LiteralPath $probeSources[$name] -Destination $acceptanceProbe
     $info.FileName = $acceptanceProbe
-    $info.Arguments = if ($name -eq 'lume-native-material-test') {
-        '"' + (Join-Path $extractRoot '{app}\LumeGlass.dll') + '"'
-    } elseif ($name -eq 'lume-calendar-todo-material-test') {
+    $info.Arguments = if ($name -eq 'kongdesktop-native-material-test') {
+        '"' + (Join-Path $extractRoot '{app}\KongdesktopGlass.dll') + '"'
+    } elseif ($name -eq 'kongdesktop-calendar-todo-material-test') {
         $materialArtifacts = Join-Path $packageRoot 'todo-material-artifacts'
         New-Item -ItemType Directory -Force -Path $materialArtifacts | Out-Null
         '"' + $materialArtifacts + '"'
-    } elseif ($name -eq 'lume-taskbar-payload-test') {
+    } elseif ($name -eq 'kongdesktop-taskbar-payload-test') {
         '"' + (Join-Path $extractRoot '{app}\taskbar-runtime') + '"'
     } elseif ($name -eq 'minimize-runtime-test32') {
         '--payload-directory "' + (Join-Path $extractRoot '{app}') + '"'
-    } elseif ($name -eq 'lume-application-settings-file-test') {
+    } elseif ($name -eq 'kongdesktop-application-settings-file-test') {
         '"' + (Join-Path $packageRoot 'settings-fixtures') + '"'
-    } elseif ($name -eq 'lume-installer-shutdown-test') {
+    } elseif ($name -eq 'kongdesktop-installer-shutdown-test') {
         '"' + $extractedShutdownHelper + '"'
-    } elseif ($name -eq 'lume-island-notification-audio-test') {
+    } elseif ($name -eq 'kongdesktop-island-notification-audio-test') {
         '"' + (Join-Path $extractRoot '{app}\ui\assets\notifications\off-work-squidward.wav') + '"'
-    } elseif ($name -eq 'lume-music-desktop_controls-test') {
+    } elseif ($name -eq 'kongdesktop-music-desktop_controls-test') {
         '"' + (Join-Path $packageRoot 'music-desktop-artifacts') + '"'
-    } elseif ($name -eq 'lume-update-notification-session-test' -or $name -eq 'lume-desktop-update-notification-test') {
+    } elseif ($name -eq 'kongdesktop-update-notification-session-test' -or $name -eq 'kongdesktop-desktop-update-notification-test') {
         '"' + (Join-Path $packageRoot ($name + '-fixtures')) + '"'
     } else { '' }
     if ($run.mode -eq 'real-material') {
@@ -769,9 +769,9 @@ foreach ($run in $acceptanceRuns) {
     } elseif ($run.mode -in @('acrylic-only', 'drag-diagnostics') -or $run.mode -eq 'snap-system-release' -or $run.mode -eq 'editor-material' -or $run.mode -eq 'persistence-only' -or $run.mode -eq 'download-admission-only' -or $run.mode -eq 'large-collection' -or $run.mode -eq 'startup-visibility-only' -or $run.mode -eq 'data-directory-only') {
         $info.Arguments = '--' + $run.mode
     }
-    Set-ProbeEnvironment $info 'LUME_CALENDAR_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-artifacts')
-    Set-ProbeEnvironment $info 'LUME_CALENDAR_TODO_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-todo-artifacts')
-    Set-ProbeEnvironment $info 'LUME_ORGANIZER_EDITOR_DIAGNOSTICS' (Join-Path $packageRoot 'organizer-editor-artifacts')
+    Set-ProbeEnvironment $info 'KONGDESKTOP_CALENDAR_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-artifacts')
+    Set-ProbeEnvironment $info 'KONGDESKTOP_CALENDAR_TODO_PROBE_OUTPUT' (Join-Path $packageRoot 'calendar-todo-artifacts')
+    Set-ProbeEnvironment $info 'KONGDESKTOP_ORGANIZER_EDITOR_DIAGNOSTICS' (Join-Path $packageRoot 'organizer-editor-artifacts')
     $process = [System.Diagnostics.Process]::Start($info)
     try {
         $stdout = $process.StandardOutput.ReadToEndAsync()
@@ -790,11 +790,11 @@ foreach ($run in $acceptanceRuns) {
 $uiBrowserProbeLog = Join-Path $packageRoot 'clean-path-focused-ui-browser-tests.txt'
 if ($VerificationMode -eq 'Incremental') {
     $browserProbeWatch = [Diagnostics.Stopwatch]::StartNew()
-    $previousUiBrowserTests = $env:LUME_UI_BROWSER_TESTS
-    $previousUiPayloadRoot = $env:LUME_UI_PAYLOAD_ROOT
+    $previousUiBrowserTests = $env:KONGDESKTOP_UI_BROWSER_TESTS
+    $previousUiPayloadRoot = $env:KONGDESKTOP_UI_PAYLOAD_ROOT
     try {
-        $env:LUME_UI_BROWSER_TESTS = '1'
-        $env:LUME_UI_PAYLOAD_ROOT = Join-Path $stage 'ui'
+        $env:KONGDESKTOP_UI_BROWSER_TESTS = '1'
+        $env:KONGDESKTOP_UI_PAYLOAD_ROOT = Join-Path $stage 'ui'
         Push-Location (Join-Path $repoRoot 'native-rebuild\ui')
         try {
             $browserOutput = & node --test `
@@ -807,8 +807,8 @@ if ($VerificationMode -eq 'Incremental') {
             Pop-Location
         }
     } finally {
-        $env:LUME_UI_BROWSER_TESTS = $previousUiBrowserTests
-        $env:LUME_UI_PAYLOAD_ROOT = $previousUiPayloadRoot
+        $env:KONGDESKTOP_UI_BROWSER_TESTS = $previousUiBrowserTests
+        $env:KONGDESKTOP_UI_PAYLOAD_ROOT = $previousUiPayloadRoot
     }
     $browserOutput | Set-Content -LiteralPath $uiBrowserProbeLog -Encoding utf8
     if ($browserExitCode -ne 0) { throw "Focused packaged UI browser probes failed (exit $browserExitCode): $browserOutput" }
@@ -821,13 +821,13 @@ Complete-PackagePhase 'acceptance-probes'
 $previousHash = $null
 if (Test-Path -LiteralPath $output -PathType Leaf) {
     $previousHash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
-    $previous = Join-Path $packageRoot 'previous-LumeSetup-1.1.7.exe'
+    $previous = Join-Path $packageRoot 'previous-KongdesktopSetup-1.1.7.exe'
     Copy-Item -LiteralPath $output -Destination $previous
     if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash -ne $previousHash) { throw 'Previous installer backup verification failed' }
 }
 foreach ($suffix in @('.sha256.txt', '.验收说明.txt')) {
     if (Test-Path -LiteralPath ($output + $suffix) -PathType Leaf) {
-        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-LumeSetup-1.1.7.exe' + $suffix))
+        Copy-Item -LiteralPath ($output + $suffix) -Destination (Join-Path $packageRoot ('previous-KongdesktopSetup-1.1.7.exe' + $suffix))
     }
 }
 # Prepare and verify on the destination volume, then replace the installer in
@@ -866,7 +866,7 @@ $verificationLines = @(
     'clean-path-webview-page-ready-and-close=pass',
     'first-visible-homepage=pass; startup-ready-gate-and-first-composed-frame',
     'install-upgrade-uninstall-and-commercial-release-eligibility=pending',
-    'defaultDir=D:\lume; existing install path reused',
+    'defaultDir=D:\kongdesktop; existing install path reused',
     'wallpaper-runtime=validation-only; formal-release-provenance-pending',
     'clean-path-wallpaper-runtime-version-probe=pass'
     'focused-settings-dock-taskbar-and-update-probes=see probe-results.json'

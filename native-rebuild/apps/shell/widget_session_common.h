@@ -10,7 +10,7 @@
 // Pieces the single-window desktop widget sessions (performance, almanac,
 // today's todo) share word for word. Each session still owns its runtime,
 // rollback and error codes, which differ on purpose.
-namespace lume::shell::widget_session {
+namespace kongdesktop::shell::widget_session {
 
 inline const char* MaterialStatusName(platform::windows::WidgetMaterialState state) {
     using platform::windows::WidgetMaterialState;
@@ -75,4 +75,4 @@ inline std::optional<widget::Preferences> ActionPreferences(platform::windows::W
     return next;
 }
 
-}  // namespace lume::shell::widget_session
+}  // namespace kongdesktop::shell::widget_session

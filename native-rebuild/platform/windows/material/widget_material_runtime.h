@@ -2,7 +2,7 @@
 #include "platform/windows/material/material_api.h"
 #include "platform/windows/material/glass_scope.h"
 
-namespace lume::platform::windows {
+namespace kongdesktop::platform::windows {
 enum class WidgetMaterialState { Detached, Starting, Ready, TransparentFallback };
 // Reusable per-window lease; GPU devices and WGC sessions are shared inside the DLL.
 class WidgetMaterialRuntime final {
@@ -11,25 +11,25 @@ public:
     ~WidgetMaterialRuntime(){Detach();}
     WidgetMaterialRuntime(const WidgetMaterialRuntime&)=delete;
     WidgetMaterialRuntime& operator=(const WidgetMaterialRuntime&)=delete;
-    bool Attach(const LumeMaterialParameters&);
-    bool Update(const LumeMaterialParameters&);
+    bool Attach(const KongdesktopMaterialParameters&);
+    bool Update(const KongdesktopMaterialParameters&);
     void Detach();
     WidgetMaterialState State() const;
-    LumeMaterialStatus Status() const;
-    // The liquid glass settings of one scope (LumeMaterialParameters::studioScope),
+    KongdesktopMaterialStatus Status() const;
+    // The liquid glass settings of one scope (KongdesktopMaterialParameters::studioScope),
     // for the surfaces attached now and later. Null restores the defaults. Any thread.
-    static void SetStudioSettings(uint32_t scope,const LumeStudioSettings*);
+    static void SetStudioSettings(uint32_t scope,const KongdesktopStudioSettings*);
 private:
     HMODULE module_=nullptr;
-    LumeMaterialHandle handle_=0;
-    LumeMaterialUpdateFn update_=nullptr;
-    LumeMaterialDetachFn detach_=nullptr;
-    LumeMaterialInspectFn inspect_=nullptr;
-    LumeMaterialParameters parameters_{};
+    KongdesktopMaterialHandle handle_=0;
+    KongdesktopMaterialUpdateFn update_=nullptr;
+    KongdesktopMaterialDetachFn detach_=nullptr;
+    KongdesktopMaterialInspectFn inspect_=nullptr;
+    KongdesktopMaterialParameters parameters_{};
     DWORD loadError_=0;
     bool attempted_=false;
     mutable bool diagnosticSeen_=false;
-    mutable LumeMaterialStatus diagnosticPrevious_{};
-    void RecordStatus(const LumeMaterialStatus&) const;
+    mutable KongdesktopMaterialStatus diagnosticPrevious_{};
+    void RecordStatus(const KongdesktopMaterialStatus&) const;
 };
 }

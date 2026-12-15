@@ -1,6 +1,6 @@
 # GeoNames 中国大陆、台湾、香港和澳门天气地点
 
-Lume 使用 GeoNames Gazetteer 地点数据，按 Creative Commons Attribution 4.0 许可提供署名。数据来源为 2026 年 12 月 6 日快照：[GeoNames](https://www.geonames.org/) · [导出说明与授权](https://download.geonames.org/export/dump/readme.txt) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+Kongdesktop 使用 GeoNames Gazetteer 地点数据，按 Creative Commons Attribution 4.0 许可提供署名。数据来源为 2026 年 12 月 6 日快照：[GeoNames](https://www.geonames.org/) · [导出说明与授权](https://download.geonames.org/export/dump/readme.txt) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 
 中国大陆、台湾、香港和澳门分别从 GeoNames 的 `CN.zip`、`TW.zip`、`HK.zip`、`MO.zip` 国家导出文件生成。脚本按固定 GeoNames 编号将坐标索引和 WebView 行政层级目录一起生成；使用前应保留原始 ZIP，并核对 SHA-256：
 
