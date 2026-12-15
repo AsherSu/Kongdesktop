@@ -45,7 +45,6 @@ function summary(p,id){
 }
 function inactiveKey(key,p){
   if(['waterIntervalMinutes','waterGoal'].includes(key))return !p.waterEnabled;
-  if(key==='codexQuietForeground')return !p.codexEnabled;
   if(key==='standIntervalMinutes')return !p.standEnabled;
   if(['sleepTime','sleepLeadMinutes'].includes(key))return !p.sleepEnabled;
   if(key==='offWorkTime'||key==='offWorkStyle')return !p.offWorkEnabled;
@@ -74,7 +73,7 @@ function connection(state){
   if(!p.messagesQQ&&!p.messagesWeChat)return {tag:t('选择应用','Choose an app'),text:t('选择 QQ 或微信后开始接入。','Select QQ or WeChat to connect alerts.')};
   if(p.messagesQQ&&r.qq==='attention'&&p.messagesWeChat&&r.wechat==='error')return {tag:t('部分已开启','Partly connected'),text:t('QQ 注意提醒已开启；微信暂时连接失败，稍后会自动重试。','QQ attention alerts are on. WeChat could not connect and will retry automatically.')};
   if(!p.messagesQQ&&r.wechat==='starting')return {tag:t('正在连接','Connecting'),text:t('正在连接微信任务栏注意提示。','Connecting to WeChat taskbar attention alerts.')};
-  if(p.messagesWeChat&&p.wechatPreview&&r.wechat==='listening'&&(!p.messagesQQ||['connected','attention'].includes(r.qq)))
+  if(p.messagesWeChat&&r.wechat==='listening'&&(!p.messagesQQ||['connected','attention'].includes(r.qq)))
     return {tag:t('接收已开启','Listening'),text:t('微信提醒会尝试显示新消息摘要。无法确认是哪条消息时，只显示应用提醒。','WeChat shows an app alert if a new message preview cannot be identified.')};
   if(p.messagesQQ){
     if(r.qq==='package-required')return {tag:t('QQ 通知暂不可用','QQ unavailable'),text:t('Windows 通知与应用提醒暂不可用，请稍后重试。','Windows notifications and app attention alerts are unavailable. Please try again later.')};
@@ -127,12 +126,9 @@ export function islandNotificationsPage(state){
     moduleHead(t('消息通知','Messages'),''),
     '<div class="in-card">',
     row({id:'codex',key:'codexEnabled',label:t('Codex 任务','Codex tasks'),hint:t('请在 Codex 设置 → Hooks 中信任本项目的命令。','Review and trust this project’s hooks in Codex Settings → Hooks.'),p,disabled}),
-    row({id:'codex',key:'codexQuietForeground',label:t('Codex 前台免打扰','Quiet while Codex is active'),hint:t('开启后仅保留右侧圆环和未读提示。','Keep the status ring and unread badge without expanding.'),p,disabled}),
     row({id:'update',key:'updateEnabled',label:t('Kongdesktop 更新提醒','Kongdesktop update reminders'),p,disabled}),
-    row({id:'qq',key:'messagesQQ',label:t('QQ 通知','QQ notifications'),hint:t('接收 QQ 的系统通知或注意提示','QQ system notifications or attention alerts'),group:'messages',p,disabled}),
-    row({id:'preview',key:'messagePreview',label:t('显示 QQ 消息摘要','QQ message previews'),hint:t('仅对支持内容预览的系统通知生效','Requires a Windows notification with preview text'),group:'messages',p,disabled}),
-    row({id:'wechat',key:'messagesWeChat',label:t('微信提醒','WeChat alerts'),hint:t('微信任务栏闪烁时在灵动岛提醒','Show an alert when WeChat flashes on the taskbar'),group:'messages',p,disabled}),
-    row({id:'preview',key:'wechatPreview',label:t('显示微信消息摘要','WeChat message previews'),hint:t('配合微信提醒，读取会话列表中的名称和摘要，仅在弹窗显示','With WeChat alerts, read names and previews from the chat list for popups only'),group:'messages',p,disabled}),
+    row({id:'qq',key:'messagesQQ',label:t('QQ 通知','QQ notifications'),hint:t('显示 QQ 系统通知提供的消息摘要','Show message previews from QQ system notifications'),group:'messages',p,disabled}),
+    row({id:'wechat',key:'messagesWeChat',label:t('微信提醒','WeChat alerts'),hint:t('微信提醒时显示会话名称和可用的消息摘要','Show the chat name and available preview when WeChat signals a new message'),group:'messages',p,disabled}),
     '<div class="in-connection"><span class="in-connection__symbol">'+icons.bell+'</span><div><div class="in-connection__heading"><span>'+t('消息状态','Message status')+'</span><span class="in-state-tag" data-island-notification-connection-tag>'+h(connection(state).tag)+'</span></div><p data-island-notification-connection-text>'+h(connection(state).text)+'</p></div></div></div>',
     '<div class="in-preview" aria-label="'+t('通知样式示例','Notification appearance example')+'"><div class="in-preview__label"><span>'+t('在灵动岛上','On your island')+'</span><span>'+t('样式预览','Appearance preview')+'</span></div><div class="in-preview__stage"><div class="in-preview__pill"><span class="in-preview__app">'+icons.bell+'</span><div><strong>'+t('有一条新消息','You have a new message')+'</strong><span>'+t('轻点打开对应应用','Open the app with a click')+'</span></div><span class="in-preview__dot"></span></div></div></div></section>',
     '</div>',

@@ -24,10 +24,7 @@ struct IslandNotificationSettings {
     int temperatureDropDegrees = 5;
     bool messagesQQ = false;
     bool messagesWeChat = false;
-    bool messagePreview = false;
-    bool wechatPreview = false;
     bool codexEnabled = false;
-    bool codexQuietForeground = false;
     bool updateEnabled = true;
 };
 

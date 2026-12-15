@@ -1,3 +1,5 @@
+Kongdesktop 基于 Lumedesktop 修改，原项目的 GitHub 仓库为 [HloongDev/Lumedesktop](https://github.com/HloongDev/Lumedesktop)。
+
 # Kongdesktop
 
 这是 Kongdesktop Windows 桌面客户端（壁纸、桌面组件、任务栏、Dock、灵动岛、音乐等）的源码。
@@ -11,6 +13,13 @@
 - Dock、启动台和 Windows 任务栏美化。
 - 灵动岛、日历、待办、倒数日与桌面时钟。
 - 桌面音乐组件控制 Windows 系统媒体会话。
+
+## 当前源码新增功能
+
+- **Codex 灵动岛通知。** 灵动岛右侧的圆形按钮显示任务执行、等待权限确认、新回复和中断状态。点击可查看任务列表和详情，也可跳回 Codex。Dock 角标同步显示任务状态。「Codex 前台免打扰」开启后，Codex 在前台时只显示圆环和未读提示。
+- **微信消息摘要。** 在「实时通知 → 消息通知」中同时开启「微信提醒」和「显示微信消息摘要」。收到微信任务栏闪烁信号时，灵动岛可从微信会话列表读取新未读消息的会话名和摘要。通知历史只记录「微信提醒」。
+
+启用 Codex 通知时，先开启灵动岛，再在「实时通知 → 消息通知」中打开「Codex 任务」。从构建或安装目录运行 `Set-CodexIslandHooks.ps1` 配置 Hooks，然后在 Codex 的 Hooks 设置中审查并信任桥接命令。两个功能的开关默认关闭。配置、连接测试与移除步骤见[灵动岛文档](native-rebuild/core/dynamic_island/README.md#codex-任务提醒)。
 
 ## 1.1.7 更新内容
 

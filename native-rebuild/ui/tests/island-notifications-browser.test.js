@@ -15,7 +15,7 @@ function installNotificationFixture({defaults,language}){
     if(legacyPreferences){
       delete projected.offWorkStyle;
       for(const key of ['codexEnabled','codexQuietForeground','updateEnabled','wechatPreview'])delete projected[key];
-      Object.assign(projected,{careEnabled:true,weatherEnabled:true,messagesEnabled:true},legacyMasters);
+      Object.assign(projected,{messagePreview:false,careEnabled:true,weatherEnabled:true,messagesEnabled:true},legacyMasters);
       if(legacyPreferences==='old18'){delete projected.offWorkEnabled;delete projected.offWorkTime;effective.offWorkEnabled=false;}
       if(!projected.careEnabled)for(const key of ['waterEnabled','standEnabled','sleepEnabled','offWorkEnabled'])effective[key]=false;
       if(!projected.weatherEnabled)for(const key of ['weatherSevere','weatherRain','weatherTemperatureDrop'])effective[key]=false;
@@ -84,8 +84,8 @@ test('notification page: direct switches, off-work style acknowledgements, migra
       assert.equal(await root.locator('[data-island-notification-group]').count(),3);
       assert.equal(await root.locator('.in-module__head [role="switch"]').count(),0,'all three title master switches are removed');
       assert.equal(await root.locator('.in-module.is-disabled').count(),0);
-      assert.equal(await page.evaluate(()=>Object.keys(notificationFixture.lastSnapshot().preferences).length),22);
-      for(const key of ['waterEnabled','standEnabled','sleepEnabled','offWorkEnabled','weatherSevere','weatherRain','weatherTemperatureDrop','messagesQQ','messagesWeChat','messagePreview']){
+      assert.equal(await page.evaluate(()=>Object.keys(notificationFixture.lastSnapshot().preferences).length),19);
+      for(const key of ['waterEnabled','standEnabled','sleepEnabled','offWorkEnabled','weatherSevere','weatherRain','weatherTemperatureDrop','messagesQQ','messagesWeChat']){
         assert.equal(await control(key).getAttribute('aria-checked'),'false',key);assert.equal(await control(key).isEnabled(),true,key);
       }
       assert.equal(await editor.isDisabled(),true);assert.equal(await control('offWorkTime').inputValue(),'18:00');
@@ -159,16 +159,16 @@ test('notification page: direct switches, off-work style acknowledgements, migra
       assert.equal(await root.locator('[data-island-notification-access]').count(),0);
       await page.evaluate(()=>notificationFixture.setRuntime({islandEnabled:true,qq:'attention',wechat:'disabled'}));
       await control('messagesWeChat').click();await page.evaluate(()=>notificationFixture.reply());
-      await control('wechatPreview').click();await page.evaluate(()=>notificationFixture.reply());
+      assert.equal(await control('wechatPreview').count(),0);
       await page.evaluate(()=>notificationFixture.setRuntime({islandEnabled:true,qq:'attention',wechat:'listening'}));
-      assert.equal(await control('wechatPreview').getAttribute('aria-checked'),'true');
-      assert.equal(await control('messagePreview').getAttribute('aria-checked'),'false');
+      assert.equal(await control('wechatPreview').count(),0);
+      assert.equal(await control('messagePreview').count(),0);
       const geometry=await root.evaluate(node=>({width:node.clientWidth,scroll:node.scrollWidth,pageWidth:innerWidth,documentWidth:document.documentElement.scrollWidth}));
       assert.ok(geometry.scroll<=geometry.width+1,JSON.stringify(geometry));assert.ok(geometry.documentWidth<=geometry.pageWidth+1,JSON.stringify(geometry));
       await root.evaluate(node=>node.closest('.settings-body').scrollTop=0);
       await page.screenshot({path:path.join(harness.output,width+'-'+language+'-configured.png'),fullPage:true});
       await page.reload();await page.locator('[data-tab="notifications"]').click();
-      assert.equal(await control('wechatPreview').getAttribute('aria-checked'),'true');
+      assert.equal(await control('wechatPreview').count(),0);
       assert.equal(await control('messagesQQ').getAttribute('aria-checked'),'true');assert.equal(await control('waterEnabled').getAttribute('aria-checked'),'true');
       assert.equal(await page.evaluate(()=>notificationFixture.preferences().waterIntervalMinutes),90);
       assert.equal(await control('offWorkEnabled').getAttribute('aria-checked'),'true');assert.equal(await control('offWorkStyle').inputValue(),'squidward');

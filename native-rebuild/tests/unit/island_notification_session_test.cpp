@@ -146,7 +146,7 @@ void CheckNotificationDispatcher() {
         auto state = Notifications(session);
         Check(NotificationDispatchers().empty() && state["runtime"]["islandEnabled"] == false,
             "saved message opt-ins do not create a dispatcher while the island is off");
-        Check(state["preferences"]["messagesQQ"] == false && state["preferences"]["messagePreview"] == false &&
+        Check(state["preferences"]["messagesQQ"] == false && !state["preferences"].contains("messagePreview") &&
             state["runtime"]["qq"] == "disabled", "dispatcher verification uses only WeChat with no QQ listener or message preview");
         session.HandlePage(PageCommand::IslandEnable);
         HWND dispatcher = OnlyNotificationDispatcher();
@@ -170,7 +170,7 @@ void CheckNotificationDispatcher() {
         Check(!IsWindow(dispatcher) && NotificationDispatchers().empty(), "island disable detaches the receiver and destroys its dispatcher");
         session.HandlePage(PageCommand::IslandEnable); dispatcher = OnlyNotificationDispatcher();
         state = Notifications(session);
-        Check(state["preferences"]["messagesQQ"] == false && state["preferences"]["messagePreview"] == false &&
+        Check(state["preferences"]["messagesQQ"] == false && !state["preferences"].contains("messagePreview") &&
             state["runtime"]["qq"] == "disabled", "dispatcher restart never enables QQ or content preview");
         session.Shutdown();
         Check(!IsWindow(dispatcher) && NotificationDispatchers().empty(), "shutdown destroys the dispatcher after stopping its receiver");

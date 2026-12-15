@@ -16,10 +16,8 @@ constexpr std::array Flags{
     Flag{"weatherSevere", &Preferences::weatherSevere},
     Flag{"weatherRain", &Preferences::weatherRain}, Flag{"weatherTemperatureDrop", &Preferences::weatherTemperatureDrop},
     Flag{"messagesQQ", &Preferences::messagesQQ},
-    Flag{"messagesWeChat", &Preferences::messagesWeChat}, Flag{"messagePreview", &Preferences::messagePreview},
-    Flag{"wechatPreview", &Preferences::wechatPreview},
+    Flag{"messagesWeChat", &Preferences::messagesWeChat},
     Flag{"codexEnabled", &Preferences::codexEnabled},
-    Flag{"codexQuietForeground", &Preferences::codexQuietForeground},
     Flag{"updateEnabled", &Preferences::updateEnabled}};
 struct Number { const char* key; int Preferences::* member; int minimum, maximum; };
 constexpr std::array Numbers{
@@ -61,24 +59,27 @@ bool Set(Preferences& next, const std::string& key, const Json& value) {
     else next.offWorkTime = value.get<std::string>();
     return true;
 }
-bool DecodeCurrent(const Json& json, Preferences& result) {
+bool DecodeCurrent(Json json, Preferences& result) {
     if (!json.is_object()) return false;
+    const bool olderSchema = json.contains("messagePreview");
+    for (const auto* key : {"messagePreview", "wechatPreview", "codexQuietForeground"}) {
+        if (!json.contains(key)) continue;
+        if (!json.at(key).is_boolean()) return false;
+        json.erase(key);
+    }
     const bool legacy = !json.contains("updateEnabled");
     const bool beforeCodex = !json.contains("codexEnabled");
-    const bool beforeQuiet = !json.contains("codexQuietForeground");
-    const bool beforeWeChatPreview = !json.contains("wechatPreview");
-    if ((legacy && !beforeCodex) || (beforeCodex && !beforeQuiet) || (beforeQuiet && !beforeWeChatPreview)) return false;
-    if (json.size() != Flags.size() + Numbers.size() + (legacy ? 2 : 3) - (beforeCodex ? 1 : 0) -
-        (beforeQuiet ? 1 : 0) - (beforeWeChatPreview ? 1 : 0)) return false;
+    if ((legacy && !beforeCodex) || (beforeCodex && !olderSchema)) return false;
+    if (json.size() != Flags.size() + Numbers.size() + (legacy ? 2 : 3) - (beforeCodex ? 1 : 0)) return false;
     for (const auto& field : Flags)
         if (!json.contains(field.key) && !(beforeCodex && field.member == &Preferences::codexEnabled)
-            && !(beforeQuiet && field.member == &Preferences::codexQuietForeground)
-            && !(beforeWeChatPreview && field.member == &Preferences::wechatPreview)
             && !(legacy && field.member == &Preferences::updateEnabled)) return false;
     for (const auto& field : Numbers) if (!json.contains(field.key)) return false;
     if (!json.contains("sleepTime") || !json.contains("offWorkTime") || !json.contains("offWorkStyle")) return false;
     Preferences next;
-    for (const auto& item : json.items()) if (!Set(next, item.key(), item.value())) return false;
+    for (const auto& item : json.items()) {
+        if (!Set(next, item.key(), item.value())) return false;
+    }
     result = std::move(next); return true;
 }
 bool Decode(const Json& json, Preferences& result) {

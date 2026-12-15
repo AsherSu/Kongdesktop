@@ -902,7 +902,7 @@ struct DynamicIslandSession::Impl {
         const bool remoteMessages=enabled&&options.remoteMessagesEnabled;
         remoteMessageReceiver.Configure(remoteMessages);
         SyncNotificationWake(enabled&&(p.codexEnabled||p.messagesQQ||p.messagesWeChat||(p.offWorkEnabled&&p.offWorkStyle=="squidward")||remoteMessages));
-        notificationReceiver.Configure({enabled,p.messagesQQ,p.messagesWeChat,p.messagePreview,p.wechatPreview});
+        notificationReceiver.Configure({enabled,p.messagesQQ,p.messagesWeChat,p.messagesQQ,p.messagesWeChat});
         if (!enabled || !p.codexEnabled) {
             codexInbox.clear();
             if (!activities.Tasks().empty()) { activities = {}; SyncCodex(); }
@@ -967,10 +967,6 @@ struct DynamicIslandSession::Impl {
                 signal.event == Event::Permission ? "permission" : signal.event == Event::Resume ? "resumed" :
                 signal.event == Event::Stop ? "reply" : "interrupted");
             if (locked || signal.event == Event::Permission || signal.event == Event::Resume) continue;
-            // Quiet mode only suppresses expansion. Foreground does not mean
-            // the user is viewing this particular thread.
-            if (notificationPreferences.Snapshot().codexQuietForeground &&
-                codex::IsApp(GetForegroundWindow())) continue;
             SyncCodex(task->id);
             changed = false;
         }

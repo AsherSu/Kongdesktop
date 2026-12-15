@@ -40,13 +40,13 @@ struct Probe {
             state.at("availability") == "not-connected" && state.at("receiving") == false,
             "fixture stays paused with both real messaging receivers disabled");
         Check(preferences.at("messagesQQ") == false && preferences.at("messagesWeChat") == false &&
-            preferences.at("messagePreview") == false,
+            !preferences.contains("messagePreview"),
             "page interactions never opt in to a messaging source or notification contents");
         Check(state.at("error") == "", "notification preferences do not report load or save failure");
         const auto revision = state.at("revision").get<unsigned>();
         if (revision == 0 && state.at("result") == "snapshot") {
             initial = true;
-            Check(preferences.size() == 22 && preferences.at("wechatPreview") == false && preferences.at("updateEnabled") == true &&
+            Check(preferences.size() == 19 && !preferences.contains("wechatPreview") && preferences.at("updateEnabled") == true &&
                 !preferences.contains("careEnabled") && !preferences.contains("messagesEnabled") &&
                 !preferences.contains("weatherEnabled") && preferences.at("waterEnabled") == false &&
                 preferences.at("offWorkEnabled") == false && preferences.at("offWorkTime") == "18:00" &&
@@ -195,7 +195,7 @@ int main() try {
         const sourcesReady=()=>{
           const qq=field('messagesQQ'),wechat=field('messagesWeChat'),preview=field('messagePreview');
           const input=field('waterIntervalMinutes');
-          return usable(qq)&&usable(wechat)&&usable(preview)&&!checked(qq)&&!checked(wechat)&&!checked(preview)&&input?.value==='75';
+          return usable(qq)&&usable(wechat)&&!preview&&!checked(qq)&&!checked(wechat)&&input?.value==='75';
         };
         if(phase===3&&ack(3)&&checked(water)&&sourcesReady()&&field('waterGoal')?.value==='13'){
           // The production request timeout is 5 s. Keep the live controls
@@ -290,7 +290,7 @@ int main() try {
     const auto& saved = restored.at("preferences");
     probe.Check(restored.at("loaded") == "loaded" && saved.at("waterEnabled") == true &&
         saved.at("waterIntervalMinutes") == 75 && saved.at("waterGoal") == 13 &&
-        saved.at("messagesQQ") == false && saved.at("messagesWeChat") == false && saved.at("messagePreview") == false &&
+        saved.at("messagesQQ") == false && saved.at("messagesWeChat") == false && !saved.contains("messagePreview") &&
         saved.at("offWorkEnabled") == true && saved.at("offWorkTime") == "18:45" && saved.at("offWorkStyle") == "squidward",
         "fresh native preference owner restores only fixture changes from durable storage");
     std::string islandAfter;
