@@ -1,4 +1,5 @@
 #pragma once
+#include "core/dynamic_island/codex_activity.h"
 #include "apps/shell/material_selection_request.h"
 #include "core/dock/dock_model.h"
 #include "core/settings/file_store.h"
@@ -47,6 +48,7 @@ public:
     HWND Handle() const;
     // Re-reads running programs and the manager state (Kongdesktop's dot).
     void Refresh();
+    void SetCodexBadge(codex::Badge);
     void SetGameIdle(bool idle);
     // Opens or closes the launchpad; false when the Dock is not running.
     bool ToggleLaunchpad();

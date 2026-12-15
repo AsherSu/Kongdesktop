@@ -1,4 +1,5 @@
 #include "apps/shell/dynamic_island_session.h"
+#include "platform/windows/dynamic_island/codex_channel.h"
 #include "platform/windows/dynamic_island/off_work_voice_captions.h"
 #include "apps/shell/island_notification_preferences.h"
 #include "apps/shell/island_tools_preferences.h"
@@ -128,6 +129,8 @@ struct DynamicIslandSession::Impl {
     IslandToolsPreferences toolsPreferences;
     IslandReminderScheduler reminderScheduler;
     IslandNotificationReceiver notificationReceiver;
+    codex::Activities activities;
+    std::deque<codex::Signal> codexInbox;
     RemoteIslandMessageReceiver remoteMessageReceiver;
     struct PendingNotification { IslandNotification notice; std::uint64_t expires=0; bool deferredLogged=false; };
     std::deque<PendingNotification> pendingNotifications;
@@ -328,6 +331,7 @@ struct DynamicIslandSession::Impl {
     }
     bool OpenHistoryEntry(std::uint64_t id) {
         if (stopped) return false;
+        if (id & codex::HistoryBit) return OpenCodex(id & ~codex::HistoryBit);
         const auto found = FindHistoryEntry(id);
         if (found == reminderHistory.end()) return false;
         const auto kind = found->kind;
@@ -349,6 +353,11 @@ struct DynamicIslandSession::Impl {
         return true;
     }
     void DeleteHistoryEntry(std::uint64_t id) {
+        if (id & codex::HistoryBit) {
+            activities.Remove(id & ~codex::HistoryBit);
+            SyncCodex();
+            return;
+        }
         if (stopped) return;
         const auto found = FindHistoryEntry(id);
         if (found == reminderHistory.end()) return;
@@ -368,7 +377,13 @@ struct DynamicIslandSession::Impl {
     }
     void SyncHistory() {
         auto rows = std::make_shared<std::vector<IslandHistoryEntry>>();
-        rows->reserve(reminderHistory.size());
+        rows->reserve(reminderHistory.size() + activities.Tasks().size());
+        for (const auto& task : activities.Tasks()) {
+            auto title = CodexTitle(task);
+            if (task.unread) title = L"● " + title;
+            rows->push_back({L"Codex", title, task.project, task.Active() ? L"" : task.Duration(Now()),
+                false, task.id | codex::HistoryBit, "codex"});
+        }
         for (const auto& row : reminderHistory) {
             const auto* source = FindHistorySource(row.kind);
             if (source) rows->push_back({english ? source->english : source->chinese,
@@ -395,7 +410,8 @@ struct DynamicIslandSession::Impl {
     }
     bool PresentNotification(IslandNotification notice) {
         const auto body = notice.icon == "qq" || notice.icon == "wechat" ? std::wstring_view{} : std::wstring_view{notice.body};
-        notice.shown = RecordWhenShown(notice.icon, notice.title, body);
+        const auto title = notice.icon == "wechat" ? (english ? L"WeChat alert" : L"微信提醒") : std::wstring_view{notice.title};
+        notice.shown = RecordWhenShown(notice.icon, title, body);
         bool accepted = false;
         EachWindow([&](auto& target) { accepted = target.ShowNotification(notice) || accepted; });
         return accepted;
@@ -440,6 +456,7 @@ struct DynamicIslandSession::Impl {
             },options.notificationAllowed,options.editWidget);
             mirror->SetToolsData(tools);
             AttachHistory(*mirror);
+            ProjectCodex(*mirror);
             mirror->SetTodoSource(options.todos);mirrors.push_back(std::move(mirror));
         }
         const auto released=ReleasedDisplay(value);
@@ -817,6 +834,13 @@ struct DynamicIslandSession::Impl {
             SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(create->lpCreateParams));
         }
         const auto self=reinterpret_cast<Impl*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
+        if (message == WM_COPYDATA && self && !self->stopped && self->notificationsEnabled &&
+            self->notificationPreferences.Snapshot().codexEnabled && self->codexInbox.size() < 64) {
+            const auto signal = codex::Decode(reinterpret_cast<const COPYDATASTRUCT*>(lparam));
+            if (!signal || !PostMessageW(hwnd,NotificationWakeMessage,self->notificationWakeCookie,0)) return FALSE;
+            self->codexInbox.push_back(*signal);
+            return TRUE;
+        }
         if(message==NotificationWakeMessage){
             if(self&&wparam==self->notificationWakeCookie)self->PollNotifications();
             return 0;
@@ -843,11 +867,11 @@ struct DynamicIslandSession::Impl {
             return;
         }
         WNDCLASSW type{};type.hInstance=instance;type.lpfnWndProc=NotificationWakeProcedure;
-        type.lpszClassName=L"KongdesktopIslandNotificationDispatch";
+        type.lpszClassName=codex::DispatchClass;
         if(!RegisterClassW(&type)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return;
         static std::atomic<WPARAM> nextCookie{1};
         notificationWakeCookie=nextCookie.fetch_add(1,std::memory_order_relaxed);
-        notificationWakeWindow=CreateWindowExW(0,type.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,nullptr,instance,this);
+        notificationWakeWindow=CreateWindowExW(0,type.lpszClassName,codex::DispatchTitle,0,0,0,0,0,HWND_MESSAGE,nullptr,instance,this);
         if(notificationWakeWindow){
             notificationReceiver.SetWakeTarget(notificationWakeWindow,NotificationWakeMessage,notificationWakeCookie);
             remoteMessageReceiver.SetWakeTarget(notificationWakeWindow,NotificationWakeMessage,notificationWakeCookie);
@@ -877,8 +901,12 @@ struct DynamicIslandSession::Impl {
         const auto& p=notificationPreferences.Snapshot();
         const bool remoteMessages=enabled&&options.remoteMessagesEnabled;
         remoteMessageReceiver.Configure(remoteMessages);
-        SyncNotificationWake(enabled&&(p.messagesQQ||p.messagesWeChat||(p.offWorkEnabled&&p.offWorkStyle=="squidward")||remoteMessages));
-        notificationReceiver.Configure({enabled,p.messagesQQ,p.messagesWeChat,p.messagePreview});
+        SyncNotificationWake(enabled&&(p.codexEnabled||p.messagesQQ||p.messagesWeChat||(p.offWorkEnabled&&p.offWorkStyle=="squidward")||remoteMessages));
+        notificationReceiver.Configure({enabled,p.messagesQQ,p.messagesWeChat,p.messagePreview,p.wechatPreview});
+        if (!enabled || !p.codexEnabled) {
+            codexInbox.clear();
+            if (!activities.Tasks().empty()) { activities = {}; SyncCodex(); }
+        }
         if(clear||!enabled)ClearNotifications();
         if(!enabled){auto configured=p;configured.waterEnabled=configured.standEnabled=configured.sleepEnabled=configured.offWorkEnabled=false;
             configured.weatherSevere=configured.weatherRain=configured.weatherTemperatureDrop=false;reminderScheduler.Tick(configured,NotificationContext());}
@@ -898,12 +926,63 @@ struct DynamicIslandSession::Impl {
         if(notice.immediate)pendingNotifications.push_front({std::move(notice),Now()+1000});
         else pendingNotifications.push_back({std::move(notice),Now()+std::max<std::uint64_t>(1000,lifetimeMs)});
     }
+    std::wstring CodexTitle(const codex::Task& task) const {
+        using codex::Event;
+        if (task.state == Event::Permission) return english ? L"Codex · Permission request" : L"Codex · 有权限请求";
+        if (task.state == Event::Stop) return english ? L"Codex · New reply" : L"Codex · 有新回复";
+        if (task.state == Event::Interrupt) return english ? L"Codex · Interrupted" : L"Codex · 已中断";
+        return english ? L"Codex · Running" : L"Codex · 执行中";
+    }
+    bool OpenCodex(std::uint64_t id) {
+        if (!codex::Activate()) return false;
+        activities.Read(id);
+        SyncCodex();
+        return true;
+    }
+    void ProjectCodex(IslandWindow& target, std::uint64_t focus = 0) {
+        target.SetCodexTasks(activities.Tasks(), Now(), focus, [this](std::uint64_t id, bool launch) {
+            if (launch) return OpenCodex(id);
+            activities.Read(id);
+            SyncCodex();
+            return true;
+        });
+    }
+    void SyncCodex(std::uint64_t focus = 0) {
+        SyncHistory();
+        EachWindow([&](auto& target){ ProjectCodex(target,focus); });
+        if (options.codexBadge) options.codexBadge(activities.Counts());
+    }
+    void PollCodex(bool locked) {
+        if (codexInbox.empty() && activities.Tasks().empty()) return;
+        const auto now = Now();
+        bool changed = activities.Expire(now);
+        while (!codexInbox.empty()) {
+            auto signal = std::move(codexInbox.front());
+            codexInbox.pop_front();
+            const auto* task = activities.Apply(signal, now);
+            if (!task) continue;
+            changed = true;
+            using codex::Event;
+            diag::Log("codex-island", signal.event == Event::Submit ? "running" :
+                signal.event == Event::Permission ? "permission" : signal.event == Event::Resume ? "resumed" :
+                signal.event == Event::Stop ? "reply" : "interrupted");
+            if (locked || signal.event == Event::Permission || signal.event == Event::Resume) continue;
+            // Quiet mode only suppresses expansion. Foreground does not mean
+            // the user is viewing this particular thread.
+            if (notificationPreferences.Snapshot().codexQuietForeground &&
+                codex::IsApp(GetForegroundWindow())) continue;
+            SyncCodex(task->id);
+            changed = false;
+        }
+        if (changed) SyncCodex();
+    }
     void PollNotifications(){
         if(stopped)return;
         const auto& p=notificationPreferences.Snapshot();
         if(!notificationsEnabled)return;
         ScheduleOffWorkTimer();
         auto tick=NotificationContext();
+        if (p.codexEnabled) PollCodex(tick.locked);
         const auto receiverState=notificationReceiver.Snapshot();
         if(((lastReceiverState.qq=="connected"||lastReceiverState.qq=="attention")&&receiverState.qq!="connected"&&receiverState.qq!="attention")||
             (lastReceiverState.wechat=="listening"&&receiverState.wechat!="listening"))ClearNotifications();
@@ -1378,7 +1457,7 @@ void DynamicIslandSession::SetEnglish(bool english){
     const bool changed=impl_->english!=english;
     impl_->english=english;
     if(!impl_->stopped){
-        if(changed)impl_->SyncHistory();
+        if(changed) impl_->SyncHistory();
         impl_->Paint();
     }
 }

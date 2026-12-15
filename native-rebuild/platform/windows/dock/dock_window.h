@@ -1,4 +1,5 @@
 #pragma once
+#include "core/dynamic_island/codex_activity.h"
 #include "core/dock/dock_model.h"
 #include "platform/windows/display_monitors.h"
 #include "platform/windows/material/widget_material_runtime.h"
@@ -71,6 +72,7 @@ struct DockWindowPorts {
     bool publishSlots = true;
     // Queue an internal drop onto the bin. Completion arrives on the Dock UI thread.
     std::function<bool(const dock::Item& source, const dock::Item& bin)> recycleItem;
+    std::function<codex::Badge()> codexBadge = {};
 };
 // The Dock: a glass bar at desktop level, positioned in the primary work
 // area (bottom-centre by default), with a transparent icon layer above it so icons can magnify past the

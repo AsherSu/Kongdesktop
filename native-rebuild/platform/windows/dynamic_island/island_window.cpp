@@ -1,4 +1,6 @@
 #include "platform/windows/dynamic_island/island_window.h"
+#include "platform/windows/dynamic_island/codex_panel.h"
+#include "platform/windows/dynamic_island/task_circles.h"
 #include "platform/windows/dynamic_island/compact_widgets.h"
 #include "platform/windows/dynamic_island/island_performance_card.h"
 #include "platform/windows/dynamic_island/island_clock_card.h"
@@ -250,6 +252,22 @@ struct IslandWindow::Impl {
     IslandDisplay display;
     std::optional<IslandMonitor> targetMonitor;
     IslandPresentation view;
+    CodexPanel panel;
+    std::vector<TaskCircle> circles;
+    void RefreshTaskCircles() {
+        circles.clear();
+        if (!panel.tasks.empty()) panel.icon=notificationIcons.Load("codex");
+        if (panel.Active()) circles.push_back({CodexPanel::Open,
+            [this](WidgetCanvas& c,float x,float y,float r,float alpha,bool hot) {
+                panel.Ring(c,x,y,r,alpha,hot);
+            }});
+    }
+    TaskCircleLayout CircleLayout(float w,float h) const {
+        return {w,h,(notice || copyFeedback) ? 0 : circles.size()};
+    }
+    bool foldingCodex = false;
+    bool CodexOpen() const { return expanded && page==IslandPage::Codex; }
+    bool CodexVisible() const { return !copyFeedback && !notice && ((!expanded && panel.Active()) || CodexOpen()); }
     std::unique_ptr<WidgetCanvas> canvas;
     LayeredSurface surface;
     WidgetBitmap bitmap;
@@ -483,6 +501,7 @@ struct IslandWindow::Impl {
         if(copyFeedback){width.target=236;height.target=34;}
         else if (notificationDetail && notice) { width.target = PageWidth; height.target = PageHeight; }
         else if (notice && !expanded) { width.target = NoticeWidth; height.target = NoticeHeight; }
+        else if (CodexOpen()) { width.target=ToolPanelWidth(CodexPanel::Width); height.target=panel.Height(); }
         else if (expanded && page == IslandPage::Reminder) { width.target = PageWidth; height.target = ReminderHeight; }
         else if (expanded && page == IslandPage::History) { width.target = ToolPanelWidth(HistoryWidth); height.target = HistoryHeight; }
         else if (expanded && ToolPage()) { width.target = ToolPanelWidth(); height.target = ToolHeight; }
@@ -498,8 +517,10 @@ struct IslandWindow::Impl {
             width.target = IdleWidth + (hovered ? HoverGrowWidth * .5f : 0);
             height.target = IdleHeight + (hovered ? HoverGrowHeight * .5f : 0);
         }
-        if(!expanded&&!notice&&HasCompactWidgets()){
-            width.target=260.f;height.target=36.f;
+        if (!expanded && !notice && !copyFeedback) {
+            if (HasCompactWidgets()) { width.target=260.f; height.target=36.f; }
+            // Place() centers the entire surface including the right-hand lane.
+            width.target+=TaskCircleLayout::Extra(height.target,circles.size());
         }
         presence.target = Wanted() ? 1.f : 0.f;
         const bool idle = display.autoHide && GetTickCount64() >= std::max(activeUntil, automaticActiveUntil);
@@ -709,6 +730,7 @@ struct IslandWindow::Impl {
     // Playback bars are drawn on the compact capsule and the music page only;
     // the repaint timer runs just while they are visible.
     bool BarsShown() const {
+        if (CodexVisible() && panel.Moving(expanded)) return visible && !suppressed && tuck.target < 1;
         if (notice && notice->transient && notice->audioLevel)
             return visible && !suppressed && notice->presentationActive && tuck.target < 1 &&
                 (!notice->audioPlaying || notice->audioPlaying());
@@ -718,7 +740,7 @@ struct IslandWindow::Impl {
     }
     void Pulse() {
         if (!hwnd) return;
-        if (BarsShown()) SetTimer(hwnd, BarsTimer, notice && notice->voiceCaption ? 30 : 80, nullptr);
+        if (BarsShown()) SetTimer(hwnd, BarsTimer, CodexVisible() ? 40 : notice && notice->voiceCaption ? 30 : 80, nullptr);
         else KillTimer(hwnd, BarsTimer);
     }
     void Show(bool show) {
@@ -786,10 +808,9 @@ struct IslandWindow::Impl {
             KongdesktopMaterialKeyframe k{};
             k.lensX = (center - w * px / 2 - static_cast<float>(window.left)) / dipScale;
             k.lensY = (y - static_cast<float>(window.top)) / dipScale;
-            k.lensWidth = w * scale;
-            k.lensHeight = h * scale;
             k.opacity = std::clamp(m.x[2], 0.f, 1.f);
             k.cornerRadius = RadiusFor(h) * scale;
+            CircleLayout(w,h).SetLenses(k,scale);
             keyframes.push_back(k);
             shapeFrames.push_back(mix);
         }
@@ -815,7 +836,7 @@ struct IslandWindow::Impl {
         // a stable sentinel so pointer motion over the island cannot turn into
         // a stream of identical visual material updates while it is expanding.
         if (p.frosted) { p.contactX = -.62f; p.contactY = -.85f; }
-        else MaterialContact(hwnd, width.x * scale, height.x * scale, dpi, p.contactX, p.contactY);
+        else MaterialContact(hwnd, drawnWidth * scale, height.x * scale, dpi, p.contactX, p.contactY);
         const bool timeline = animating && trajectory.size() > 1 && p.reducedMotion == 0 &&
             (!keyframes.empty() || BuildKeyframes());
         if (timeline) {
@@ -835,6 +856,9 @@ struct IslandWindow::Impl {
             p.timelineStepMs = TrajectoryStepMs;
             p.timelineStart = trajectoryStart;
             p.islandShapeTimeline=shapeFrames.data();
+        } else if (drawnWidth < width.x) {
+            p.lensOverride=1;
+            CircleLayout(width.x,drawnHeight).SetLenses(p,scale);
         }
         if (timeline && p.frosted && lastGlass.owner == p.owner &&
             lastGlass.timeline == p.timeline && lastGlass.timelineCount == p.timelineCount &&
@@ -852,7 +876,7 @@ struct IslandWindow::Impl {
     // --- Drawing -------------------------------------------------------------
 
     float Expansion() const {
-        const float full=notificationDetail?PageHeight:ToolPage()?ToolHeight:
+        const float full=(CodexOpen()||foldingCodex)?panel.Height():notificationDetail?PageHeight:ToolPage()?ToolHeight:
             page==IslandPage::History?HistoryHeight:page==IslandPage::Reminder?ReminderHeight:
             Workspace()&&page==IslandPage::Music?WorkspaceSize().height:ExpandedHeight;
         return std::clamp((height.x - CompactHeight) / (full - CompactHeight), 0.f, 1.f);
@@ -2145,7 +2169,7 @@ struct IslandWindow::Impl {
         // A pinned island already has its final layer. Notification eligibility
         // is checked separately and must never hide the underlying capsule.
         if (Pinned()) return;
-        const bool next = copyFeedback || (notice && notice->transient);
+        const bool next = copyFeedback || (notice && notice->transient) || (CodexOpen() && !suppressed && NotificationsAllowed());
         if (transientLayer == next) return;
         transientLayer = next;
         if (!hwnd) return;
@@ -2276,6 +2300,7 @@ struct IslandWindow::Impl {
         if(tools->clipboardEnabled)pages.push_back(IslandPage::Clipboard);
         if(tools->stashEnabled)pages.push_back(IslandPage::Files);
         if (history) pages.push_back(IslandPage::History);
+        if (!panel.tasks.empty()) pages.push_back(IslandPage::Codex);
         if (!reminders.empty()) pages.push_back(IslandPage::Reminder);
         return pages;
     }
@@ -2508,6 +2533,7 @@ struct IslandWindow::Impl {
         }
         pageDirection = direction;
         page = next;
+        SyncNoticeLayer();
         hoverHit = -1;
         SetHistoryDetail(0);
         if (next == IslandPage::History) historyScroll = 0;
@@ -2528,6 +2554,13 @@ struct IslandWindow::Impl {
         POINT local{GET_X_LPARAM(position),GET_Y_LPARAM(position)};
         ScreenToClient(hwnd,&local);
         const float scale=96.f/static_cast<float>(CanvasDpi());
+        if (CodexOpen() && panel.list && !horizontal) {
+            if (delta < 0 && panel.offset+3<panel.tasks.size()) panel.offset+=3;
+            else if (delta>0 && panel.offset>=3) panel.offset-=3;
+            pressed=hoverHit=-1;
+            Place();
+            return;
+        }
         if (expanded && page == IslandPage::History && !horizontal && local.y * scale >= HistoryTop) {
             auto& scroll = historyDetail ? historyDetailScroll : historyScroll;
             const float limit = historyDetail ? HistoryDetailLimit() : HistoryScrollLimit();
@@ -2600,17 +2633,20 @@ struct IslandWindow::Impl {
         SetPage(pages[static_cast<std::size_t>(((index + (delta < 0 ? 1 : -1)) % count + count) % count)], delta < 0 ? 1 : -1);
     }
     bool Draw(const POINT* screenOrigin=nullptr) {
-        const float w = std::clamp(width.x, 1.f, CanvasWidth), h = std::clamp(height.x, 1.f, CanvasHeight);
+        const float groupWidth=std::clamp(width.x,1.f,CanvasWidth), h=std::clamp(height.x,1.f,CanvasHeight);
+        const auto layout=CircleLayout(groupWidth,h);
+        const float w=layout.mainWidth;
         drawnWidth = w;
         drawnHeight = h;
         if(!expanded&&width.Settled()&&height.Settled()){
+            foldingCodex=false;
             canvasWidth=480;canvasHeight=260;
         }
         if(expanded&&!notificationDetail){
-            const float contentWidth=ToolPage()?ToolPanelWidth():
+            const float contentWidth=CodexOpen()?ToolPanelWidth(CodexPanel::Width):ToolPage()?ToolPanelWidth():
                 page==IslandPage::History?ToolPanelWidth(HistoryWidth):
                 page==IslandPage::Reminder?PageWidth:Workspace()?WorkspaceSize().width:ExpandedWidth;
-            const float contentHeight=ToolPage()?ToolHeight:
+            const float contentHeight=CodexOpen()?panel.Height():ToolPage()?ToolHeight:
                 page==IslandPage::History?HistoryHeight:
                 page==IslandPage::Reminder?ReminderHeight:Workspace()?WorkspaceSize().height:ExpandedHeight;
             canvasWidth=std::max(canvasWidth,std::min(CanvasWidth,std::ceil(contentWidth*1.18f)));
@@ -2654,15 +2690,32 @@ struct IslandWindow::Impl {
             return FinishShape();
         }
         if (notice && !expanded) { NoticeView(w, h, std::clamp((h - CompactHeight) / (NoticeHeight - CompactHeight), 0.f, 1.f)); return FinishShape(); }
-        // A tucked island exposes only its empty edge, never artwork or lyrics.
+        // Tuck moves the whole window. Keep both material edges visible and
+        // fade only the foreground (artwork, lyrics and task indicators).
         const float revealed=1-std::clamp(tuck.x*1.4f,0.f,1.f);
-        Compact(w, h, std::clamp(1 - e * 3, 0.f, 1.f)*revealed);
+        const float shellAlpha=std::clamp(1-e*3,0.f,1.f);
+        const float compactAlpha=shellAlpha*revealed;
+        Compact(w,h,compactAlpha);
+        if (!notice && !copyFeedback) layout.Draw(*canvas,circles,compactAlpha,hoverHit,[&](WidgetRect bounds,float r) {
+            if (Glass() || Acrylic()) {
+                canvas->Ellipse(bounds,0x000000,1.f/255);
+                if (Acrylic() && hwnd && screenOrigin)
+                    PaintAcrylic(*canvas,hwnd,glass_scope::DynamicIsland,bounds,r,screenOrigin,0,CanvasDpi());
+            } else {
+                canvas->Ellipse(bounds,0x2a2a2e,shellAlpha);
+                canvas->Ellipse({bounds.x+.75f,bounds.y+.75f,2*r-1.5f,2*r-1.5f},0x000000,shellAlpha);
+            }
+        });
         const float openingReveal=std::clamp((e-.55f)/.45f,0.f,1.f);
         // The shell may overshoot and contract again. Content reveals once;
         // reusing that oscillation as opacity made dark print pulse on paper.
         if(Workspace())workspaceReveal=expanded?std::max(workspaceReveal,openingReveal):std::min(workspaceReveal,openingReveal);
         else workspaceReveal=openingReveal;
         const float content = workspaceReveal * std::clamp(pageFade.x, 0.f, 1.f)*revealed;
+        if (CodexOpen() || foldingCodex) {
+            panel.Draw(*canvas,w,content,view.english,hoverHit,pressed);
+            return FinishShape();
+        }
         // The new page slides in sideways while it fades in.
         const float slide = (1 - std::clamp(pageFade.x, 0.f, 1.f)) * 56 * static_cast<float>(pageDirection);
         canvas->PushClip({0, 0, w, h});
@@ -2673,6 +2726,7 @@ struct IslandWindow::Impl {
         case IslandPage::Music: if(Workspace())WorkspaceView(w,h,content);
             else {canvas->Offset(slide,WorkspaceTop-18);Expanded(w,content);canvas->Offset(slide,0);}
             break;
+        case IslandPage::Codex: break;
         case IslandPage::Reminder: ReminderPage(w, h, content); break;
         case IslandPage::History: HistoryView(w, h, content); break;
         case IslandPage::Clipboard: case IslandPage::Files: ToolsView(w,h,content); break;
@@ -2724,10 +2778,13 @@ struct IslandWindow::Impl {
                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
         }
         const bool next = FullscreenInFront();
-        if (next == suppressed) return;
+        if (next == suppressed) {
+            if (CodexOpen() && !Pinned()) SyncNoticeLayer();
+            return;
+        }
         suppressed = next;
         if (suppressed) { copyFeedback=false;copiedHit=-1;PresentNotice(false); expanded = hoverExpanded = notificationDetail = false; notice.reset(); queued.clear(); SyncNoticeLayer(); WatchOutside(false); SyncPerformance(); Settle(); }  // Leave at once, no animation over a game.
-        else Animate();
+        else { SyncNoticeLayer(); Animate(); }
         Pulse();
     }
     static void CALLBACK ForegroundEvent(HWINEVENTHOOK hook, DWORD, HWND, LONG, LONG, DWORD, DWORD) {
@@ -2782,6 +2839,7 @@ struct IslandWindow::Impl {
         foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, ForegroundEvent, 0, 0,
                                          WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
         suppressed = FullscreenInFront();
+        SyncNoticeLayer();
         Targets();
         width.Snap(width.target);
         height.Snap(height.target);
@@ -2894,7 +2952,9 @@ struct IslandWindow::Impl {
         if(!next)SetHistoryDetail(0);
         StopClockFlip();GetLocalTime(&compactData.time);clockFlip.Observe(compactData.time,GetTickCount64(),false);
         if (next && notice && notice->transient && !notificationDetail) ClearNotifications();
+        foldingCodex = !next && CodexOpen();
         expanded = next;
+        SyncNoticeLayer();
         if (next) {
             ResetCalendar();
             const auto pages = Pages();
@@ -2917,12 +2977,15 @@ struct IslandWindow::Impl {
         const float scale = 96.f / static_cast<float>(CanvasDpi());
         const float x = static_cast<float>(GET_X_LPARAM(l)) * scale, y = static_cast<float>(GET_Y_LPARAM(l)) * scale;
         if (x < 0 || x >= width.x || y < 0 || y >= height.x) return -1;
-        if(dynamic_island::MorphShapeDistance(x,y,width.x,height.x,Radius(),shape.x)>0)return -1;
+        const auto layout=CircleLayout(width.x,height.x);
+        if (x>=layout.mainWidth) return expanded ? -1 : layout.Hit(x,y,circles);
+        if(dynamic_island::MorphShapeDistance(x,y,layout.mainWidth,height.x,Radius(),shape.x)>0)return -1;
         if(copyFeedback)return 299;
         if (notice && !expanded) return 400;
+        if (CodexOpen()) return Expansion()>.95f ? panel.Hit(width.x,x,y) : -1;
         if(!expanded){
             if(display.leftWidget!=dynamic_island::CompactWidget::None&&x<120)return 600;
-            if(display.rightWidget!=dynamic_island::CompactWidget::None&&x>width.x-120)return 601;
+            if(display.rightWidget!=dynamic_island::CompactWidget::None&&x>layout.mainWidth-120)return 601;
         }
         if (notificationDetail) {
             if (Expansion() < .9f) return 412;
@@ -3152,6 +3215,37 @@ struct IslandWindow::Impl {
         CopyFiles(chosen);
     }
     void Click(int hit) {
+        if (hit == CodexPanel::Open && panel.Active()) {
+            page = IslandPage::Codex;
+            panel.list = false;
+            panel.Select(panel.RingTask()->id);
+            Expand(true);
+            return;
+        }
+        if (CodexOpen() && hit>=CodexPanel::Fold && hit<=CodexPanel::Last) {
+            const auto* task=panel.Current();
+            if (!task) return;
+            const auto id=task->id;
+            if (hit==CodexPanel::Fold || hit==CodexPanel::Later) { Expand(false); return; }
+            if (hit==CodexPanel::Launch || hit==CodexPanel::Read) {
+                auto action=panel.action;
+                if (action && action(id,hit==CodexPanel::Launch)) Expand(false);
+                else { panel.errorUntil=GetTickCount64()+3000; Place(); }
+                return;
+            }
+            if (hit==CodexPanel::List) { panel.list=!panel.list; panel.offset=0; }
+            else if (hit==CodexPanel::Previous && panel.offset>=3) panel.offset-=3;
+            else if (hit==CodexPanel::Next && panel.offset+3<panel.tasks.size()) panel.offset+=3;
+            else if (hit>=CodexPanel::Row) {
+                const auto index=panel.offset+hit-CodexPanel::Row;
+                if (index>=panel.tasks.size()) return;
+                panel.Select(panel.tasks[index].id);
+                panel.list=false;
+            }
+            hoverHit=-1;
+            Animate();
+            return;
+        }
         if(hit==299){
             if(copyFeedback&&tools->clipboardEnabled){page=IslandPage::Clipboard;homeSelectedExplicitly=false;pageFade.Snap(1);Expand(true);}
             return;
@@ -3482,7 +3576,7 @@ struct IslandWindow::Impl {
                 return 0;
             case HoverTimer:
                 KillTimer(hwnd, HoverTimer);
-                if (self->display.hoverExpand&&self->hovered&&!self->suppressed&&!self->menuOpen&&
+                if (self->display.hoverExpand&&self->hovered&&self->hoverHit!=CodexPanel::Open&&!self->suppressed&&!self->menuOpen&&
                     (!self->notice||!self->notice->transient)) self->Expand(true, true);
                 return 0;
             case CollapseTimer:
@@ -3504,6 +3598,7 @@ struct IslandWindow::Impl {
             break;
         case WM_LBUTTONDOWN:
             self->pressed = self->Hit(l);
+            if (self->CodexOpen() && self->pressed>=CodexPanel::Fold) self->Place();
             self->pressPoint={GET_X_LPARAM(l),GET_Y_LPARAM(l)};
             if (self->pressed >= 0) SetCapture(hwnd);
             return 0;
@@ -3529,7 +3624,7 @@ struct IslandWindow::Impl {
             }
             self->Hover(true);
             const auto hit = self->Hit(l);
-            SetCursor(LoadCursorW(nullptr,(hit==150||hit==151||hit==152||hit==HistoryTabHit||hit==HistoryBackHit||
+            SetCursor(LoadCursorW(nullptr,((hit>=CodexPanel::Open && hit<=CodexPanel::Last)||hit==150||hit==151||hit==152||hit==HistoryTabHit||hit==HistoryBackHit||
                 (self->page==IslandPage::History&&hit>=HistoryRowHit&&hit<HistoryRowHit+static_cast<int>(self->historyActions.size()))||
                 (hit==400&&self->notice&&self->notice->update)||
                 hit==202||hit==203||hit==204||
@@ -3537,7 +3632,9 @@ struct IslandWindow::Impl {
                 (hit>=ClipboardDeleteFirst&&hit<ClipboardDeleteFirst+static_cast<int>(IslandClipboardMaxLimit))||
                 (hit>=WorkspaceEditFirst&&hit<WorkspaceEditFirst+7))?IDC_HAND:IDC_ARROW));
             if (self->hoverHit != hit) {
+                const bool leftRing=self->hoverHit==CodexPanel::Open;
                 self->hoverHit = hit;
+                if (leftRing) self->SyncHoverExpansion();
                 if (!self->animating) self->Place();
             }
             TRACKMOUSEEVENT tracking{sizeof(tracking), TME_LEAVE, hwnd, 0};
@@ -3714,6 +3811,28 @@ bool IslandWindow::ShowNotice(const std::string& id, const std::wstring& title, 
     return impl_->ShowNotice(id, title, time, std::move(shown));
 }
 bool IslandWindow::ShowNotification(const IslandNotification& value) { return impl_->ShowNotification(value); }
+void IslandWindow::SetCodexTasks(const std::deque<codex::Task>& tasks, std::uint64_t now,
+                                 std::uint64_t focus, std::function<bool(std::uint64_t,bool)> action) {
+    auto& s=*impl_;
+    auto& panel=s.panel;
+    panel.action=std::move(action);
+    const bool popup=focus && s.hwnd && !s.notice && !s.copyFeedback && !s.suppressed &&
+        (!s.expanded || (s.CodexOpen() && !s.hovered && !panel.list)) && s.NotificationsAllowed();
+    panel.motion=Impl::Animations();
+    panel.Update(tasks,now,popup?focus:0);
+    s.RefreshTaskCircles();
+    if (!s.hwnd) return;
+    if (s.CodexOpen()) s.pressed=s.hoverHit=-1;
+    if (tasks.empty() && s.CodexOpen()) s.Expand(false);
+    if (popup && panel.Current()) {
+        panel.list=false;
+        s.page=IslandPage::Codex;
+        if (!s.expanded) s.Expand(true);
+        if (!s.hovered) SetTimer(s.hwnd,CollapseTimer,panel.Current()->Active()?2500:4000,nullptr);
+    }
+    s.SyncNoticeLayer();
+    s.Animate();
+}
 void IslandWindow::ClearNotifications() { impl_->ClearNotifications(); }
 HWND IslandWindow::Handle() const { return impl_->hwnd; }
 bool IslandWindow::Expanded() const { return impl_->expanded; }

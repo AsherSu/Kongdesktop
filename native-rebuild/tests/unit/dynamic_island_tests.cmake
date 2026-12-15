@@ -31,11 +31,12 @@ add_test(NAME kongdesktop-island-reminder-scheduler-test COMMAND kongdesktop-isl
 set_tests_properties(kongdesktop-island-reminder-scheduler-test PROPERTIES TIMEOUT 10 LABELS "isolated;dynamic-island")
 add_executable(kongdesktop-island-notification-receiver-test island_notification_receiver_test.cpp
   ../../platform/windows/dynamic_island/notification_receiver.cpp
+  ../../platform/windows/dynamic_island/wechat_preview.cpp
   ../../platform/windows/diagnostics/runtime_log.cpp)
 target_include_directories(kongdesktop-island-notification-receiver-test PRIVATE ../..)
 target_compile_features(kongdesktop-island-notification-receiver-test PRIVATE cxx_std_17)
 target_compile_definitions(kongdesktop-island-notification-receiver-test PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(kongdesktop-island-notification-receiver-test PRIVATE runtimeobject user32 ole32 oleaut32 dbghelp)
+target_link_libraries(kongdesktop-island-notification-receiver-test PRIVATE runtimeobject user32 ole32 oleaut32 uiautomationcore dbghelp)
 set_target_properties(kongdesktop-island-notification-receiver-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 kongdesktop_enable_native_warnings(kongdesktop-island-notification-receiver-test)
 add_test(NAME kongdesktop-island-notification-receiver-test COMMAND kongdesktop-island-notification-receiver-test)
@@ -106,6 +107,8 @@ add_test(NAME kongdesktop-dynamic-island-test COMMAND kongdesktop-dynamic-island
 set_tests_properties(kongdesktop-dynamic-island-test PROPERTIES TIMEOUT 90 RUN_SERIAL TRUE LABELS "isolated;dynamic-island")
 add_test(NAME kongdesktop-island-reminder-history-test COMMAND kongdesktop-dynamic-island-test --reminder-history-only)
 set_tests_properties(kongdesktop-island-reminder-history-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE LABELS "isolated;dynamic-island")
+add_test(NAME kongdesktop-codex-hooks-test COMMAND kongdesktop-dynamic-island-test --codex-hooks-only)
+set_tests_properties(kongdesktop-codex-hooks-test PROPERTIES TIMEOUT 35 LABELS "dynamic-island")
 add_test(NAME kongdesktop-island-browser-overlay-test COMMAND kongdesktop-dynamic-island-test --browser-overlay-only)
 set_tests_properties(kongdesktop-island-browser-overlay-test PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE LABELS "isolated;dynamic-island")
 add_executable(kongdesktop-dynamic-island-glass-test dynamic_island_glass_test.cpp)

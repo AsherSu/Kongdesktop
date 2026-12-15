@@ -496,7 +496,10 @@ RECT SurfaceCanvasBounds(GlassInstance* glass, const RECT& desktop, const RECT& 
 bool DrawLens(GlassInstance* glass, ID3D11DeviceContext* context, const OutputCapture& output,
               ID3D11Buffer* constantBuffer, int surfaceLeft, int surfaceTop,
               int surfaceWidth, int surfaceHeight, const RECT& sampleBounds,
-              const GlassOverlay* disc = nullptr) {
+              const GlassOverlay* disc = nullptr, bool islandPart = false) {
+  const bool overlay = disc && !islandPart;
+  const bool circle = islandPart && disc->x > 0;
+  if (islandPart && (disc->width <= 0 || disc->height <= 0)) return true;
   if (!output.desktopView) return true;
   const float dpi = static_cast<float>(GetDpiForWindow(glass->owner)) / 96.0f;
   const bool precise = glass->lensPrecise.load(std::memory_order_relaxed);
@@ -508,7 +511,7 @@ bool DrawLens(GlassInstance* glass, ID3D11DeviceContext* context, const OutputCa
       : static_cast<float>((std::max)(1, glass->lensWidth.load(std::memory_order_relaxed)));
   const float lensHeight = disc ? disc->height * dpi : precise ? glass->lensHeightf.load(std::memory_order_relaxed)
       : static_cast<float>((std::max)(1, glass->lensHeight.load(std::memory_order_relaxed)));
-  const int padding = !disc && HasWideSurface(glass) ? (std::max)(34, SurfaceExtent(glass)) : 34;
+  const int padding = !overlay && HasWideSurface(glass) ? (std::max)(34, SurfaceExtent(glass)) : 34;
   RECT scissor = {
     (std::max)(static_cast<int>(output.bounds.left), static_cast<int>(std::floor(lensX)) - padding) - surfaceLeft,
     (std::max)(static_cast<int>(output.bounds.top), static_cast<int>(std::floor(lensY)) - padding) - surfaceTop,
@@ -531,20 +534,20 @@ bool DrawLens(GlassInstance* glass, ID3D11DeviceContext* context, const OutputCa
   values.lensSize[1] = static_cast<float>(lensHeight);
   values.effect[0] = 0.69f;
   values.effect[1] = 0.18f;
-  values.effect[2] = disc && disc->radius >= 0 ? -(std::max)(0.001f, disc->radius * dpi) : 1.10f;
-  if (!disc && glass->frosted) {
+  values.effect[2] = overlay && disc->radius >= 0 ? -(std::max)(0.001f, disc->radius * dpi) : 1.10f;
+  const float corner = islandPart ? disc->radius : glass->cornerRadius.load(std::memory_order_relaxed);
+  if (!overlay && glass->frosted) {
     // Detached editor/picker HWNDs retain the original overlay shader profile.
     // The whole-widget profile (-1) has different tint and blur parameters.
     values.effect[0] = glass->panelSurface ? 0.69f : -1.0f;
-    const float radius=glass->cornerRadius.load(std::memory_order_relaxed);
-    values.effect[2] = -(radius>0?radius:22.0f) * dpi;
+    values.effect[2] = -(corner>0?corner:22.0f) * dpi;
   }
   values.effect[3] = dpi;
   values.sampleBoundsMin[0] = static_cast<float>(sampleBounds.left);
   values.sampleBoundsMin[1] = static_cast<float>(sampleBounds.top);
   values.sampleBoundsMax[0] = static_cast<float>(sampleBounds.right - 1);
   values.sampleBoundsMax[1] = static_cast<float>(sampleBounds.bottom - 1);
-  if (!disc && !glass->frosted) {
+  if (!overlay && !glass->frosted) {
     const auto& state = glass->interaction;
     values.interaction[0] = state.pressure.value;
     values.interaction[1] = state.x.value;
@@ -571,12 +574,11 @@ bool DrawLens(GlassInstance* glass, ID3D11DeviceContext* context, const OutputCa
   const auto requestedProfile=glass->opticalProfile.load(std::memory_order_relaxed);
   const auto profile=requestedProfile==6 && (disc || glass->frosted) ? 1u : requestedProfile;
   // A negative shader marker keeps island geometry independent of Dock optics.
-  values.optical[1] = profile==5?-(1.f+glass->islandShape.load(std::memory_order_relaxed)):static_cast<float>(profile);
+  values.optical[1] = profile==5?-(1.f+(circle ? 0.f : glass->islandShape.load(std::memory_order_relaxed))):static_cast<float>(profile);
   values.optical[2] = profile==5||profile==6?1.f:values.optical[1] > 2.5f ? 0.55f : values.optical[1] > 1.5f ? 0.92f : values.optical[1] > 0.5f ? 1.0f : 0.0f;
-  values.optical[3] = glass->cornerRadius.load(std::memory_order_relaxed) * dpi;
-  if (!disc && UsesStudioShader(glass)) {
-    const float radius = kongdesktop_studio_shape::LensRadius(lensWidth, lensHeight,
-        glass->cornerRadius.load(std::memory_order_relaxed), dpi);
+  values.optical[3] = corner * dpi;
+  if (!overlay && UsesStudioShader(glass)) {
+    const float radius = kongdesktop_studio_shape::LensRadius(lensWidth, lensHeight, corner, dpi);
     // The island and the annulus have outline functions of their own in the
     // shader; they take the radius and no contour.
     if (profile == 5 || values.optical[0] > 0) {
@@ -1391,20 +1393,25 @@ bool InitializeAndRun(GlassInstance* glass) {
     context->ClearRenderTargetView(target, transparent);
     context->PSSetShader(UsesStudioShader(glass) ? studioShader.Get() :
         glass->frosted ? frostedShader.Get() : pixelShader.Get(), nullptr, 0);
-    if (!DrawLens(glass, context.Get(), output, constantBuffer.Get(), renderLeft, renderTop, bufferWidth, bufferHeight,
-                  sampleBounds)) break;
     std::vector<GlassOverlay> discs;
     {
       std::lock_guard<std::mutex> lock(glass->discsMutex);
       discs = glass->discs;
       discs.insert(discs.end(), glass->panels.begin(), glass->panels.end());
     }
-    context->PSSetShader(frostedShader.Get(), nullptr, 0);
+    // Island siblings share one capture, timeline and material. Leave the
+    // bounding rectangle clear between lenses instead of painting a group pill.
+    const bool islandGroup = glass->opticalProfile == 5 && !discs.empty();
+    if (!islandGroup) {
+      if (!DrawLens(glass, context.Get(), output, constantBuffer.Get(), renderLeft, renderTop, bufferWidth, bufferHeight,
+                    sampleBounds)) break;
+      context->PSSetShader(frostedShader.Get(), nullptr, 0);
+    }
     context->OMSetBlendState(overlayBlend.Get(), nullptr, 0xffffffff);
     bool discsDrawn = true;
     for (const auto& disc : discs) {
       if (!DrawLens(glass, context.Get(), output, constantBuffer.Get(), renderLeft, renderTop, bufferWidth, bufferHeight,
-                    sampleBounds, &disc)) {
+                    sampleBounds, &disc, islandGroup)) {
         discsDrawn = false; break;
       }
     }

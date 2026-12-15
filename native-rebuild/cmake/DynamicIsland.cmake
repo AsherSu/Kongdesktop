@@ -5,6 +5,7 @@ add_library(kongdesktop-dynamic-island STATIC
   apps/shell/island_tools_preferences.cpp
   apps/shell/island_reminder_scheduler.cpp
   platform/windows/dynamic_island/notification_receiver.cpp
+  platform/windows/dynamic_island/wechat_preview.cpp
   platform/windows/dynamic_island/remote_message_receiver.cpp
   platform/windows/dynamic_island/notification_icon.cpp
   platform/windows/dynamic_island/notification_audio.cpp

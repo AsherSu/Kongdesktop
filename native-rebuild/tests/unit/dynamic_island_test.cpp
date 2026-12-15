@@ -1,4 +1,10 @@
 #include "apps/shell/dynamic_island_session.h"
+#include "apps/codex_bridge/parse.h"
+#include "platform/windows/dynamic_island/task_circles.h"
+#include "platform/windows/dynamic_island/codex_panel.h"
+#include "platform/windows/material/acrylic_background.h"
+#include "platform/windows/material/glass_scope.h"
+#include "platform/windows/material/material_api.h"
 #include "platform/windows/dynamic_island/island_window.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/dynamic_island/island_preview.h"
@@ -2457,18 +2463,280 @@ void CheckRemoteMessageFeed(){
     Check(!ParseRemoteIslandMessageFeed(R"({"version":2,"message":null})",now),
         "unsupported remote Kongdesktop message feeds are ignored");
 }
+void CheckCodexPanel() {
+    using namespace platform::windows;
+    using namespace codex;
+    widget::Preferences prefs; prefs.enabled=true;
+    IslandDisplay display; display.topmost=true; display.hideFullscreen=false;
+    IslandWindow win(GetModuleHandleW(nullptr),{},[]{return true;});
+    const std::vector<TaskCircle> circles{{41,{}},{42,{}},{43,{}}};
+    const TaskCircleLayout layout(120+TaskCircleLayout::Extra(30,3),30,3);
+    Check(layout.mainWidth==120 && layout.Center(0)==141 && layout.Center(2)==213 &&
+        layout.Hit(141,15,circles)==41 && layout.Hit(177,15,circles)==42 &&
+        layout.Hit(213,15,circles)==43 && layout.Hit(159,15,circles)==-1,
+        "append independent circles with transparent gaps");
+    KongdesktopMaterialKeyframe sample{};
+    layout.SetLenses(sample,1.5f);
+    Check(sample.lensWidth==342 && sample.panelCount==4 && sample.panels[0].width==180 &&
+          sample.panels[1].x==189 && sample.panels[1].radius==22.5f && sample.panels[3].x==297,
+          "glass covers the scaled group with separate round lenses");
+    sample.lensY=-24;
+    layout.SetLenses(sample,1);
+    Check(sample.lensY+sample.panels[1].y+sample.panels[1].height==6 &&
+          sample.panels[0].height==sample.panels[1].height,"tucked lens edges align");
+    TaskCircleLayout(360,181,3).SetLenses(sample,1);
+    Check(sample.panelCount==4 && sample.panels[0].width==360 && !sample.panels[2].width,
+          "timeline keeps zero-size circles on expansion");
+    NotificationIconCache icons;
+    Check(icons.Load("codex") && icons.Load("codex")->width>16,"Codex app logo decodes");
+    CodexPanel panel;
+    Activities turns;
+    const auto ringId=[&]() {
+        panel.Update(turns.Tasks(),10000,0);
+        return panel.RingTask() ? panel.RingTask()->id : 0;
+    };
+    turns.Apply({Event::Submit,1,L"A"},1000);
+    turns.Apply({Event::Submit,2,L"B"},2000);
+    turns.Apply({Event::Permission,1,L""},3000);
+    turns.Apply({Event::Stop,3,L"C"},4000);
+    Check(ringId()==2 && panel.Moving(false),"running ring outranks pending and unread");
+    turns.Apply({Event::Resume,1,L""},5000);
+    Check(ringId()==2,"resumed older turn does not steal the ring");
+    turns.Apply({Event::Stop,2,L""},6000);
+    Check(ringId()==1,"finishing newest turn restores previous running ring");
+    turns.Apply({Event::Permission,1,L""},7000);
+    Check(ringId()==1 && !panel.Moving(false),"next show waiting, then unread");
+    turns.Apply({Event::Interrupt,1,L""},8000);
+    Check(ringId()==2,"fall back to latest unread");
+    turns.Read(0);
+    Check(!ringId(),"no ring after clearing unread");
+    Check(win.Start(prefs,display),"start Codex panel");
+    const HWND hwnd=win.Handle();
+    const auto click=[&](int x,int y){ Click(hwnd,x,y); Pump(140); win.Settle(); };
+    Activities tasks;
+    std::uint64_t opened=0,read=0;
+    const auto callback=[&](std::uint64_t id,bool launch) {
+        if (launch) opened=id;
+        else { read=id; tasks.Read(id); }
+        return true;
+    };
+    const auto show=[&](const wchar_t* file,std::uint64_t focus=0){
+        win.SetCodexTasks(tasks.Tasks(),136000,focus,callback);
+        Pump(540); win.Settle();
+        SaveFrame(win.Frame(),file);
+    };
+    tasks.Apply({Event::Submit,1,L"Kongdesktop"},2000);
+    show(L"codex-start.png",1);
+    Check(win.Expanded() && win.Page()==IslandPage::Codex,"start expands task");
+    Pump(2470); win.Settle();
+    Check(!win.Expanded(),"start folds into ring");
+    SaveFrame(win.Frame(),L"codex-compact.png");
+    MONITORINFO monitor{sizeof(monitor)};
+    Check(GetMonitorInfoW(MonitorFromWindow(hwnd,MONITOR_DEFAULTTOPRIMARY),&monitor)!=FALSE,"Codex monitor");
+    const auto centered=[&] {
+        RECT r{}; GetWindowRect(hwnd,&r);
+        Check(std::abs(r.left+r.right-monitor.rcWork.left-monitor.rcWork.right)<=1,"ring and island stay centered");
+        return r;
+    };
+    centered();
+    Pump(1650); win.Settle();
+    const int dpi=static_cast<int>(GetDpiForWindow(hwnd));
+    const auto tucked=centered();
+    Check(std::abs(tucked.bottom-monitor.rcMonitor.top-IslandPx(6,dpi))<=1,"running task obeys auto-hide");
+    const auto hidden=win.Frame();
+    const auto edgePixel=[&](int x) {
+        return hidden.pixels.at(static_cast<size_t>(IslandPx(27,dpi))*hidden.width+IslandPx(x,dpi));
+    };
+    Check((edgePixel(60)>>24)>0 && (edgePixel(141)>>24)>0 && !edgePixel(123) &&
+          !(edgePixel(141)&0xffffff),"circle and island expose separate empty edges");
+    SaveFrame(hidden,L"codex-tucked.png");
+    click(141,27);
+    Check(win.Expanded() && win.Page()==IslandPage::Codex,"exposed circle edge opens tasks");
+    win.Expand(false); win.Settle();
+    display.autoHide=false;
+    Check(win.SetDisplay(display),"reveal island for interaction"); win.Settle();
+    IslandPresentation media;
+    media.media.available=true; media.media.title=L"Midnight Drive";
+    win.Update(media); win.Settle();
+    const auto rect=centered();
+    SaveFrame(win.Frame(),L"codex-media-ring.png");
+    const AcrylicSettings tint{0xae2659,100,0,0};
+    SetAcrylicSettings(glass_scope::DynamicIsland,&tint);
+    for (auto mode:{IslandMaterial::Liquid,IslandMaterial::Frosted,IslandMaterial::Acrylic,IslandMaterial::None}) {
+        display.material=mode;
+        Check(win.SetDisplay(display),"switch task circle material"); win.Settle(); Pump(150);
+        const auto pixels=win.Frame();
+        const auto pixel=[&](int x,int y) {
+            return pixels.pixels.at(static_cast<size_t>(IslandPx(y,dpi))*pixels.width+IslandPx(x,dpi));
+        };
+        const auto base=pixel(259,32);
+        Check(!pixel(239,17) && (pixel(259,17)>>24)>200,"gutter stays clear with visible task logo");
+        if (mode==IslandMaterial::Acrylic) {
+            SaveFrame(pixels,L"codex-acrylic.png");
+            Check(((base>>16)&255)>120 && ((base>>8)&255)<80,"ring inherits island acrylic tint");
+        } else if (mode==IslandMaterial::None) Check((base>>24)==255,"solid circle restored");
+        else Check((base>>24)==1,"glass circle keeps only hit-test fill on its foreground");
+    }
+    SetAcrylicSettings(glass_scope::DynamicIsland,nullptr);
+    click(105,17);
+    Check(win.Expanded() && win.Page()==IslandPage::Music,"normal pill still opens music");
+    win.Expand(false); win.Settle();
+    const auto frame=win.Frame();
+    const auto alphaAt=[&](int x,int y){
+        return frame.pixels.at(static_cast<size_t>(IslandPx(y,dpi))*frame.width + IslandPx(x,dpi))>>24;
+    };
+    Check(alphaAt(239,17)==0 && alphaAt(259,17)>0 && alphaAt(243,1)==0,
+          "circle is detached from the capsule with a transparent gutter and corners");
+    click(239,17);
+    Check(!win.Expanded(),"gap is not interactive");
+    click(259,17);
+    Check(win.Expanded() && win.Page()==IslandPage::Codex,"only ring opens Codex");
+    Check(rect.right-rect.left>IslandPx(236,dpi),"dedicated lane preserves media width");
+    win.Update({}); win.Settle();
+    SaveFrame(win.Frame(),L"codex-running.png");
+    click(270,146);
+    Check(!win.Expanded(),"fold without leaving task");
+    tasks.Apply({Event::Permission,1,L""},135000);
+    show(L"codex-wait-ring.png");
+    Check(!win.Expanded(),"permission only changes ring");
+    click(141,15);
+    Check(win.Expanded() && win.Page()==IslandPage::Codex,"click amber badge opens request");
+    SaveFrame(win.Frame(),L"codex-permission.png");
+    click(75,144);
+    Check(opened==1&&!win.Expanded(),"review in Codex");
+    tasks.Apply({Event::Resume,1,L""},135100);
+    tasks.Apply({Event::Stop,1,L""},136000);
+    show(L"codex-reply.png",1);
+    click(276,145);
+    Check(!win.Expanded()&&!read&&tasks.Counts().unread==1,"later preserves unread");
+    SaveFrame(win.Frame(),L"codex-unread.png");
+    tasks.Apply({Event::Submit,2,L"Projects"},76000);
+    tasks.Apply({Event::Submit,3,L"资料整理与本地化"},94000);
+    tasks.Apply({Event::Permission,3,L""},135000);
+    tasks.Apply({Event::Submit,4,L"Web UI"},113000);
+    show(L"codex-parallel.png");
+    click(141,15); click(75,144);
+    Check(opened==4 && !win.Expanded(),"parallel ring opens newest running task");
+    click(141,15); click(253,24);
+    SaveFrame(win.Frame(),L"codex-list.png");
+    click(324,200); click(80,69);
+    click(68,146);
+    Check(opened==2&&!win.Expanded(),"open correct task on second page");
+    click(141,15); click(253,24); click(104,114); click(180,144);
+    Check(read==1&&!win.Expanded()&&!tasks.Counts().unread,"mark selected reply read");
+    tasks.Apply({Event::Interrupt,3,L""},136000);
+    show(L"codex-interrupt.png",3);
+    click(329,25);
+    Check(!win.Expanded(),"title bar collapse");
+    tasks.Apply({Event::Stop,2,L""},136000);
+    show(L"codex-auto-reply.png",2);
+    Check(win.Expanded(),"reply opens dedicated panel");
+    Pump(4150);
+    Check(!win.Expanded() && tasks.Counts().unread==1,"popup folds with unread reply");
+    tasks.Apply({Event::Resume,4,L"",{18000,1500,14300,72500}},136000);
+    show(L"codex-usage-ring.png");
+    Check(!win.Expanded(),"usage updates stay compact");
+    click(141,15);
+    SaveFrame(win.Frame(),L"codex-usage.png");
+    click(270,196);
+    Check(!win.Expanded(),"usage panel folds from its shifted button");
+    tasks.Apply({Event::Stop,4,L"",{21300,1840,15600,76140,73,48}},136000);
+    show(L"codex-usage-limits.png",4);
+    click(180,219);
+    Check(read==4 && !win.Expanded(),"read action after quota and usage");
+    win.Stop();
+}
+
+void CheckCodexHooks() {
+    using namespace codex;
+    const std::string old=R"({"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":120,"output_tokens":10,"cached_input_tokens":80,"total_tokens":130}}}})";
+    const std::string begin=R"({"type":"event_msg","payload":{"type":"task_started","turn_id":"abc"}})";
+    const std::string sampleLine=R"({"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":400,"output_tokens":80,"cached_input_tokens":180,"total_tokens":480},"last_token_usage":{"total_tokens":45}},"rate_limits":{"limit_id":"codex","primary":{"used_percent":13,"window_minutes":300},"secondary":{"used_percent":75,"window_minutes":10080}}}})";
+    const auto lines=old+"\n"+begin+"\n"+sampleLine+"\n";
+    Check(ReadCounters(lines,"abc",true)==TokenUsage{280,70,100,480,87,25},"subtract previous cumulative counters, map actual quota windows");
+    Check(!ReadCounters(lines,"other",true).input && !ReadCounters(lines,"abc",false).input,"unknown boundary does not attribute the entire session");
+    Check(ReadCounters(begin+"\n"+sampleLine,"abc",true).input==400,"first turn counts from zero");
+    Check(!ReadCounters(begin+"\n"+begin+"\n"+sampleLine,"abc",true).input,"missing baseline never presents session totals as turn usage");
+    Check(!ReadCounters(old+"\n"+begin,"abc",true).input && !ReadCounters(old,"other",true).HasQuota(),"no previous turn leakage or invented quota");
+    Check(!TokenUsage{1,2,3,4}.Valid() && !TokenUsage{10,2,1,20,101}.Valid(),"invalid counts and quota rejected");
+    Check(AppPath(L"C:\\Program Files\\WindowsApps\\OpenAI.Codex_123\\app\\ChatGPT.exe") &&
+          !AppPath(L"C:\\apps\\ChatGPT.exe") && !AppPath(L"C:\\app\\resources\\codex.exe"), "desktop identity");
+    const auto sample = ParseHook(R"({"hook_event_name":"Stop","session_id":"abc","turn_id":"123","cwd":"D:\\private\\项目","last_assistant_message":"secret"})");
+    const auto start = ParseHook(R"({"hook_event_name":"UserPromptSubmit","session_id":"abc","turn_id":"123","prompt":"secret"})");
+    Check(sample && start && sample->event == Event::Stop && start->turn == sample->turn &&
+        std::wstring(sample->project) == L"项目", "only project basename and hashed turn cross the channel");
+    Check(!ParseHook("bad") && !ParseHook(R"({"hook_event_name":"Stop","session_id":"abc","turn_id":42})") &&
+        !ParseHook(R"({"hook_event_name":"Stop","session_id":"abc","turn_id":"123","agent_id":"child"})"),
+        "reject malformed and nested events");
+    Activities tasks;
+    Check(tasks.Apply({Event::Submit,1,L"Project"},500)->Duration(61500) == L"1:01", "real elapsed time");
+    Check(tasks.Apply({Event::Stop,1,L""},62500)->Duration(99999) == L"1:02", "freeze elapsed time");
+    Check(!tasks.Apply({Event::Stop,1,L""},65000) && !tasks.Apply({Event::Submit,1,L""},65001), "no replay");
+    tasks.Read(1);
+    Check(tasks.Counts().Empty() && tasks.Expire(90000000), "read and expire");
+    Files files;
+    shell::DynamicIslandSessionOptions options;
+    options.preferencesPath = "codex-test.json";
+    options.notificationContext = [] { return shell::IslandReminderTick{}; };
+    options.notificationAllowed = [] { return true; };
+    Badge badge;
+    options.codexBadge = [&](Badge b){ badge = b; };
+    shell::DynamicIslandSession session(GetModuleHandleW(nullptr),options,&files);
+    Check(session.Restore(), "restore");
+    session.HandlePage(PageCommand::IslandEnable);
+    Check(session.Running(), "island started");
+    auto dispatch = [] {return FindWindowExW(HWND_MESSAGE,nullptr,DispatchClass,DispatchTitle);};
+    Check(!dispatch(), "off by default");
+    session.HandleNotifications(LR"({"version":1,"scope":"island-notifications","action":"set","key":"codexEnabled","value":true})");
+    HWND receiver = dispatch();
+    Check(receiver != nullptr,"hook endpoint");
+    auto send = [&](Event event, unsigned id, const wchar_t* project = L"Example") {
+        Packet packet{id,event,{}};
+        wcscpy_s(packet.project,project);
+        COPYDATASTRUCT data{MessageTag,sizeof(packet),&packet};
+        const auto result = SendMessageW(receiver,WM_COPYDATA,0,reinterpret_cast<LPARAM>(&data));
+        Pump(40);
+        return result != 0;
+    };
+    Check(!send(Event::Submit,1,L"bad/path") && !send(Event::Submit,0), "invalid packets rejected");
+    Check(send(Event::Submit,1) && send(Event::Submit,2) && badge.running == 2,"parallel turns");
+    Pump(600);
+    Check(State(session)["expanded"] == true,"submit from Hook auto-expands");
+    Pump(2240);
+    Check(State(session)["expanded"] == false,"running Hook returns to ring");
+    Check(send(Event::Permission,1) && badge.waiting == 1 && badge.running == 1,"permission requested");
+    Check(State(session)["expanded"] == false,"permission does not expand");
+    Check(send(Event::Resume,1) && badge.running == 2 && !badge.waiting,"tool finished");
+    Check(State(session)["expanded"] == false,"resume does not expand");
+    Check(send(Event::Stop,1) && send(Event::Stop,1) && badge.unread == 1,"one unread reply");
+    Check(State(session)["expanded"] == true,"stop expands even with another running task");
+    Check(send(Event::Interrupt,2) && !badge.running && badge.unread == 1,"interrupt is not a reply");
+    for (const auto& file : files.values) Check(file.second.find("Example") == std::string::npos, "memory only");
+    session.HandleNotifications(LR"({"version":1,"scope":"island-notifications","action":"reset"})");
+    Check(!dispatch() && badge.Empty(), "endpoint and badge released");
+    session.Shutdown();
+    std::cout << "CODEX_HOOKS_PASS\n";
+}
+
 int main(int argc,char** argv){
     const bool browserOnly=argc==2&&std::strcmp(argv[1],"--browser-overlay-only")==0;
     const bool autoPopupOnly=argc==2&&std::strcmp(argv[1],"--auto-popup-only")==0;
     const bool historyOnly=argc==2&&std::strcmp(argv[1],"--reminder-history-only")==0;
-    if(argc!=1&&!browserOnly&&!autoPopupOnly&&!historyOnly)return 2;
+    const bool codexOnly=argc==2&&std::strcmp(argv[1],"--codex-hooks-only")==0;
+    if(argc!=1&&!codexOnly&&!browserOnly&&!autoPopupOnly&&!historyOnly)return 2;
     CheckRemoteMessageFeed();
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const auto name=L"KongdesktopIslandTest-"+std::to_wstring(GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Check(desktop!=nullptr,"create isolated desktop");
     std::thread runner([&]{Check(SetThreadDesktop(desktop)!=FALSE,"bind isolated desktop");
         Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;Check(Gdiplus::GdiplusStartup(&token,&input,nullptr)==Gdiplus::Ok,"PNG encoder");
-        if(browserOnly)BrowserOverlayScenario();
+        if(codexOnly) {
+            Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "Codex test COM");
+            CheckCodexPanel();
+            CheckCodexHooks();
+            CoUninitialize();
+        }
+        else if(browserOnly)BrowserOverlayScenario();
         else if(historyOnly)CheckReminderHistory();
         else {AutoPopupScenario();if(!autoPopupOnly)Scenario();}
         Gdiplus::GdiplusShutdown(token);});runner.join();

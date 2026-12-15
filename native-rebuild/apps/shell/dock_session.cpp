@@ -237,6 +237,7 @@ struct DockSession::Impl {
     ULONGLONG checkedScreens = 0;
     std::size_t activeSlot = 0, summonedSlot = 0;
     DockWindow& ActiveDock() const { return *docks[activeSlot]; }
+    codex::Badge codexBadge;
     DockWindowPorts Ports(std::size_t slot) {
         return DockWindowPorts{[this](const dock::Item& item) { return Icon(item); },
             [this,slot](std::size_t index) { activeSlot=slot; Activate(ResolveDockItem(index)); },
@@ -279,7 +280,7 @@ struct DockSession::Impl {
                 // Running entries represent windows; only explicit pins are
                 // real references the user can drag to the Recycle Bin.
                 return item.kind == dock::Kind::Pinned && QueueRecycle(slot, {item.path}, bin.path);
-            }};
+            }, [this] { return codexBadge; }};
     }
     std::vector<DisplayMonitor> ReadScreens() const {
         return options.monitors ? options.monitors() : ConnectedDisplayMonitors();
@@ -2011,6 +2012,10 @@ std::wstring DockSession::State() const { return impl_->State(); }
 bool DockSession::Running() const { return impl_->Running(); }
 HWND DockSession::Handle() const { return impl_->ActiveDock().Handle(); }
 void DockSession::SetGameIdle(bool idle) { impl_->SetGameIdle(idle); }
+void DockSession::SetCodexBadge(codex::Badge badge) {
+    impl_->codexBadge = badge;
+    for (auto& dock : impl_->docks) dock->RequestPaint();
+}
 void DockSession::Refresh() { impl_->Refresh(); }
 bool DockSession::ToggleLaunchpad() { return impl_->ToggleLaunchpad(); }
 const dock::Preferences& DockSession::Snapshot() const { return impl_->prefs; }

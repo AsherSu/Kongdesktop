@@ -1,4 +1,5 @@
 #pragma once
+#include "core/dynamic_island/codex_activity.h"
 #include "platform/windows/display_monitors.h"
 #include "core/dynamic_island/island_model.h"
 #include "core/dynamic_island/compact_widgets.h"
@@ -56,7 +57,7 @@ enum class IslandClockStyle { Simple, Progress, Digital, Date, Flip, Pixel };
 enum class IslandCalendarStyle { Default, ChineseAlmanac };
 enum class IslandCountdownStyle { Standard, Violet };
 // Active to-do reminders and the full notification history have separate views.
-enum class IslandPage { Music, Reminder, Clipboard, Files, History };
+enum class IslandPage { Music, Reminder, Clipboard, Files, History, Codex };
 struct IslandHistoryEntry {
     std::wstring source, title, body, time;
     bool update = false;
@@ -187,6 +188,8 @@ public:
     // permanent layering change. Returns false while notifications are blocked.
     bool ShowNotification(const IslandNotification&);
     // Clears both visible and queued notification content immediately.
+    void SetCodexTasks(const std::deque<codex::Task>&, std::uint64_t now, std::uint64_t focus,
+                       std::function<bool(std::uint64_t, bool)> action);
     void ClearNotifications();
     // Repaints after the shared todo store changed.
     void RefreshTodos();

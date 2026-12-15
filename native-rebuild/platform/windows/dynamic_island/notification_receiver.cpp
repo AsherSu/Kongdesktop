@@ -1,4 +1,5 @@
 #include "platform/windows/dynamic_island/notification_receiver.h"
+#include "platform/windows/dynamic_island/wechat_preview.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 #include <windows.h>
 #include <appmodel.h>
@@ -31,7 +32,8 @@ using Access = UserNotificationListenerAccessStatus;
 constexpr std::size_t MaxPending = 16, MaxBaseline = 1024;
 constexpr UINT WakeMessage = WM_APP + 0x361;
 bool Same(const NotificationReceiverOptions& a, const NotificationReceiverOptions& b) {
-    return a.enabled == b.enabled && a.qq == b.qq && a.wechat == b.wechat && a.preview == b.preview;
+    return a.enabled == b.enabled && a.qq == b.qq && a.wechat == b.wechat &&
+           a.preview == b.preview && a.wechatPreview == b.wechatPreview;
 }
 bool PackageIdentity() {
     UINT32 length = 0;
@@ -58,6 +60,20 @@ bool ApplicationWindow(HWND window, std::string_view source) {
     const auto path = Executable(window);
     if (source == "wechat") return IsWeChatExecutablePath(path);
     return source == "qq" && IsQQExecutablePath(path);
+}
+HWND WeChatMainWindow() {
+    HWND result = nullptr;
+    EnumWindows([](HWND window, LPARAM data) -> BOOL {
+        wchar_t name[96]{};
+        if (!GetClassNameW(window, name, 96) || wcsncmp(name, L"Qt", 2) ||
+            !wcsstr(name, L"QWindowIcon") || !ApplicationWindow(window, "wechat")) return TRUE;
+        wchar_t title[32]{};
+        GetWindowTextW(window, title, 32);
+        if (wcscmp(title, L"微信") && wcscmp(title, L"Weixin") && wcscmp(title, L"WeChat")) return TRUE;
+        *reinterpret_cast<HWND*>(data) = window;
+        return FALSE;
+    }, reinterpret_cast<LPARAM>(&result));
+    return result;
 }
 struct ShellProperty {
     VARIANT value{};
@@ -199,6 +215,37 @@ struct IslandNotificationReceiver::Impl : std::enable_shared_from_this<Impl> {
     bool qqAttention = false, qqDenied = false, qqAccessAllowed = false;
     UINT shellMessage = 0;
     ULONGLONG lastWechat = 0, lastQQ = 0;
+    // Only the receiver thread touches these. Never run UIA from the hook
+    // callback or hold the receiver lock while talking to another process.
+    HWND previewWindow = nullptr;
+    wechat::Changes changes;
+    ULONGLONG previewDue = 0, lastPreviewAttempt = 0;
+    void CheckPreview(std::uint64_t expected, bool baseline) {
+        const auto window = baseline ? WeChatMainWindow() : previewWindow;
+        previewDue = 0;
+        std::optional<wechat::Preview> preview;
+        auto rows = window && ApplicationWindow(window, "wechat") ? wechat::ReadSessions(window) : std::nullopt;
+        if (rows) {
+            SYSTEMTIME time{};
+            GetLocalTime(&time);
+            preview = changes.Update(*rows, time.wHour * 60 + time.wMinute);
+        } else changes = {};
+        previewWindow = window;
+        if (baseline) return;
+        std::lock_guard lock(mutex);
+        if (stopped || generation != expected || !options.wechatPreview) return;
+        // Repeated flashes for one message must not cause duplicate popups.
+        // A genuinely changed preview can still arrive during the cooldown.
+        const auto now = GetTickCount64();
+        if (!preview && lastWechat && now - lastWechat < 30000) return;
+        lastWechat = now;
+        ReceivedIslandNotification notice{"wechat", "wechat:attention:" + std::to_string(now), {}, {}};
+        if (preview) {
+            notice.title = std::move(preview->title);
+            notice.body = std::move(preview->body);
+        }
+        Queue(std::move(notice));
+    }
     std::deque<std::string> failures;
 
     void Failure(const char* stage, HRESULT code) {
@@ -241,12 +288,16 @@ struct IslandNotificationReceiver::Impl : std::enable_shared_from_this<Impl> {
         if (!current.enabled) return;
         const bool qq = current.qq && allowQQ && ApplicationWindow(window, "qq");
         if (!qq && (!current.wechat || !ApplicationWindow(window, "wechat"))) return;
-        // An attention event means only that the app requested attention. It
-        // is not a message count and provides no access to chat text. QQ uses
-        // this only when the system channel is unavailable, never after denial.
+        // HSHELL_FLASH itself carries no chat text.
         const auto now = GetTickCount64();
         std::lock_guard lock(mutex);
         if (stopped || !options.enabled || (qq ? !options.qq || !qqAttention : !options.wechat)) return;
+        if (!qq && options.wechatPreview) {
+            if (previewWindow != window) changes = {};
+            previewWindow = window;
+            if (!previewDue) previewDue = std::max(now + 200, lastPreviewAttempt + 1000);
+            return;
+        }
         auto& last = qq ? lastQQ : lastWechat;
         if (last && now - last < 30000) return;
         last = now;
@@ -439,6 +490,7 @@ struct IslandNotificationReceiver::Impl : std::enable_shared_from_this<Impl> {
                 if (!options.enabled || (!options.qq && !options.wechat)) {
                     // Tear down before sleeping as well as after a pump. A
                     // disable can arrive between the last pump and this lock.
+                    changes = {}; previewWindow = nullptr; previewDue = 0;
                     lock.unlock();
                     if (attentionWindow) { DeregisterShellHookWindow(attentionWindow); DestroyWindow(attentionWindow); attentionWindow = nullptr; }
                     if (subscribed) { try { listener.NotificationChanged(subscription); } catch (...) {} subscribed = false; }
@@ -455,6 +507,12 @@ struct IslandNotificationReceiver::Impl : std::enable_shared_from_this<Impl> {
                 nextRead = 0; nextAttentionAttempt = 0; observed = expected; lastWechat = lastQQ = 0;
                 eventsUnavailable = false;
                 failures.clear();
+                changes = {}; previewWindow = nullptr; previewDue = 0;
+                if (current.wechat && current.wechatPreview && apartment) CheckPreview(expected, true);
+            }
+            if (previewDue && GetTickCount64() >= previewDue) {
+                lastPreviewAttempt = GetTickCount64();
+                CheckPreview(expected, false);
             }
             if (!current.qq) {
                 if (subscribed) { try { listener.NotificationChanged(subscription); } catch (...) {} subscribed = false; }
@@ -593,6 +651,10 @@ struct IslandNotificationReceiver::Impl : std::enable_shared_from_this<Impl> {
             if (current.qq && apartment) {
                 const auto now = GetTickCount64();
                 waitMilliseconds = nextRead > now ? static_cast<DWORD>(std::min<ULONGLONG>(500, nextRead - now)) : 0;
+            }
+            if (previewDue) {
+                const auto now = GetTickCount64();
+                waitMilliseconds = previewDue > now ? static_cast<DWORD>(std::min<ULONGLONG>(waitMilliseconds, previewDue - now)) : 0;
             }
             MsgWaitForMultipleObjectsEx(0, nullptr, waitMilliseconds, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {

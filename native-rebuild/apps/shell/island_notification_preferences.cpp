@@ -17,6 +17,9 @@ constexpr std::array Flags{
     Flag{"weatherRain", &Preferences::weatherRain}, Flag{"weatherTemperatureDrop", &Preferences::weatherTemperatureDrop},
     Flag{"messagesQQ", &Preferences::messagesQQ},
     Flag{"messagesWeChat", &Preferences::messagesWeChat}, Flag{"messagePreview", &Preferences::messagePreview},
+    Flag{"wechatPreview", &Preferences::wechatPreview},
+    Flag{"codexEnabled", &Preferences::codexEnabled},
+    Flag{"codexQuietForeground", &Preferences::codexQuietForeground},
     Flag{"updateEnabled", &Preferences::updateEnabled}};
 struct Number { const char* key; int Preferences::* member; int minimum, maximum; };
 constexpr std::array Numbers{
@@ -61,9 +64,17 @@ bool Set(Preferences& next, const std::string& key, const Json& value) {
 bool DecodeCurrent(const Json& json, Preferences& result) {
     if (!json.is_object()) return false;
     const bool legacy = !json.contains("updateEnabled");
-    if (json.size() != Flags.size() + Numbers.size() + (legacy ? 2 : 3)) return false;
+    const bool beforeCodex = !json.contains("codexEnabled");
+    const bool beforeQuiet = !json.contains("codexQuietForeground");
+    const bool beforeWeChatPreview = !json.contains("wechatPreview");
+    if ((legacy && !beforeCodex) || (beforeCodex && !beforeQuiet) || (beforeQuiet && !beforeWeChatPreview)) return false;
+    if (json.size() != Flags.size() + Numbers.size() + (legacy ? 2 : 3) - (beforeCodex ? 1 : 0) -
+        (beforeQuiet ? 1 : 0) - (beforeWeChatPreview ? 1 : 0)) return false;
     for (const auto& field : Flags)
-        if (!json.contains(field.key) && !(legacy && field.member == &Preferences::updateEnabled)) return false;
+        if (!json.contains(field.key) && !(beforeCodex && field.member == &Preferences::codexEnabled)
+            && !(beforeQuiet && field.member == &Preferences::codexQuietForeground)
+            && !(beforeWeChatPreview && field.member == &Preferences::wechatPreview)
+            && !(legacy && field.member == &Preferences::updateEnabled)) return false;
     for (const auto& field : Numbers) if (!json.contains(field.key)) return false;
     if (!json.contains("sleepTime") || !json.contains("offWorkTime") || !json.contains("offWorkStyle")) return false;
     Preferences next;

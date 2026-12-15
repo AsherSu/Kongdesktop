@@ -8,6 +8,7 @@
 #include "core/widget/widget_preferences.h"
 #include "apps/shell/island_reminder_scheduler.h"
 #include "platform/windows/dynamic_island/island_window.h"
+#include "core/dynamic_island/codex_activity.h"
 #include <windows.h>
 #include <functional>
 #include <memory>
@@ -32,6 +33,7 @@ struct IslandCountdownSettings {
 struct DynamicIslandSessionOptions {
     std::string preferencesPath;
     bool remoteMessagesEnabled = false;
+    std::function<void(codex::Badge)> codexBadge;
     // UI-thread ports. The host validates media identity and queues playback work.
     std::function<void(const std::wstring&)> notify;
     std::function<void(dynamic_island::Action, const dynamic_island::Media&)> control;

@@ -24,7 +24,9 @@ struct KongdesktopMaterialParameters {
     // 0 or 3: liquid glass (materials/liquid-glass-studio.h, tuned by KongdesktopStudioSettings),
     // 1: frosted widget, 2: original frosted panel overlay,
     // 4: the retired classic liquid shader; no setting offers it.
-    // opticalProfile 5: island outline with attached top shoulders.
+    // opticalProfile 5: island outline with attached top shoulders. When
+    // panels are present, the lens bounds cover the whole group. Panel 0 is
+    // the island and subsequent panels are round siblings in the same material.
     // The other profiles select frosted variants; liquid glass ignores them.
     uint32_t frosted,opticalProfile,lightForeground;
     uint32_t pressed,reducedMotion;

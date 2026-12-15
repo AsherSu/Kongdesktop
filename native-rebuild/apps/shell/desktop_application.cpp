@@ -312,6 +312,7 @@ struct DesktopApplication::State {
     }
     DynamicIslandSessionOptions IslandOptions() {
         DynamicIslandSessionOptions value;
+        value.codexBadge = [this](codex::Badge badge) { if (!exiting) dock.SetCodexBadge(badge); };
         value.preferencesPath=options.dynamicIslandPreferencesPath;
         value.remoteMessagesEnabled=true;
         value.notify=[this](const std::wstring& message){if(!exiting){Post(message);Wake();}};

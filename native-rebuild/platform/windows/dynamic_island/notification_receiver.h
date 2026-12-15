@@ -12,7 +12,7 @@
 
 namespace kongdesktop::platform::windows {
 struct NotificationReceiverOptions {
-    bool enabled = false, qq = false, wechat = false, preview = false;
+    bool enabled = false, qq = false, wechat = false, preview = false, wechatPreview = false;
 };
 struct NotificationReceiverState {
     // QQ: disabled, package-required, access-required, requesting, denied,

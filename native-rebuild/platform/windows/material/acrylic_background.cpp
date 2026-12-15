@@ -293,7 +293,12 @@ public:
     std::shared_ptr<const WidgetBitmap> Previous(HWND window, const FrameKey& key) {
         std::lock_guard<std::mutex> lock(mutex_);
         const auto found = windows_.find(window);
-        if (found != windows_.end() && found->second.image && found->second.key == key) return found->second.image;
+        if (found != windows_.end()) {
+            const auto& entry=found->second;
+            if (entry.image && entry.key == key) return entry.image;
+            for (const auto& pane : entry.circles)
+                if (pane.key == key) return pane.image;
+        }
         return {};
     }
 
@@ -301,8 +306,15 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         const auto found = windows_.find(window);
         if (found != windows_.end()) {
-            found->second.key = key;
-            found->second.image = pixels;
+            auto& entry=found->second;
+            // A spinning ring must not evict the capsule's wallpaper every frame.
+            if (entry.scope==glass_scope::DynamicIsland && key.width==key.height && key.width<=256) {
+                if (entry.circles.size()>=8) entry.circles.erase(entry.circles.begin());
+                entry.circles.push_back({key,pixels});
+            } else {
+                entry.key = key;
+                entry.image = pixels;
+            }
         }
     }
 
@@ -318,10 +330,13 @@ private:
         bool begun = false;
         std::shared_ptr<const WallpaperAtlas> image;
     };
-    struct Window {
-        std::uint32_t scope = 0;
+    struct Pane {
         FrameKey key{};
         std::shared_ptr<const WidgetBitmap> image;
+    };
+    struct Window : Pane {
+        std::uint32_t scope = 0;
+        std::vector<Pane> circles;
     };
     static void Repaint(HWND window) { PostMessageW(window, KongdesktopAcrylicChangedMessage, 0, 0); }
     bool StartWorker() {

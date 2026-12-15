@@ -13,6 +13,9 @@ const snapshot=(preferences={},fields={})=>({version:1,type:'island-notification
 const legacyPreferences=(values={},offWork=true)=>{
   const p={...defaultIslandNotificationPreferences(),careEnabled:false,weatherEnabled:false,messagesEnabled:false,
     waterEnabled:true,standEnabled:true,weatherSevere:true,weatherRain:true,weatherTemperatureDrop:true,...values};
+  delete p.codexEnabled;
+  delete p.wechatPreview;
+  delete p.codexQuietForeground;
   delete p.offWorkStyle;
   delete p.updateEnabled;
   if(!offWork){delete p.offWorkEnabled;delete p.offWorkTime;}
@@ -26,7 +29,7 @@ test('update reminders default on while other notifications remain opt-in',()=>{
   const p=initialState().islandNotifications.preferences;
   for(const [key,value] of Object.entries(p))if(typeof value==='boolean')assert.equal(value,key==='updateEnabled',key);
   assert.equal(p.offWorkTime,'18:00');assert.equal(p.offWorkStyle,'default');
-  assert.equal(Object.keys(p).length,19);
+  assert.equal(Object.keys(p).length,22);
   for(const key of ['careEnabled','weatherEnabled','messagesEnabled'])assert.equal(Object.hasOwn(p,key),false);
   assert.ok(validHostMessage(snapshot()));
   assert.equal(validIslandNotificationState(snapshot({}, {receiving:true})),false);
@@ -39,7 +42,9 @@ test('legacy eighteen and twenty-field snapshots migrate only effective enabled 
     const source=snapshot({}, {preferences:p});
     assert.equal(Object.keys(p).length,offWork?20:18);assert.ok(validHostMessage(source));
     const state=reduce(initialState(),{type:'host',message:source}),migrated=state.islandNotifications.preferences;
-    assert.equal(state.islandNotificationsStatus,'ready');assert.equal(Object.keys(migrated).length,19);
+    assert.equal(state.islandNotificationsStatus,'ready');assert.equal(Object.keys(migrated).length,22);
+    assert.equal(migrated.wechatPreview,false);
+    assert.equal(migrated.codexEnabled,false);
     assert.equal(migrated.updateEnabled,true);
     for(const key of ['waterEnabled','standEnabled','sleepEnabled'])assert.equal(migrated[key],careEnabled,key);
     assert.equal(migrated.offWorkEnabled,offWork&&careEnabled);
@@ -49,6 +54,20 @@ test('legacy eighteen and twenty-field snapshots migrate only effective enabled 
     assert.equal(migrated.messagePreview,true,'preview preference is retained even when its old master was off');
     assert.equal(Object.hasOwn(p,'careEnabled'),true,'normalization does not mutate the source');
   }
+});
+test('existing Codex users see foreground replies until they opt into quiet mode',()=>{
+  const old=snapshot({codexEnabled:true});
+  delete old.preferences.codexQuietForeground;
+  delete old.preferences.wechatPreview;
+  assert.ok(validHostMessage(old));
+  const prefs=normalizeIslandNotificationPreferences(old.preferences);
+  assert.equal(prefs.codexEnabled,true);
+  assert.equal(prefs.codexQuietForeground,false);
+  assert.ok(validIslandNotificationCommand('set',{key:'codexQuietForeground',value:true}));
+  const page=islandPage(reduce(initialState(),{type:'host',message:old}),'notifications');
+  assert.match(page,/Codex 前台免打扰/);
+  assert.equal(page.split('assets/notifications/codex.png').length-1,2);
+  assert.match(page,/信任本项目/);
 });
 test('migration preserves connected QQ and independent child opt-outs',()=>{
   const old=legacyPreferences({careEnabled:true,waterEnabled:false,messagesEnabled:true,messagesQQ:true,messagePreview:true});
@@ -76,12 +95,12 @@ test('partial, hybrid and invalid preference schemas are rejected',()=>{
 });
 test('direct child settings and style validate before crossing the bridge; master commands are retired',()=>{
   const sent=[],bridge=createBridge({postMessage:m=>sent.push(m)});assert.ok(bridge.islandNotifications('snapshot'));
-  for(const [key,value] of [['messagesQQ',true],['waterEnabled',true],['sleepTime','23:30'],['offWorkEnabled',true],['offWorkTime','18:45'],['offWorkStyle','squidward'],['updateEnabled',false]])
+  for(const [key,value] of [['codexEnabled',true],['messagesQQ',true],['waterEnabled',true],['sleepTime','23:30'],['offWorkEnabled',true],['offWorkTime','18:45'],['offWorkStyle','squidward'],['updateEnabled',false]])
     assert.ok(bridge.islandNotifications('set',{key,value}));
   for(const [key,value] of [['careEnabled',true],['weatherEnabled',false],['messagesEnabled',true],['messagesQQ','true'],['waterIntervalMinutes',0],['waterGoal',21],['sleepTime','24:00'],['offWorkEnabled',1],['offWorkTime','24:00'],['offWorkStyle','other'],['temperatureDropDegrees',16],['permission','allowed']])
     assert.equal(bridge.islandNotifications('set',{key,value}),false,key);
   assert.equal(validIslandNotificationCommand('reset',{messagesQQ:true}),false);assert.equal(bridge.islandNotifications('authorize',{permission:'allowed'}),false);
-  assert.equal(sent.length,8);assert.deepEqual(sent[1],{version:1,scope:'island-notifications',action:'set',key:'messagesQQ',value:true});
+  assert.equal(sent.length,9);assert.deepEqual(sent[1],{version:1,scope:'island-notifications',action:'set',key:'codexEnabled',value:true});
 });
 test('off-work enable, time and style wait for confirmation and restore confirmed values after failures',()=>{
   let state=reduce(initialState(),{type:'host',message:snapshot({messagesQQ:true})});
@@ -96,6 +115,17 @@ test('off-work enable, time and style wait for confirmation and restore confirme
   state=reduce(initialState(),{type:'host',message:saved});
   assert.equal(state.islandNotifications.preferences.offWorkStyle,'squidward');assert.equal(state.islandNotifications.preferences.offWorkTime,'18:45');
   assert.equal(state.islandNotifications.preferences.messagesQQ,true);assert.equal(reduce(state,{type:'host',message:snapshot({}, {revision:3})}),state);
+});
+test('WeChat preview needs an independent opt-in after an upgrade',()=>{
+  const old=snapshot({messagePreview:true,messagesWeChat:true});
+  delete old.preferences.wechatPreview;
+  assert.equal(normalizeIslandNotificationPreferences(old.preferences).wechatPreview,false);
+  assert.ok(validIslandNotificationCommand('set',{key:'wechatPreview',value:true}));
+  const enabled=snapshot({messagesWeChat:true,wechatPreview:true},{runtime:runtime({wechat:'listening'}),receiving:true,availability:'ready'});
+  const page=islandPage(reduce(initialState(),{type:'host',message:enabled}),'notifications');
+  assert.match(page,/显示微信消息摘要/);
+  assert.match(page,/无法确认是哪条消息/);
+  assert.doesNotMatch(page,/不读取聊天正文/);
 });
 test('real island route keeps three sections with no title master switches',()=>{
   const page=islandPage(reduce(initialState(),{type:'host',message:snapshot()}),'notifications');

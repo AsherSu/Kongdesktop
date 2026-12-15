@@ -11,6 +11,38 @@
 - `apps/shell/dynamic_island_session.*`：生命周期、保存/失败回退和共享天气数据申请。
 - `ui/dynamic-island.*`、`ui/compact-widgets.js`：设置、左右选择与原生预览。
 
+## Codex 任务提醒
+
+Windows 原生版使用 [Codex Hooks](https://developers.openai.com/codex/hooks/)。主程序、`KongdesktopCodexBridge.exe` 和 `Set-CodexIslandHooks.ps1` 位于同一个构建或安装目录，切换目录后请重新配置。使用具有相同 Windows 权限级别的 Codex 和 Kongdesktop。
+
+1. 启动同目录的 `KongdesktopShell.exe`，开启灵动岛，在「实时通知 → 消息通知」中开启「Codex 任务」。默认关闭。
+2. 在该目录打开 PowerShell，执行以下命令给指定项目安装 Hooks。已有配置的项目可跳过这一步。将路径换成项目根目录下的 `.codex`。
+
+```powershell
+.\Set-CodexIslandHooks.ps1 -CodexHome 'E:\projects\Kongdesktop\.codex'
+```
+
+3. 在 Codex 桌面端「设置 → Hooks」或 CLI 的 `/hooks` 中审查这五个指向本机桥接程序的命令。Codex 需要用户信任后才会调用。可在项目中新开对话进行测试，完成前切到其他应用。
+4. 执行 `.\Set-CodexIslandHooks.ps1 -TestConnection` 可向已开启的灵动岛发送两秒的模拟任务，单独检查桥接程序与窗口之间的通信。这一步不检查 Codex 信任状态。
+5. 执行 `.\Set-CodexIslandHooks.ps1 -Remove -CodexHome 'E:\projects\Kongdesktop\.codex'` 移除本项目的桥接命令。卸载应用前请先移除。省略 `-CodexHome` 会操作用户级配置，避免在两个范围重复安装。脚本修改已有文件前会保留备份，不改动 `config.toml`。
+
+### 行为与限制
+
+- `UserPromptSubmit` 开始计时，`PermissionRequest` 提示权限请求，`PostToolUse` 恢复执行状态，`Stop` 提示新回复，`Interrupt` 标记中断。用户仍在 Codex 中审批。按会话和轮次去重，忽略子代理事件。其他 Stop Hook 要求继续执行时，首个 Stop 可能提前提示。
+- 主胶囊右侧按任务来源排列独立圆形按钮，整个组合居中。多个 Codex 任务合用一个按钮。点击圆形按钮展开任务视图，蓝色旋转表示执行中，橙色表示权限请求，绿色表示有新回复。圆环跟随灵动岛自动隐藏。「任务」打开分页列表，点击行可查看该轮详情。任务开始时自动展开 2.5 秒，收到回复或中断时展开 4 秒，悬停可延长显示。权限请求和继续执行只更新状态。「稍后查看」保留未读，「标为已读」清除本轮角标。「返回 Codex」「前往确认」「查看回复」尝试切回已打开的 Codex 桌面应用。多窗口时不保证定位到具体对话。默认在 Codex 位于前台时也弹出提醒。开启「Codex 前台免打扰」后，前台仅保留右侧圆环和未读提示。Dock 角标显示等待、未读或执行状态。
+- 桥接程序读取标准输入，仅通过 Windows 本地窗口消息传递轮次散列、项目目录名和事件类型。无网络服务。最多保留 32 条内存记录，活跃任务六小时无状态变更、结束任务一天后过期。关闭功能或退出程序清空，离线期间不会补发。
+- 桥接程序无接收端时正常退出。手工排查时确认 Hooks 指向正在运行的构建目录，应用已启用开关，未被全屏或锁屏抑制。检查 Codex 桌面端或 CLI 的 Hook 日志，旧版本缺少轮次 ID 时事件会被忽略。
+
+原生测试命令为 `kongdesktop-dynamic-island-test.exe --codex-hooks-only`。
+
+## 微信消息摘要
+
+在「实时通知 → 消息通知」中同时打开「微信提醒」和「显示微信消息摘要」。摘要默认关闭，旧版的消息摘要开关只控制 QQ。
+
+开启时先记录微信会话列表的未读项指纹。收到微信任务栏闪烁信号后，通过 Windows UI Automation 读取微信主窗口会话列表的前 32 项。仅在本次和上次读取之间有一条符合时间条件的新未读摘要时显示会话名称和摘要。群聊发送人取决于微信提供的摘要。免打扰、时间过早、格式不明或无法区分的消息不展示内容。窗口切换、读取失败后首次恢复或同时收到多条消息时，可能只显示普通提醒。没有闪烁信号时不会触发。
+
+不打开聊天、不切换窗口、不滚动会话列表。通知历史只记「微信提醒」，不保存会话名或正文。
+
 ## Kongdesktop 消息
 
 灵动岛开启时，每分钟检查 `https://static.lumedesktop.com/lume/dynamic-island/messages.json`。消息只含标题、正文和过期时间，使用随客户端安装的 Kongdesktop 图标显示。内容以纯文本绘制，不支持脚本或远程链接。相同消息 ID 只展示一次，已显示的 ID 保存在灵动岛设置旁的状态文件中。

@@ -3,8 +3,8 @@ export const defaultIslandNotificationPreferences=()=>({
   standEnabled:false,standIntervalMinutes:60,sleepEnabled:false,sleepTime:'23:30',sleepLeadMinutes:30,
   offWorkEnabled:false,offWorkTime:'18:00',offWorkStyle:'default',
   weatherSevere:false,weatherRain:false,weatherTemperatureDrop:false,temperatureDropDegrees:5,
-  messagesQQ:false,messagesWeChat:false,messagePreview:false,
-  updateEnabled:true,
+  messagesQQ:false,messagesWeChat:false,messagePreview:false,wechatPreview:false,
+  codexEnabled:false,codexQuietForeground:false,updateEnabled:true,
 });
 const defaults=defaultIslandNotificationPreferences();
 const ranges={waterIntervalMinutes:[15,240],waterGoal:[1,20],standIntervalMinutes:[15,240],sleepLeadMinutes:[0,120],temperatureDropDegrees:[1,15]};
@@ -22,10 +22,13 @@ export function validIslandNotificationCommand(action,fields={}){
 }
 export function normalizeIslandNotificationPreferences(value){
   const keys=Object.keys(defaults),masters=['careEnabled','weatherEnabled','messagesEnabled'];
-  const prior=keys.filter(key=>key!=='updateEnabled');
+  const beforeWeChatPreview=keys.filter(key=>key!=='wechatPreview');
+  const beforeQuiet=beforeWeChatPreview.filter(key=>key!=='codexQuietForeground');
+  const previous=beforeQuiet.filter(key=>key!=='codexEnabled');
+  const prior=previous.filter(key=>key!=='updateEnabled');
   const legacy=[...prior.filter(key=>key!=='offWorkStyle'),...masters];
   const older=legacy.filter(key=>key!=='offWorkEnabled'&&key!=='offWorkTime');
-  const current=exact(value,keys)||exact(value,prior);
+  const current=exact(value,keys)||exact(value,beforeWeChatPreview)||exact(value,beforeQuiet)||exact(value,previous)||exact(value,prior);
   if(!current&&!exact(value,legacy)&&!exact(value,older))return null;
   if(!Object.entries(value).every(([key,entry])=>masters.includes(key)?typeof entry==='boolean':validIslandNotificationValue(key,entry)))return null;
   const normalized={...defaults};

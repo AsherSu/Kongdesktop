@@ -1,5 +1,6 @@
 #include "platform/windows/material/acrylic_background.h"
 #include "platform/windows/dock/dock_window.h"
+#include "platform/windows/dynamic_island/codex_channel.h"
 #include "platform/windows/widget_ui/widget_corner.h"
 #include "platform/windows/kongdesktop_window_ids.h"
 #include "platform/windows/dock/dock_spring.h"
@@ -892,6 +893,17 @@ struct DockWindow::Impl {
             }
         }
         else iconCanvas->Rounded(r, size * .22f, 0xffffff, .14f);
+        if (ports.codexBadge && i != dragged && (item.kind == dock::Kind::Running || item.kind == dock::Kind::Pinned)) {
+            const auto badge = ports.codexBadge();
+            const auto& path = !item.runningProgram.empty() ? item.runningProgram : !item.target.empty() ? item.target : item.path;
+            if (!badge.Empty() && codex::AppPath(OrganizerWide(path))) {
+                const float d = std::max(14.f, r.width * .34f);
+                const WidgetRect bubble{r.x + r.width - .77f*d, r.y - .14f*d, d, d};
+                const auto label = badge.waiting ? L"!" : badge.unread ? std::to_wstring(badge.unread) : L"···";
+                iconCanvas->Rounded(bubble, d/2, badge.waiting ? 0xb45508 : badge.unread ? 0xd82944 : 0x1265c6, 1);
+                iconCanvas->Text(label, bubble, d*.57f, 0xffffff, 1, true, WidgetTextAlign::Center);
+            }
+        }
         if (item.running && i != dragged)
             iconCanvas->Rounded(Physical({left + size / 2 - 2, bottom + 6, 4, 4}), 2, 0xffffff, .85f);
     }

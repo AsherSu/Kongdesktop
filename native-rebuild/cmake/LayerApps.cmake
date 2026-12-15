@@ -6,6 +6,14 @@ add_executable(KongdesktopLauncher WIN32 apps/launcher/main.cpp platform/windows
 
 add_executable(KongdesktopShell WIN32 apps/shell/main.cpp platform/windows/kongdesktop_app.rc)
 
+add_executable(KongdesktopCodexBridge apps/codex_bridge/main.cpp)
+target_include_directories(KongdesktopCodexBridge PRIVATE "${CMAKE_SOURCE_DIR}")
+target_compile_definitions(KongdesktopCodexBridge PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(KongdesktopCodexBridge PRIVATE user32)
+kongdesktop_enable_native_warnings(KongdesktopCodexBridge)
+add_dependencies(KongdesktopShell KongdesktopCodexBridge)
+configure_file(tools/Set-CodexIslandHooks.ps1 "${CMAKE_BINARY_DIR}/Set-CodexIslandHooks.ps1" COPYONLY)
+
 # Metadata alone does not register identity. A trusted signed identity package
 # can be supplied to the installer for normal per-user registration.
 option(KONGDESKTOP_NOTIFICATION_IDENTITY "Build optional desktop notification identity metadata" ON)

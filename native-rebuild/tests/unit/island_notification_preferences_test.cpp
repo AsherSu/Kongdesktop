@@ -60,7 +60,7 @@ int main() {
         Check(state["loaded"] == "fresh" && state["revision"] == 0 && files.writes == 0,
             "opening the page does not create or mutate settings");
         const auto defaults = state["preferences"];
-        Check(defaults.size() == 19 && defaults["updateEnabled"] == true && !defaults.contains("careEnabled") && !defaults.contains("weatherEnabled") &&
+        Check(defaults.size() == 22 && defaults["wechatPreview"] == false && defaults["codexQuietForeground"] == false && defaults["codexEnabled"] == false && defaults["updateEnabled"] == true && !defaults.contains("careEnabled") && !defaults.contains("weatherEnabled") &&
             !defaults.contains("messagesEnabled") && defaults["offWorkTime"] == "18:00" && defaults["offWorkStyle"] == "default",
             "current shape has direct child settings, an 18:00 work time and the unchanged default style");
         for (const auto* key : {"waterEnabled", "standEnabled", "sleepEnabled", "offWorkEnabled", "weatherSevere",
@@ -84,6 +84,9 @@ int main() {
             auto legacy = defaults;
             legacy.erase("offWorkStyle");
             legacy.erase("updateEnabled");
+            legacy.erase("codexEnabled");
+            legacy.erase("codexQuietForeground");
+            legacy.erase("wechatPreview");
             for (const auto* key : {"waterEnabled", "standEnabled", "sleepEnabled", "weatherSevere",
                     "weatherRain", "weatherTemperatureDrop", "messagesQQ", "messagesWeChat", "messagePreview"}) legacy[key] = true;
             legacy["careEnabled"] = (mask & 1) != 0;
@@ -125,12 +128,31 @@ int main() {
             auto malformedChild = legacy; malformedChild["waterEnabled"] = "true"; badShape(malformedChild);
         }
         for (const auto& item : defaults.items()) {
-            if (item.key() == "updateEnabled") continue;
+            if (item.key() == "wechatPreview") continue;
             auto partial = defaults; partial.erase(item.key()); badShape(partial);
         }
         {
             auto prior = defaults;
+            prior.erase("wechatPreview");
+            prior["messagePreview"] = true;
+            Files previewFiles;
+            previewFiles.values["preview-notifications.json"] = Json{{"version", 1}, {"preferences", prior}}.dump();
+            IslandNotificationPreferences preview(previewFiles, "preview.json");
+            Check(preview.Snapshot().messagePreview && !preview.Snapshot().wechatPreview, "QQ preview does not opt into UIA");
+            Check(Set(preview, "wechatPreview", true)["saved"] == true &&
+                IslandNotificationPreferences(previewFiles,"preview.json").Snapshot().wechatPreview, "persist WeChat opt-in");
+            prior.erase("codexQuietForeground");
+            prior["codexEnabled"] = true;
+            Files oldFiles;
+            oldFiles.values["old-notifications.json"] = Json{{"version", 1}, {"preferences", prior}}.dump();
+            IslandNotificationPreferences old(oldFiles, "old.json");
+            Check(old.Snapshot().codexEnabled && !old.Snapshot().codexQuietForeground,
+                "migrate enabled Codex with visible foreground replies");
+            Check(Set(old, "codexQuietForeground", true)["saved"] == true &&
+                IslandNotificationPreferences(oldFiles,"old.json").Snapshot().codexQuietForeground,
+                "persist foreground quiet mode");
             prior.erase("updateEnabled");
+            prior.erase("codexEnabled");
             Files previousFiles;
             previousFiles.values["previous-notifications.json"] = Json{{"version", 1}, {"preferences", prior}}.dump();
             IslandNotificationPreferences previous(previousFiles, "previous.json");

@@ -1,4 +1,5 @@
 #include "platform/windows/dynamic_island/notification_receiver.h"
+#include "platform/windows/dynamic_island/wechat_preview.h"
 #include <windows.h>
 #include <appmodel.h>
 #include <chrono>
@@ -114,6 +115,25 @@ void SendAttention(HWND receiver, HWND source) {
 }
 int main(int argc, char** argv) {
     if (argc == 2 && std::strcmp(argv[1], "--attention-fixture") == 0) return FixtureMain();
+    {
+        const auto a = wechat::Parse(L"session_item_群聊", L"群聊\n[1条] 小明：第一行\n第二行\n12:00\n");
+        const auto b = wechat::Parse(L"session_item_A", L"A\n[2条]你好\n12:01\n");
+        Check(a && a->title == L"群聊" && a->body == L"小明：第一行 第二行");
+        Check(b && b->body == L"你好");
+        Check(!wechat::Parse(L"session_item_A", L"A\n[1条]静音\n12:00\n消息免打扰\n"));
+        Check(!wechat::Parse(L"session_item_A", L"A\n已读\n12:00"));
+        Check(!wechat::Parse(L"session_item_A", L"B\n[1条]内容\n12:00"));
+        Check(!wechat::Parse(L"session_item_A", L"A\n[2条]草稿\n昨天 12:00"));
+        wechat::Changes changes;
+        Check(!changes.Update({*a}, 720));
+        Check(!changes.Update({*a}, 720));
+        const auto next = changes.Update({*b, *a}, 721);
+        Check(next && next->body == L"你好");
+        Check(!changes.Update({}, 721));
+        Check(!changes.Update({*a, *b}, 721));
+        Check(!changes.Update({}, 721));
+        Check(!changes.Update({*a}, 740));
+    }
     Check(IsQQNotificationSource(L"QQ"));
     for (const auto* source : {L"", L"qq", L"QQMusic", L"Tencent.QQMusic", L"NotQQ", L"QQ.exe", L"QQ "})
         Check(!IsQQNotificationSource(source));

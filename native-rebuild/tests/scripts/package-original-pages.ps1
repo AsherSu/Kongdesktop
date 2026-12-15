@@ -259,7 +259,7 @@ foreach ($entry in (Get-Content -LiteralPath (Join-Path $packageRoot 'acceptance
     $probeHashes[$entry.target] = $entry.sha256
 }
 New-Item -ItemType Directory -Force -Path $stage, $outputRoot, $extractRoot, (Split-Path $output -Parent) | Out-Null
-$products = @('KongdesktopLauncher.exe', 'KongdesktopShell.exe', 'KongdesktopIconHost.exe', 'KongdesktopGlass.dll', 'KongdesktopGlass.NOTICE',
+$products = @('Set-CodexIslandHooks.ps1', 'KongdesktopCodexBridge.exe', 'KongdesktopLauncher.exe', 'KongdesktopShell.exe', 'KongdesktopIconHost.exe', 'KongdesktopGlass.dll', 'KongdesktopGlass.NOTICE',
   'WebView2Loader.dll', 'WebView2-LICENSE.txt', 'WebView2-NOTICE.txt',
   'KongdesktopMinimizeHost32.exe', 'KongdesktopMinimizeHost64.exe', 'KongdesktopMinimizeHook32.dll', 'KongdesktopMinimizeHook64.dll',
   'KongdesktopMinimize.NOTICE.md', 'KongdesktopMinimize.SOURCES.md')
