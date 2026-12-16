@@ -24,11 +24,15 @@ struct CodexPanel {
         return t.state == Event::Permission ? 0 : t.unread ? 1 : t.Active() ? 2 : 3;
     }
     static unsigned Color(const Task& t) {
+        if (t.state == Event::RequestFailed) return 0xff8d72;
         return t.state == Event::Permission ? 0xffbf66 : t.state == Event::Stop ? 0xc0b7ff :
                t.state == Event::Interrupt ? 0xb9baca : 0x80ccff;
     }
     static const wchar_t* Label(const Task& t, bool en) {
+        if (t.unconfirmed) return t.state==Event::Permission ? (en?L"Permission · Unverified":L"等待确认 · 状态待核实")
+                                                            : (en?L"Running · Unverified":L"执行中 · 状态待核实");
         if (t.state == Event::Permission) return en ? L"Permission request" : L"等待确认";
+        if (t.state == Event::RequestFailed) return en ? L"Request failed" : L"请求失败";
         if (t.state == Event::Stop) return t.unread ? (en ? L"New reply" : L"有新回复") : (en ? L"Read" : L"已查看");
         if (t.state == Event::Interrupt) return en ? L"Interrupted" : L"已中断";
         return en ? L"Running" : L"执行中";
@@ -231,7 +235,9 @@ struct CodexPanel {
         c.Text(time,{w-105,51,85,27},15,0xffffff,a*.83f,true,Align::Right);
         const bool failed=errorUntil>now;
         const auto hint=failed?(en?L"Cannot switch to Codex":L"无法切换，请先打开 Codex"):
+            t.unconfirmed?Label(t,en):
             t.state==Event::Permission?(en?L"Review permissions in Codex":L"请在 Codex 中确认权限"):
+            t.state==Event::RequestFailed?(en?L"Codex request failed":L"Codex 请求异常，请查看详情"):
             t.state==Event::Stop?(en?L"Reply ready":L"本轮回复已就绪"):
             t.state==Event::Interrupt?(en?L"Interrupted":L"本轮已中断"):
             (en?L"Working on your request":L"正在处理本轮请求");

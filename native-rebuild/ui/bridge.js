@@ -1,3 +1,4 @@
+import {validTemplateCommand,validTemplateState} from "./desktop-templates.js";
 import {islandStyleWidgets} from './island-styles.js';
 import {isGeoWeatherCity} from './weather-location.js';
 import {validIslandToolsCommand,validIslandToolsState} from './island-tools-protocol.js';
@@ -366,6 +367,7 @@ export function validHostMessage(m) {
   if(m?.type==='glass-settings-state')return validGlassSettingsState(m);
   if(m?.type==='island-notifications-state')return validIslandNotificationState(m);
   if (!m || m.version !== 1) return false;
+  if (m.type === "desktop-templates") return validTemplateState(m);
   if (m.type === "todo-board-state") return validTodoBoardState(m);
   if (m.type === 'radial-state') return validRadialState(m);
   if (m.type === 'dock-state') return validDockState(m);
@@ -575,6 +577,9 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
     }
   };
   return {
+    desktopTemplates(action,fields={}) {
+      return postScoped("desktop-templates",action,fields,validTemplateCommand);
+    },
     account(action, fields = {}) {
       return postScoped("account", action, fields, validAccountCommand);
     },

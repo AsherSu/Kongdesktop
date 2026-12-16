@@ -1,4 +1,9 @@
+import {defaultView} from "./main-navigation.js";
 import { createBridge } from "./bridge.js";
+import {createPublisher} from "./publisher.js";
+import {createTemplateStore} from "./template-store.js";
+import {saveTemplateDialog} from "./desktop-templates.js";
+import {showTemplateDetails} from "./template-details.js";
 import { prepareInitialView } from "./startup.js";
 import {mountSettingsSelect} from './settings-frame.js';
 import {mountSettingsChoice} from './settings-choice.js';
@@ -17,6 +22,7 @@ import {
   catalog,
   syncMusicDesktopControls,
   library,
+  refreshTemplateLibrary,
   search,
   wallpaperDetail,
   syncWallpaperControls,
@@ -26,6 +32,8 @@ import {
   unavailablePage,
   updateHomeCarousel,
   rememberedHomeSlide,
+  toolbar,
+  desktopDesignTabs,
 } from "./pages.js";
 import {updateClockPreview} from './clock.js';
 import {mountRadialShortcut} from './radial.js';
@@ -71,6 +79,23 @@ import { createDailyUpdateReminder } from "./daily-update-reminder.js";
 import { setLanguage, t } from "./localization.js";
 import { DIAGNOSTICS_ENABLED, createDiagnosticsRecorder, buildDiagnosticReport, diagnosticReportText } from "./diagnostics.js";
 const bridge = createBridge();
+let desktopTemplates, templatesPending=false;
+function sendTemplate(action,fields={}) {
+  if(templatesPending)return false;
+  if(!bridge.desktopTemplates(action,fields)){
+    showNotice(t("桌面模板暂不可用","Desktop templates are unavailable"));
+    return false;
+  }
+  templatesPending=true;
+  content.querySelector("[data-template-panel]")?.setAttribute("aria-busy","true");
+  return true;
+}
+const store=createTemplateStore(sendTemplate,()=>dispatch({type:"navigate",view:"wallpaperLocal"}),
+  ()=>dispatch({type:"navigate",view:"wallpaperOfficial"}));
+const publisher=createPublisher(sendTemplate,product=>{
+  store.selectPublication(product);
+  dispatch({type:"navigate",view:"store"});
+});
 const diagnosticsRecorder = createDiagnosticsRecorder({enabled:DIAGNOSTICS_ENABLED});
 const announcedDiagnosticMismatches=new Set();
 const announcedDiagnosticFaults=new Set();
@@ -299,7 +324,7 @@ function dispatch(event) {
         state=reduce(state,{type:"back"});
         render();
       } else syncWallpaperControls(content,state,wallpaperPreview.playing);
-      showNotice(t("壁纸已从我的壁纸移除","Wallpaper removed from My wallpapers."));
+      showNotice(t("壁纸已从我的桌面移除","Wallpaper removed from My desktop."));
       return;
     }
   }
@@ -381,8 +406,17 @@ function render() {
         }
       }
       break;
+    case "publish":
+      publisher.mount(content,desktopTemplates);
+      if(!desktopTemplates && !templatesPending)templatesPending=bridge.desktopTemplates("list");
+      break;
+    case "store":
+      store.mount(content,desktopTemplates);
+      if(!desktopTemplates && !templatesPending)templatesPending=bridge.desktopTemplates("list");
+      break;
+    case "desktopDesign":
     case "desktopBeauty":
-      content.innerHTML = catalog(state, false);
+      content.innerHTML = `${toolbar("desktopBeauty")}${desktopDesignTabs("desktopBeauty")}${catalog(state, false, true)}`;
       break;
     case "widgets":
       content.innerHTML = catalog({...state,musicDesktop:musicDesktopState}, true);
@@ -394,8 +428,12 @@ function render() {
       content.innerHTML = musicDesktopPage(musicDesktopState,tab);
       break;
     case "wallpaperLocal":
+      content.innerHTML = library({...state,desktopTemplates});
+      if(!desktopTemplates && !templatesPending)
+        templatesPending=bridge.desktopTemplates("list");
+      break;
     case "wallpaperOfficial":
-      content.innerHTML = library(state);
+      content.innerHTML = `${toolbar("wallpaperOfficial")}${desktopDesignTabs("wallpaperOfficial")}${library({...state,desktopTemplates},{hideToolbar:true})}`;
       break;
     case "search":
       content.innerHTML = search({...state,musicDesktop:musicDesktopState});
@@ -654,7 +692,14 @@ content.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button || button.disabled || button.getAttribute('aria-disabled')==='true') return;
   notices.dismiss();
-  if (button.dataset.wallpaperSelectTrigger) {
+  if (button.dataset.storeAction) store.click(button);
+  else if (button.dataset.templateAction) {
+    const {templateAction:action,templateId:id}=button.dataset;
+    if(templatesPending)return;
+    if(action==="save")saveTemplateDialog(sendTemplate);
+    else if(action==="details")showTemplateDetails(desktopTemplates?.items.find(item=>item.id===id),state.wallpaper,sendTemplate);
+    else sendTemplate(action,id?{id}:{});
+  } else if (button.dataset.wallpaperSelectTrigger) {
     const selectRoot=button.closest("[data-wallpaper-select]");
     const menu=selectRoot?.querySelector(".wallpaper-select-menu");
     const open=!!menu && !menu.hidden;
@@ -765,6 +810,7 @@ content.addEventListener("click", (event) => {
     input.value = "";
     input.focus();
     button.hidden = true;
+    if(state.view==="store")store.search("");
     if (["wallpaperLocal","wallpaperOfficial"].includes(state.view)) {
       dispatch({type:"wallpaper-filter",query:""});
       content.querySelector(".SearchInput")?.focus();
@@ -810,6 +856,7 @@ content.addEventListener("input", (event) => {
     return;
   }
   if(componentCommands.input(event.target))return;
+  if(state.view==="store" && event.target.matches(".SearchInput"))store.search(event.target.value);
   if (event.target.matches(".SearchInput"))
     event.target.closest("form").querySelector(".SearchClear").hidden =
       !event.target.value;
@@ -818,7 +865,8 @@ content.addEventListener("submit", (event) => {
   if (!event.target.matches(".ModuleSearch")) return;
   event.preventDefault();
   const query = event.target.querySelector("input").value.trim();
-  if (["wallpaperLocal","wallpaperOfficial"].includes(state.view)) dispatch({type:"wallpaper-filter",query});
+  if(state.view==="store")store.search(query);
+  else if (["wallpaperLocal","wallpaperOfficial"].includes(state.view)) dispatch({type:"wallpaper-filter",query});
   else if (query) dispatch({ type: "navigate", view: "search", query });
 });
 content.addEventListener("change", (event) => {
@@ -867,6 +915,16 @@ document.addEventListener("visibilitychange", updateVisibility);
 window.addEventListener("focus", dailyUpdateReminder.tryShow);
 const unsubscribe = bridge.subscribe((message) => {
   interactionMotion.capture();
+  if(message.type==="desktop-templates") {
+    desktopTemplates=message;
+    templatesPending=false;
+    publisher.receive(message);
+    store.receive(message);
+    if(message.reopen)dispatch({type:"navigate",view:message.widgetUndo?"store":"wallpaperLocal"});
+    else refreshTemplateLibrary(content,{...state,desktopTemplates});
+    if(message.notice)showNotice(message.notice);
+    return;
+  }
   if(message.type==='island-tools-state') {
     state={...state,islandTools:message,islandToolsStatus:message.error?'error':'ready'};
     islandTools.receive(message);return;
@@ -976,7 +1034,7 @@ const unsubscribe = bridge.subscribe((message) => {
     tab = isIsland ? (showIslandNotifications ? 'notifications' : 'home') : message.page==="todayTodo" ? "todo" : message.page==="dock" ? "dock" : "settings";
     if(showIslandStyle)state={...state,islandStyleWidget:message.section};
     if (state.view !== message.page) {
-      state = {...state, view:message.page, history:["icons","taskbar","minimize","radial","dock","dynamicIsland"].includes(message.page)?["home","desktopBeauty"]:["home","desktopBeauty","widgets"]};
+      state = {...state, view:message.page, history:["icons","taskbar","minimize","radial","dock","dynamicIsland"].includes(message.page)?[defaultView,"desktopBeauty"]:[defaultView,"desktopBeauty","widgets"]};
     }
     render();
     if(showIslandNotifications)sendIslandNotificationCommand({version:1,scope:'island-notifications',action:'snapshot'});
@@ -1031,5 +1089,5 @@ prepareInitialView(content).then(() => {
 }).catch(() => {
   // Keep the native startup deadline active; its visible error path handles
   // missing local assets instead of declaring an incomplete first page ready.
-  showNotice(t("首页资源加载失败，请检查安装包内的界面资源。","Could not load home page resources. Check the UI resources in the installation package."));
+  showNotice(t("界面资源加载失败，请检查安装包内的界面资源。","Could not load interface resources. Check the UI resources in the installation package."));
 });

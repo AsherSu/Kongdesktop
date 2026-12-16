@@ -60,7 +60,7 @@ int main() {
         Check(state["loaded"] == "fresh" && state["revision"] == 0 && files.writes == 0,
             "opening the page does not create or mutate settings");
         const auto defaults = state["preferences"];
-        Check(defaults.size() == 19 && !defaults.contains("wechatPreview") && !defaults.contains("codexQuietForeground") && defaults["codexEnabled"] == false && defaults["updateEnabled"] == true && !defaults.contains("careEnabled") && !defaults.contains("weatherEnabled") &&
+        Check(defaults.size() == 22 && !defaults.contains("wechatPreview") && !defaults.contains("codexQuietForeground") && defaults["codexEnabled"] == false && defaults["updateEnabled"] == true && !defaults.contains("careEnabled") && !defaults.contains("weatherEnabled") &&
             !defaults.contains("messagesEnabled") && defaults["offWorkTime"] == "18:00" && defaults["offWorkStyle"] == "default",
             "current shape has direct child settings, an 18:00 work time and the unchanged default style");
         for (const auto* key : {"waterEnabled", "standEnabled", "sleepEnabled", "offWorkEnabled", "weatherSevere",
@@ -83,6 +83,7 @@ int main() {
             Files legacyFiles;
             auto legacy = defaults;
             legacy.erase("offWorkStyle");
+            for (auto key : {"ideaEnabled","clionEnabled","dockerEnabled"}) legacy.erase(key);
             legacy.erase("updateEnabled");
             legacy.erase("codexEnabled");
             legacy.erase("codexQuietForeground");

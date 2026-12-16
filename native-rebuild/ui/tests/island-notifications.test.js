@@ -13,6 +13,7 @@ const snapshot=(preferences={},fields={})=>({version:1,type:'island-notification
 const legacyPreferences=(values={},offWork=true)=>{
   const p={...defaultIslandNotificationPreferences(),careEnabled:false,weatherEnabled:false,messagesEnabled:false,messagePreview:false,
     waterEnabled:true,standEnabled:true,weatherSevere:true,weatherRain:true,weatherTemperatureDrop:true,...values};
+  for(const key of ['ideaEnabled','clionEnabled','dockerEnabled'])delete p[key];
   delete p.codexEnabled;
   delete p.wechatPreview;
   delete p.codexQuietForeground;
@@ -29,7 +30,7 @@ test('update reminders default on while other notifications remain opt-in',()=>{
   const p=initialState().islandNotifications.preferences;
   for(const [key,value] of Object.entries(p))if(typeof value==='boolean')assert.equal(value,key==='updateEnabled',key);
   assert.equal(p.offWorkTime,'18:00');assert.equal(p.offWorkStyle,'default');
-  assert.equal(Object.keys(p).length,19);
+  assert.equal(Object.keys(p).length,22);
   for(const key of ['careEnabled','weatherEnabled','messagesEnabled'])assert.equal(Object.hasOwn(p,key),false);
   assert.ok(validHostMessage(snapshot()));
   assert.equal(validIslandNotificationState(snapshot({}, {receiving:true})),false);
@@ -42,7 +43,7 @@ test('legacy eighteen and twenty-field snapshots migrate only effective enabled 
     const source=snapshot({}, {preferences:p});
     assert.equal(Object.keys(p).length,offWork?20:18);assert.ok(validHostMessage(source));
     const state=reduce(initialState(),{type:'host',message:source}),migrated=state.islandNotifications.preferences;
-    assert.equal(state.islandNotificationsStatus,'ready');assert.equal(Object.keys(migrated).length,19);
+    assert.equal(state.islandNotificationsStatus,'ready');assert.equal(Object.keys(migrated).length,22);
     assert.equal(migrated.wechatPreview,undefined);
     assert.equal(migrated.codexEnabled,false);
     assert.equal(migrated.updateEnabled,true);

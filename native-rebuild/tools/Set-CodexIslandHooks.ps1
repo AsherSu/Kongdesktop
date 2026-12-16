@@ -36,7 +36,7 @@ if ($exists) {
     $config = [pscustomobject]@{hooks=[pscustomobject]@{}}
 }
 $changed = $false
-foreach ($event in 'UserPromptSubmit','PermissionRequest','PostToolUse','Stop','Interrupt') {
+foreach ($event in 'UserPromptSubmit','PermissionRequest','PostToolUse','PostModelRequest','Stop','Interrupt') {
     $groups = $config.hooks.$event
     if ($null -ne $groups -and $groups -isnot [array]) { throw "Invalid group for $event" }
     $keep = @()

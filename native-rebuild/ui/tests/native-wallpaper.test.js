@@ -903,20 +903,20 @@ test("a failed video catalog beside loaded images offers retry instead of an emp
   for (const catalogError of ["video:WALLPAPER_HTTP_SEND","WALLPAPER_CATALOG_OFFLINE:video:WALLPAPER_HTTP_SEND"]) {
     const state=reduce(ready({catalogStatus:"ready",catalogError,catalog:[image]}),{type:"navigate",view:"wallpaperOfficial"});
     const html=library(state);
-    assert.doesNotMatch(html,/暂无官方壁纸/);
+    assert.doesNotMatch(html,/暂无桌面壁纸/);
     assert.match(html,/官方目录加载失败/);
     assert.match(html,/data-wallpaper-action="refresh"/);
   }
-  assert.equal(model.wallpaperError("video:WALLPAPER_HTTP_SEND"),"动态壁纸：官方壁纸暂时无法访问，请稍后重试");
+  assert.equal(model.wallpaperError("video:WALLPAPER_HTTP_SEND"),"动态壁纸：桌面壁纸暂时无法访问，请稍后重试");
   const healthy=reduce(ready({catalogStatus:"ready",catalogError:"",catalog:[image]}),{type:"navigate",view:"wallpaperOfficial"});
-  assert.match(library(healthy),/暂无官方壁纸/);
+  assert.match(library(healthy),/暂无桌面壁纸/);
 });
 
 test("official wallpaper loading renders source-sized skeleton cards before catalog records arrive", () => {
   const state=reduce(ready({catalogStatus:"loading",catalog:[]}),{type:"navigate",view:"wallpaperOfficial"});
   const html=library(state);
   assert.equal((html.match(/wallpaper-card-loading/g) || []).length,36);
-  assert.doesNotMatch(html,/正在读取官方壁纸|暂无官方壁纸/);
+  assert.doesNotMatch(html,/正在读取桌面壁纸|暂无桌面壁纸/);
   assert.doesNotMatch(html,/data-wallpaper-page=/);
 });
 
@@ -1065,16 +1065,16 @@ test("native wallpaper failures present clear recovery actions in Simplified Chi
     WALLPAPER_SAVE_FAILED:"壁纸设置保存失败，请重试",
     WALLPAPER_FAVORITES_LOAD:"本地喜欢记录读取失败，请重试",
     WALLPAPER_FAVORITES_SAVE:"本地喜欢记录保存失败，请重试",
-    WALLPAPER_CATALOG_CONFLICT:"官方壁纸信息已更改，请刷新目录后重试",
+    WALLPAPER_CATALOG_CONFLICT:"桌面壁纸信息已更改，请刷新目录后重试",
     WALLPAPER_MEDIA_IN_USE:"这张壁纸正在使用，请先停止壁纸和预览",
     WALLPAPER_DISPLAY_MISSING:"所选显示器已断开，请重新选择显示器",
     WALLPAPER_PLAYER_MISSING:"播放器不可用，请检查安装文件",
-    WALLPAPER_HTTP_503:"官方壁纸暂时无法访问，请稍后重试",
+    WALLPAPER_HTTP_503:"桌面壁纸暂时无法访问，请稍后重试",
   };
   for (const [code,text] of Object.entries(messages)) assert.equal(model.wallpaperError(code),text);
   const state=reduce(ready({catalogStatus:"failed",catalogError:"WALLPAPER_HTTP_503"}),
     {type:"navigate",view:"wallpaperOfficial"});
-  assert.match(library(state),/官方壁纸暂时无法访问，请稍后重试/);
+  assert.match(library(state),/桌面壁纸暂时无法访问，请稍后重试/);
   assert.doesNotMatch(library(state),/WALLPAPER_HTTP_503/);
 });
 
@@ -1094,8 +1094,8 @@ test("catalog failures remain visible when cached records are still usable", () 
   const messages={
     "WALLPAPER_CATALOG_OFFLINE:WALLPAPER_HTTP_SEND":"暂时无法更新官方目录，正在显示已缓存的壁纸",
     "WALLPAPER_CATALOG_CACHE_SAVE:WALLPAPER_LIBRARY_WRITE":"官方目录已更新，但本地缓存保存失败",
-    "video:WALLPAPER_HTTP_503":"动态壁纸：官方壁纸暂时无法访问，请稍后重试",
-    "image:WALLPAPER_HTTP_503":"静态壁纸：官方壁纸暂时无法访问，请稍后重试",
+    "video:WALLPAPER_HTTP_503":"动态壁纸：桌面壁纸暂时无法访问，请稍后重试",
+    "image:WALLPAPER_HTTP_503":"静态壁纸：桌面壁纸暂时无法访问，请稍后重试",
   };
   for (const [code,text] of Object.entries(messages)) {
     assert.equal(model.wallpaperError(code),text);

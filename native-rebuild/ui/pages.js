@@ -1,4 +1,7 @@
+import {mainViews} from "./main-navigation.js";
 import { escapeHTML as h, back, toggle } from "./dom.js";
+import {templatePanel} from "./desktop-templates.js";
+import {templateCards} from "./template-details.js";
 import { modules, widgets, localizedItem } from "./catalog.js";
 import { t } from "./localization.js";
 import { wallpaperCollection, selectedWallpaper,
@@ -37,22 +40,26 @@ export function rememberedHomeSlide(state){
   return index>=0?index:0;
 }
 export function toolbar(active, query = "", kind = "video") {
-  const views = [
-    "home",
-    "wallpaperLocal",
-    "wallpaperOfficial",
-    "desktopBeauty",
-  ];
+  const views=mainViews;
+  const mainActive=["wallpaperOfficial","desktopBeauty"].includes(active)?"desktopDesign":active;
+  const selected=views.indexOf(mainActive);
   const wallpaperView=["wallpaperOfficial","wallpaperLocal"].includes(active);
   const kindOptions=active==="wallpaperOfficial" ? [["video",t("动态壁纸","Dynamic wallpapers")],["image",t("静态壁纸","Static wallpapers")]] :
     [["all",t("全部壁纸","All wallpapers")],["video",t("动态壁纸","Dynamic wallpapers")],["image",t("静态壁纸","Static wallpapers")]];
   const kindValue=kindOptions.some(([value])=>value===kind) ? kind : kindOptions[0][0];
   const filter=wallpaperView ? wallpaperSelect("wallpaper-kind",kindValue,kindOptions,t("壁纸类型","Wallpaper type")) : "";
-  const labels=[t("首页","Home"),t("我的壁纸","My wallpapers"),t("官方壁纸","Official wallpapers"),t("桌面美化","Desktop styles")];
-  return `<div class="ModuleToolbar"><div class="toolbar-side left">${filter}</div><nav class="HomeModuleTabs" aria-label="${t("模块导航","Module navigation")}"><span class="HomeModuleHighlight" style="transform:translateX(${views.indexOf(active) * 100}%)"></span>${views.map((view, i) => `<button class="module-tab${view === active ? " active" : ""}" data-view="${view}" ${view === active ? 'aria-current="page"' : ""}>${labels[i]}</button>`).join("")}</nav><div class="toolbar-side right">${searchBox(query)}</div></div>`;
+  const labels={home:t("首页","Home"),wallpaperLocal:t("我的桌面","My desktop"),
+    desktopDesign:t("桌面设计","Desktop design"),store:t("商城","Store"),publish:t("发布桌面","Publish")};
+  return `<div class="ModuleToolbar"><div class="toolbar-side left">${filter}</div><nav class="HomeModuleTabs" style="--tab-count:${views.length}" aria-label="${t("模块导航","Module navigation")}"><span class="HomeModuleHighlight" ${selected<0?"hidden":""} style="transform:translateX(${selected * 100}%)"></span>${views.map(view => `<button class="module-tab${view === mainActive ? " active" : ""}" data-view="${view}" ${view === mainActive ? 'aria-current="page"' : ""}>${labels[view]}</button>`).join("")}</nav><div class="toolbar-side right">${active==="publish"?"":searchBox(query,active==="store")}</div></div>`;
 }
-export function searchBox(query = "") {
-  const label=t("搜索壁纸、桌面美化、模块","Search wallpapers, desktop styles, and mods");
+export function desktopDesignTabs(active) {
+  return `<nav class="desktop-design-tabs" role="tablist" aria-label="${t("桌面设计分类","Desktop design sections")}">
+    <button role="tab" aria-selected="${active==="wallpaperOfficial"}" class="${active==="wallpaperOfficial"?"active":""}" data-view="wallpaperOfficial">${t("桌面壁纸","Desktop wallpapers")}</button>
+    <button role="tab" aria-selected="${active==="desktopBeauty"}" class="${active==="desktopBeauty"?"active":""}" data-view="desktopBeauty">${t("桌面组件","Desktop widgets")}</button>
+  </nav>`;
+}
+export function searchBox(query = "", store = false) {
+  const label=store ? t("搜索模板或作者","Search templates or authors") : t("搜索壁纸和桌面组件","Search wallpapers and desktop widgets");
   return `<form class="ModuleSearch" role="search"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2.8"/></svg><input class="SearchInput" name="q" autocomplete="off" spellcheck="false" placeholder="${label}" aria-label="${label}" value="${h(query)}"><button type="button" class="SearchClear" data-action="clear" aria-label="${t("清除搜索","Clear search")}" ${query ? "" : "hidden"}>×</button></form>`;
 }
 export function home(state) {
@@ -70,9 +77,9 @@ export function home(state) {
   const fallback=online ? wallpaperAssetFallbackUrl(imageSource) : "";
   const tone=online ? wallpaperCardTones(online) : (remembered
     ? {toneA:remembered.toneA || "#1c1f24", toneB:remembered.toneB || "#2a2f36"}
-    : wallpaperCardTones(p || {id:"official-wallpaper",title:"官方壁纸"}));
+    : wallpaperCardTones(p || {id:"official-wallpaper",title:"桌面壁纸"}));
   if(online && image) writeHomeHero(homeHeroRecord(online, imageSource, image, tone));
-  const title=p?.title || (loading ? t("正在读取官方壁纸…","Loading official wallpapers…") : t("暂无官方壁纸","No official wallpapers"));
+  const title=p?.title || (loading ? t("正在读取桌面壁纸…","Loading desktop wallpapers…") : t("暂无桌面壁纸","No desktop wallpapers"));
   const imageMarkup=image ? `<img class="preview-image" data-wallpaper-preview data-wallpaper-asset-source="${h(imageSource)}" src="${h(image)}"${fallback ? ` data-wallpaper-fallback-src="${h(fallback)}"` : ""} alt="" decoding="async" fetchpriority="high" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2">` : "";
   const slides=items.map((_,i)=>`<button class="dot${i === index ? " active" : ""}" data-dot="${i}" aria-label="${t(`第 ${i + 1} 张壁纸`,`Wallpaper ${i + 1}`)}" aria-current="${i === index}"></button>`).join("");
   const arrows=items.length>1 ? [-1,1].map((delta) => `<button class="home-arrow ${delta < 0 ? "prev" : "next"}" data-slide="${delta}" aria-label="${delta < 0 ? t("上一张","Previous wallpaper") : t("下一张","Next wallpaper")}"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`).join("") : "";
@@ -94,8 +101,8 @@ export function card(item, state, isWidget = false) {
   const organizerControl=item.id==='organizer'?control.replace('<button ',`<button aria-busy="${pending}" title="${pending?h(organizerStatus(state)):''}" `):control;
   return `<article class="Card" aria-label="${h(display.title)}${isWidget ? t("组件"," widget") : t("模块"," module")}${t("卡片"," card")}"><button class="OpenButton" data-open="${item.id}" aria-label="${h(t(`打开${display.title}设置`,`Open ${display.title} settings`))}"><h3 class="Title">${h(display.title)}</h3><p class="Description">${h(display.description)}</p></button>${isWidget || item.toggle ? `<div class="Toggle">${busyLabel}${organizerControl}</div>` : ""}</article>`;
 }
-export function catalog(state, isWidgets) {
-  return `<div class="ExperienceRoot${isWidgets ? " widget-catalog" : ""}">${isWidgets ? "" : toolbar("desktopBeauty")}<div class="MarketShell"><section class="DesktopBeautyLayout">${isWidgets ? `<div class="list-back">${back(t("返回桌面美化","Back to desktop styles"))}</div>` : ""}<div class="CardGrid" role="region" aria-label="${isWidgets ? t("组件列表","Widgets") : t("桌面美化模块","Desktop styles")}">${(isWidgets ? widgets : modules).filter(item=>!item.hidden).map((item) => card(item, state, isWidgets)).join("")}</div></section></div></div>`;
+export function catalog(state, isWidgets, hideToolbar = false) {
+  return `<div class="ExperienceRoot${isWidgets ? " widget-catalog" : ""}">${isWidgets || hideToolbar ? "" : toolbar("desktopBeauty")}<div class="MarketShell"><section class="DesktopBeautyLayout">${isWidgets ? `<div class="list-back">${back(t("返回桌面组件","Back to desktop widgets"))}</div>` : ""}<div class="CardGrid" role="region" aria-label="${isWidgets ? t("组件列表","Widgets") : t("桌面组件","Desktop widgets")}">${(isWidgets ? widgets : modules).filter(item=>!item.hidden).map((item) => card(item, state, isWidgets)).join("")}</div></section></div></div>`;
 }
 export function syncMusicDesktopControls(root,state,action='music-toggle') {
   root.querySelectorAll(`[data-action="${action}"]`).forEach(button=>{
@@ -239,12 +246,22 @@ function wallpaperGrid(state,collection) {
   if (!items.length && (!transfers || query || kind!=="all")) {
     empty=query || kind==="image" ? t("没有找到匹配的壁纸","No matching wallpapers found") :
       source==="local" ? t("尚未添加壁纸，点击添加壁纸开始","No wallpapers yet. Add a wallpaper to get started.") :
-      state.wallpaper.catalogStatus==="loading" ? t("正在读取官方壁纸…","Loading official wallpapers…") :
+      state.wallpaper.catalogStatus==="loading" ? t("正在读取桌面壁纸…","Loading desktop wallpapers…") :
       state.wallpaper.catalogStatus==="failed" ? t("官方目录加载失败，请重试","Could not load the official library. Please try again.") :
-      state.wallpaper.catalogStatus==="idle" ? t("正在准备官方壁纸…","Preparing official wallpapers…") : t("暂无官方壁纸","No official wallpapers");
+      state.wallpaper.catalogStatus==="idle" ? t("正在准备桌面壁纸…","Preparing desktop wallpapers…") : t("暂无桌面壁纸","No desktop wallpapers");
   }
-  return transfers + importCard + items.map((item,index)=>wallpaperCard(item,source,index<8)).join("") +
-    (empty?`<div class="empty${importCard?" wallpaper-library-empty":""}" role="status">${empty}</div>`:"");
+  const cards=templateCards(state,collection);
+  return transfers + importCard + cards + items.map((item,index)=>wallpaperCard(item,source,index<8)).join("") +
+    (empty && !cards?`<div class="empty${importCard?" wallpaper-library-empty":""}" role="status">${empty}</div>`:"");
+}
+export function refreshTemplateLibrary(root,state) {
+  const panel=root.querySelector("[data-template-panel]");
+  if(!panel)return;
+  panel.outerHTML=templatePanel(state.desktopTemplates);
+  const grid=root.querySelector(".wallpaper-grid");
+  const scroll=grid.scrollTop;
+  grid.innerHTML=wallpaperGrid(state,wallpaperCollection(state));
+  grid.scrollTop=scroll;
 }
 function wallpaperLibraryFooter(state,collection) {
   const notice=wallpaperNotice(state);
@@ -254,10 +271,11 @@ function wallpaperLibraryFooter(state,collection) {
   const pagination=collection.total ? wallpaperPagination(collection.page,collection.pages,collection.total) : "";
   return `${pagination}${feedback ? `<span class="wallpaper-inline-notice${catalogError ? " error" : ""}" role="status">${h(feedback)}</span>` : ""}`;
 }
-export function library(state) {
+export function library(state, options = {}) {
   const collection=wallpaperCollection(state);
   const dropZone=collection.source==="local" ? ' data-wallpaper-drop-zone="local"' : "";
-  return `<div class="ExperienceRoot wallpaper-library" data-wallpaper-library>${toolbar(state.view,collection.query,collection.kind)}<div class="MarketShell"><section class="WallpaperLibraryLayout"${dropZone}><div class="wallpaper-grid" role="region" aria-label="${collection.source==="official"?t("官方壁纸","Official wallpapers"):t("我的壁纸","My wallpapers")}">${wallpaperGrid(state,collection)}</div><div class="wallpaper-library-footer">${wallpaperLibraryFooter(state,collection)}</div></section></div></div>`;
+  const templates=collection.source==="local"?templatePanel(state.desktopTemplates):"";
+  return `<div class="ExperienceRoot wallpaper-library" data-wallpaper-library>${options.hideToolbar?"":toolbar(state.view,collection.query,collection.kind)}<div class="MarketShell"><section class="WallpaperLibraryLayout"${dropZone}>${templates}<div class="wallpaper-grid" role="region" aria-label="${collection.source==="official"?t("桌面壁纸","Desktop wallpapers"):t("我的桌面","My desktop")}">${wallpaperGrid(state,collection)}</div><div class="wallpaper-library-footer">${wallpaperLibraryFooter(state,collection)}</div></section></div></div>`;
 }
 export function search(state) {
   const local=state.wallpaper.library.map(item=>({...item,source:"local"}));
@@ -268,7 +286,7 @@ export function search(state) {
   const pages=Math.max(1,Math.ceil(result.length/wallpaperPageSize));
   const page=Math.min(state.wallpaperSearchPage,pages);
   const pageItems=result.slice((page-1)*wallpaperPageSize,page*wallpaperPageSize);
-  return `<div class="ExperienceRoot"><div class="MarketShell"><section class="SearchResultsLayout wallpaper-search-results"><div class="SearchResultsHead">${back()}<div class="SearchResultsSearch">${searchBox(state.query)}</div></div><div class="wallpaper-grid">${pageItems.length?pageItems.map(item=>item.source?wallpaperCard(item,item.source):card(item,state,widgets.some(widget=>widget.id===item.id))).join(""):`<div class="empty">${t("没有找到匹配的内容","No matching content found")}</div>`}</div>${wallpaperPagination(page,pages,result.length)}<p class="availability">${t("搜索范围：我的壁纸、已载入的官方目录与桌面美化模块","Search scope: My wallpapers, the loaded official library and desktop styles")}</p></section></div></div>`;
+  return `<div class="ExperienceRoot"><div class="MarketShell"><section class="SearchResultsLayout wallpaper-search-results"><div class="SearchResultsHead">${back()}<div class="SearchResultsSearch">${searchBox(state.query)}</div></div><div class="wallpaper-grid">${pageItems.length?pageItems.map(item=>item.source?wallpaperCard(item,item.source):card(item,state,widgets.some(widget=>widget.id===item.id))).join(""):`<div class="empty">${t("没有找到匹配的内容","No matching content found")}</div>`}</div>${wallpaperPagination(page,pages,result.length)}<p class="availability">${t("搜索范围：我的桌面、已加载的桌面壁纸和桌面组件","Search scope: My desktop, loaded desktop wallpapers and desktop widgets")}</p></section></div></div>`;
 }
 function wallpaperMetadata(item) {
   const values=[
@@ -335,7 +353,7 @@ function wallpaperDetailControls(state) {
   const downloadLabel=t("下载壁纸","Download wallpaper");
   const downloadBlock=local?.missing ? wallpaperError("missing-file") :
     !item.officialId ? t("本地壁纸无需下载","Local wallpaper does not need to be downloaded.") :
-    local ? t("这张壁纸已在我的壁纸中","This wallpaper is already in My wallpapers.") : hostBlock || transferBlock;
+    local ? t("这张壁纸已在我的桌面中","This wallpaper is already in My desktop.") : hostBlock || transferBlock;
   const engagement=selectedWallpaperEngagement(state,item);
   const liked=engagement?.status==="ready" && !engagement.error && engagement.liked;
   const likeTitle=engagement?.canLike ? liked?t("取消喜欢","Unlike"):t("喜欢","Like") :
@@ -348,7 +366,7 @@ function wallpaperDetailControls(state) {
   const transferError=download.id===id && download.status==="failed" ? wallpaperError(download.error) : "";
   const note=transferError || wallpaperNotice(state) || applyBlock || wallpaperEngagementError(engagement?.error);
   const preview=item.kind==="video" ? `<button class="wallpaper-preview-button" data-wallpaper-action="preview" aria-label="${t("播放预览","Play preview")}" title="${t("播放预览","Play preview")}" aria-pressed="false"${disabled(item.missing || state.wallpaperStatus==="unavailable")}>${wallpaperIcon("play")}</button>` : "";
-  return `<div class="wallpaper-detail-bar glass"><button class="wallpaper-detail-back" data-action="back" aria-label="${t("返回壁纸列表","Back to wallpapers")}" title="${t("返回壁纸列表","Back to wallpapers")}">${wallpaperIcon("back")}</button><div class="wallpaper-detail-info"><h2 class="wallpaper-detail-title" title="${h(item.title)}">${h(item.title)}</h2><div class="wallpaper-detail-meta">${wallpaperMetadata(item)}</div></div><button class="wallpaper-icon-action download" data-wallpaper-action="download" data-wallpaper-id="${h(item.officialId || item.id)}" aria-label="${downloadLabel}" title="${h(downloadBlock || downloadLabel)}"${disabled(downloadBlock)}>${wallpaperIcon("download")}</button><button class="wallpaper-icon-action delete" data-wallpaper-action="remove" data-wallpaper-id="${h(local?.id || "")}" aria-label="${t("从我的壁纸移除","Remove from My wallpapers")}" title="${t("从我的壁纸移除","Remove from My wallpapers")}"${disabled(!local || operationBlock)}>${wallpaperIcon("trash")}</button><button class="wallpaper-icon-action settings" data-wallpaper-panel="settings" aria-label="${t("壁纸设置","Wallpaper settings")}" title="${t("壁纸设置","Wallpaper settings")}" aria-expanded="${settingsOpen}" aria-controls="wallpaper-info-sidebar">${wallpaperIcon("settings")}</button>${item.officialId?`<div class="wallpaper-detail-engagement"><button class="wallpaper-icon-action" data-wallpaper-action="like" data-wallpaper-id="${h(item.officialId)}" aria-pressed="${!!liked}" aria-label="${liked?t("取消喜欢","Unlike"):t("喜欢","Like")}" title="${likeTitle}"${disabled(!canLikeWallpaper(state,item))}>${wallpaperIcon("heart")}</button></div>`:""}<div class="wallpaper-detail-actions">${primary}</div></div>${wallpaperSettings(state,item)}${preview}<div class="wallpaper-detail-notice" role="status">${h(note)}</div>`;
+  return `<div class="wallpaper-detail-bar glass"><button class="wallpaper-detail-back" data-action="back" aria-label="${t("返回壁纸列表","Back to wallpapers")}" title="${t("返回壁纸列表","Back to wallpapers")}">${wallpaperIcon("back")}</button><div class="wallpaper-detail-info"><h2 class="wallpaper-detail-title" title="${h(item.title)}">${h(item.title)}</h2><div class="wallpaper-detail-meta">${wallpaperMetadata(item)}</div></div><button class="wallpaper-icon-action download" data-wallpaper-action="download" data-wallpaper-id="${h(item.officialId || item.id)}" aria-label="${downloadLabel}" title="${h(downloadBlock || downloadLabel)}"${disabled(downloadBlock)}>${wallpaperIcon("download")}</button><button class="wallpaper-icon-action delete" data-wallpaper-action="remove" data-wallpaper-id="${h(local?.id || "")}" aria-label="${t("从我的桌面移除","Remove from My desktop")}" title="${t("从我的桌面移除","Remove from My desktop")}"${disabled(!local || operationBlock)}>${wallpaperIcon("trash")}</button><button class="wallpaper-icon-action settings" data-wallpaper-panel="settings" aria-label="${t("壁纸设置","Wallpaper settings")}" title="${t("壁纸设置","Wallpaper settings")}" aria-expanded="${settingsOpen}" aria-controls="wallpaper-info-sidebar">${wallpaperIcon("settings")}</button>${item.officialId?`<div class="wallpaper-detail-engagement"><button class="wallpaper-icon-action" data-wallpaper-action="like" data-wallpaper-id="${h(item.officialId)}" aria-pressed="${!!liked}" aria-label="${liked?t("取消喜欢","Unlike"):t("喜欢","Like")}" title="${likeTitle}"${disabled(!canLikeWallpaper(state,item))}>${wallpaperIcon("heart")}</button></div>`:""}<div class="wallpaper-detail-actions">${primary}</div></div>${wallpaperSettings(state,item)}${preview}<div class="wallpaper-detail-notice" role="status">${h(note)}</div>`;
 }
 export function wallpaperDetail(state) {
   const item=selectedWallpaper(state);

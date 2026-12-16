@@ -211,6 +211,12 @@ target_compile_definitions(kongdesktop-wallpaper-session PRIVATE UNICODE _UNICOD
 target_link_libraries(kongdesktop-wallpaper-session PUBLIC kongdesktop-platform-windows kongdesktop-wallpaper-diagnostics PRIVATE ole32 shell32 wtsapi32 dwmapi winhttp bcrypt crypt32)
 kongdesktop_enable_native_warnings(kongdesktop-wallpaper-session)
 target_include_directories(kongdesktop-desktop-application PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_sources(kongdesktop-desktop-application PRIVATE apps/shell/desktop_templates.cpp apps/shell/template_zip.cpp)
+# DesktopApplication embeds DesktopTemplates by value. Keep both object layouts
+# in sync even if Ninja misses localized MSVC /showIncludes output.
+set_property(SOURCE apps/shell/desktop_application.cpp apps/shell/desktop_templates.cpp
+  APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/apps/shell/desktop_templates.h")
+target_link_libraries(kongdesktop-desktop-application PRIVATE comdlg32 shcore)
 target_compile_definitions(kongdesktop-desktop-application PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(kongdesktop-desktop-application PUBLIC kongdesktop-calendar-session kongdesktop-today-todo-session kongdesktop-performance-session kongdesktop-pomodoro-session kongdesktop-countdown-session kongdesktop-moments-session kongdesktop-spectrum-session kongdesktop-almanac-session kongdesktop-weather-session kongdesktop-organizer-session kongdesktop-desktop-icons-session kongdesktop-taskbar-session kongdesktop-minimize-animation-session kongdesktop-wallpaper-session kongdesktop-native-clock kongdesktop-page-window kongdesktop-native-reminder kongdesktop-application-settings-session kongdesktop-account-session kongdesktop-update-notification-session kongdesktop-music-host-client kongdesktop-music-local kongdesktop-music-preferences kongdesktop-music-accounts kongdesktop-music-score-source PRIVATE shell32 ole32 bcrypt)
 kongdesktop_enable_native_warnings(kongdesktop-desktop-application)

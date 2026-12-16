@@ -10,7 +10,7 @@ namespace kongdesktop::platform::windows {
 // rendering and repeated arrivals never retry disk I/O for the same key.
 class NotificationIconCache final {
 public:
-    static constexpr std::size_t Capacity = 13;
+    static constexpr std::size_t Capacity = 16;
     std::shared_ptr<const WidgetBitmap> Load(std::string_view key);
     void Clear();
 private:

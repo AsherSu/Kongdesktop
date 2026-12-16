@@ -13,6 +13,7 @@
 #include "platform/windows/dynamic_island/remote_message_receiver.h"
 #include "platform/windows/dynamic_island/notification_audio.h"
 #include "platform/windows/diagnostics/runtime_log.h"
+#include "apps/shell/codex_sync.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "vendor/nlohmann/json.hpp"
 #include <utility>
@@ -129,8 +130,10 @@ struct DynamicIslandSession::Impl {
     IslandToolsPreferences toolsPreferences;
     IslandReminderScheduler reminderScheduler;
     IslandNotificationReceiver notificationReceiver;
+    dev::Monitor developer;
     codex::Activities activities;
     std::deque<codex::Signal> codexInbox;
+    codex::StatusSync codexSync;
     RemoteIslandMessageReceiver remoteMessageReceiver;
     struct PendingNotification { IslandNotification notice; std::uint64_t expires=0; bool deferredLogged=false; };
     std::deque<PendingNotification> pendingNotifications;
@@ -355,6 +358,7 @@ struct DynamicIslandSession::Impl {
     void DeleteHistoryEntry(std::uint64_t id) {
         if (id & codex::HistoryBit) {
             activities.Remove(id & ~codex::HistoryBit);
+            if (activities.Tasks().empty()) codexSync.Reset();
             SyncCodex();
             return;
         }
@@ -457,6 +461,7 @@ struct DynamicIslandSession::Impl {
             mirror->SetToolsData(tools);
             AttachHistory(*mirror);
             ProjectCodex(*mirror);
+            ProjectDeveloper(*mirror);
             mirror->SetTodoSource(options.todos);mirrors.push_back(std::move(mirror));
         }
         const auto released=ReleasedDisplay(value);
@@ -899,11 +904,14 @@ struct DynamicIslandSession::Impl {
     void SyncNotifications(bool enabled,bool clear=false){
         notificationsEnabled=enabled;
         const auto& p=notificationPreferences.Snapshot();
+        if (developer.Configure({enabled && p.ideaEnabled,enabled && p.clionEnabled,enabled && p.dockerEnabled}))
+            SyncDeveloper();
         const bool remoteMessages=enabled&&options.remoteMessagesEnabled;
         remoteMessageReceiver.Configure(remoteMessages);
         SyncNotificationWake(enabled&&(p.codexEnabled||p.messagesQQ||p.messagesWeChat||(p.offWorkEnabled&&p.offWorkStyle=="squidward")||remoteMessages));
         notificationReceiver.Configure({enabled,p.messagesQQ,p.messagesWeChat,p.messagesQQ,p.messagesWeChat});
         if (!enabled || !p.codexEnabled) {
+            codexSync.Reset();
             codexInbox.clear();
             if (!activities.Tasks().empty()) { activities = {}; SyncCodex(); }
         }
@@ -929,6 +937,7 @@ struct DynamicIslandSession::Impl {
     std::wstring CodexTitle(const codex::Task& task) const {
         using codex::Event;
         if (task.state == Event::Permission) return english ? L"Codex · Permission request" : L"Codex · 有权限请求";
+        if (task.state == Event::RequestFailed) return english ? L"Codex · Request failed" : L"Codex · 请求异常";
         if (task.state == Event::Stop) return english ? L"Codex · New reply" : L"Codex · 有新回复";
         if (task.state == Event::Interrupt) return english ? L"Codex · Interrupted" : L"Codex · 已中断";
         return english ? L"Codex · Running" : L"Codex · 执行中";
@@ -953,7 +962,7 @@ struct DynamicIslandSession::Impl {
         if (options.codexBadge) options.codexBadge(activities.Counts());
     }
     void PollCodex(bool locked) {
-        if (codexInbox.empty() && activities.Tasks().empty()) return;
+        if (codexInbox.empty() && activities.Tasks().empty()) { codexSync.Reset(); return; }
         const auto now = Now();
         bool changed = activities.Expire(now);
         while (!codexInbox.empty()) {
@@ -963,14 +972,27 @@ struct DynamicIslandSession::Impl {
             if (!task) continue;
             changed = true;
             using codex::Event;
+            if (signal.event==Event::ModelCompleted) continue;
             diag::Log("codex-island", signal.event == Event::Submit ? "running" :
                 signal.event == Event::Permission ? "permission" : signal.event == Event::Resume ? "resumed" :
-                signal.event == Event::Stop ? "reply" : "interrupted");
+                signal.event == Event::Stop ? "reply" : signal.event == Event::RequestFailed ? "request-failed" : "interrupted");
             if (locked || signal.event == Event::Permission || signal.event == Event::Resume) continue;
             SyncCodex(task->id);
             changed = false;
         }
-        if (changed) SyncCodex();
+        std::uint64_t focus=0;
+        codexSync.Poll(activities,now,changed,focus);
+        if (changed) SyncCodex(locked?0:focus);
+    }
+    void ProjectDeveloper(IslandWindow& target) {
+        target.SetDeveloperTasks(developer.feeds,[this](dev::Source source,const dev::Item& item,dev::Action action) {
+            if (stopped || !notificationsEnabled || NotificationContext().locked) return;
+            developer.Request(source,item,action);
+            SyncDeveloper();
+        });
+    }
+    void SyncDeveloper() {
+        EachWindow([&](auto& target){ProjectDeveloper(target);});
     }
     void PollNotifications(){
         if(stopped)return;
@@ -978,6 +1000,7 @@ struct DynamicIslandSession::Impl {
         if(!notificationsEnabled)return;
         ScheduleOffWorkTimer();
         auto tick=NotificationContext();
+        if (!tick.locked && developer.Poll()) SyncDeveloper();
         if (p.codexEnabled) PollCodex(tick.locked);
         const auto receiverState=notificationReceiver.Snapshot();
         if(((lastReceiverState.qq=="connected"||lastReceiverState.qq=="attention")&&receiverState.qq!="connected"&&receiverState.qq!="attention")||
@@ -1417,7 +1440,7 @@ struct DynamicIslandSession::Impl {
     }
     void Open() {if(stopped)return;auto next=prefs;next.enabled=true;if(Commit(next))EachWindow([](auto& target){target.Expand(true);});Notify();}
     void ReleasePreview(){previewRenderer.reset();window.ReleasePreview();previewActive=false;SyncWeatherConsumer(prefs.enabled);}
-    void Shutdown() {if(stopped)return;tools->onChanged={};SetToolsVisible(false);ClearNotifications();notificationReceiver.SetWakeTarget(nullptr,0,0);remoteMessageReceiver.SetWakeTarget(nullptr,0,0);notificationReceiver.Shutdown();remoteMessageReceiver.Shutdown();SyncNotificationWake(false);notificationsEnabled=false;ReleasePreview();EachWindow([](auto& target){target.SetTodoSource({});});StopWindows();SyncWeatherConsumer(false);stopped=true;model.CancelFocus();options.notify={};options.control={};options.openSettings={};options.editWidget={};options.weatherActive={};}
+    void Shutdown() {if(stopped)return;tools->onChanged={};SetToolsVisible(false);ClearNotifications();notificationReceiver.SetWakeTarget(nullptr,0,0);remoteMessageReceiver.SetWakeTarget(nullptr,0,0);notificationReceiver.Shutdown();remoteMessageReceiver.Shutdown();SyncNotificationWake(false);notificationsEnabled=false;codexSync.Reset();codexInbox.clear();activities={};ReleasePreview();EachWindow([](auto& target){target.SetTodoSource({});});StopWindows();SyncWeatherConsumer(false);stopped=true;model.CancelFocus();options.notify={};options.control={};options.openSettings={};options.editWidget={};options.weatherActive={};}
     ~Impl(){Shutdown();}
 };
 DynamicIslandSession::DynamicIslandSession(HINSTANCE instance,DynamicIslandSessionOptions options,settings::IFileStore* files)

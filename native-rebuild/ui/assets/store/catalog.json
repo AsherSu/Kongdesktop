@@ -1,0 +1,38 @@
+[
+  {
+    "id":"99c01e3d-e98a-49da-b3ca-1c0065968001", "art":"dusk", "name":"暮色山湖", "en":"Dusk Lake", "author":"青禾", "price":0,
+    "intro":"把时间和日程收在左侧，给湖面上的最后一束夕阳留出空间。", "introEn":"Time and tasks sit on the left, leaving the last light on the lake in view.",
+    "material":"frosted-glass", "clock":{"style":"digitalCard","x":84,"y":124}, "calendar":{"theme":"grid","x":294,"y":124}, "today":{"x":84,"y":334},
+    "island":["calendar-weather","todos"], "delay":300
+  },
+  {
+    "id":"99c01e3d-e98a-49da-b3ca-1c0065968002", "art":"aurora", "name":"极光漫游", "en":"Polar Lights", "author":"Nori", "price":12,
+    "intro":"右侧的玻璃表盘映着极光。展开灵动岛，可以控制音乐、查看天气和系统状态。", "introEn":"A glass clock sits to the right of the aurora. Expand the island for music, weather and system status.",
+    "material":"liquid-glass", "clock":{"style":"analogMinimal","x":1436,"y":98}, "calendar":{"theme":"tile","x":1646,"y":98}, "today":{"x":1436,"y":308},
+    "island":["music","calendar-weather","system"], "delay":200
+  },
+  {
+    "id":"99c01e3d-e98a-49da-b3ca-1c0065968003", "art":"dunes", "name":"流金沙丘", "en":"Golden Dunes", "author":"山野制作所", "price":6,
+    "intro":"经典指针表盘搭配月历，待办独立放在右下角，适合把桌面中央留给工作窗口。", "introEn":"A classic dial and monthly calendar balance a separate task list in the lower right.",
+    "material":"frosted-glass", "clock":{"style":"analogClassic","x":96,"y":104}, "calendar":{"theme":"grid","x":306,"y":104}, "today":{"x":1424,"y":750},
+    "island":["focus","todos"], "delay":400
+  },
+  {
+    "id":"99c01e3d-e98a-49da-b3ca-1c0065968004", "art":"mist", "name":"云深不知处", "en":"Quiet Peaks", "author":"青禾", "price":0,
+    "intro":"雾色山脊下的左下角放着今日清单和日期。需要专注时，把鼠标移到灵动岛。", "introEn":"Find today’s list and date below the misty ridge, with focus controls in the island.",
+    "material":"liquid-glass", "clock":{"style":"digitalCard","x":92,"y":534}, "calendar":{"theme":"tile","x":302,"y":534}, "today":{"x":92,"y":744},
+    "island":["todos","focus","calendar-weather"], "delay":300
+  },
+  {
+    "id":"99c01e3d-e98a-49da-b3ca-1c0065968005", "art":"silk", "name":"星紫光谱", "en":"Violet Silk", "author":"Studio 07", "price":18,
+    "intro":"紫色光带贯穿桌面，右下角集中显示时间与日程。灵动岛将音乐控制放在首位。", "introEn":"Violet ribbons frame a lower-right schedule. Music comes first in the island.",
+    "material":"liquid-glass", "clock":{"style":"analogMinimal","x":1430,"y":544}, "calendar":{"theme":"grid","x":1640,"y":544}, "today":{"x":1430,"y":754},
+    "island":["music","focus","todos"], "delay":200
+  },
+  {
+    "id":"99c01e3d-e98a-49da-b3ca-1c0065968006", "art":"coast", "name":"海风来信", "en":"Sea Breeze", "author":"Nori", "price":8,
+    "intro":"清透的海岸蓝搭配磨砂组件，时间与待办分列两侧，抬眼就能看见海平线。", "introEn":"Frosted widgets frame an open horizon, with the clock and tasks on opposite sides.",
+    "material":"frosted-glass", "clock":{"style":"digitalCard","x":1424,"y":112}, "calendar":{"theme":"tile","x":1634,"y":112}, "today":{"x":96,"y":112},
+    "island":["calendar-weather","music"], "delay":400
+  }
+]

@@ -11,6 +11,7 @@ struct IslandToolsSettings {
 
 class IslandToolsPreferences final {
 public:
+    static bool ValidFile(const std::string& data);
     IslandToolsPreferences(settings::IFileStore&, const std::string& islandPreferencesPath);
     const IslandToolsSettings& Snapshot() const { return preferences_; }
     const std::string& Error() const { return error_; }

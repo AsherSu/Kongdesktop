@@ -4,9 +4,9 @@ import {initialState, reduce} from '../state.js';
 import {createWallpaperScrollMemory} from '../wallpaper-navigation.js';
 import {enterMusic, leaveMusic} from '../music-navigation.js';
 
-for (const view of ['home','wallpaperOfficial','wallpaperLocal','wallpaperDetail','search']) {
+for (const view of ['store','wallpaperOfficial','wallpaperLocal','wallpaperDetail','search']) {
   test(`music returns to ${view} without retaining playback data or duplicating history`,()=>{
-    const state={...initialState(),view,history:['home','wallpaperOfficial'],query:'forest',
+    const state={...initialState(),view,history:['wallpaperLocal','wallpaperOfficial'],query:'forest',
       wallpaperSearchPage:3,wallpaperSelection:{source:'official',id:'fixture'}};
     state.wallpaperBrowse.official={kind:'image',query:'forest',page:3};
     const memory=createWallpaperScrollMemory(),grid={scrollTop:0};
@@ -32,16 +32,16 @@ for (const view of ['home','wallpaperOfficial','wallpaperLocal','wallpaperDetail
 }
 
 test('the archived player preserves a standalone panel anchor',()=>{
-  const directSettings={...initialState(),view:'applicationSettings',history:['home','wallpaperLocal']};
+  const directSettings={...initialState(),view:'applicationSettings',history:['wallpaperLocal','wallpaperLocal']};
   assert.equal(leaveMusic(enterMusic(directSettings)).view,'wallpaperLocal');
-  assert.equal(leaveMusic({...initialState(),view:'music'}).view,'home');
+  assert.equal(leaveMusic({...initialState(),view:'music'}).view,'wallpaperLocal');
 });
 
 test('production navigation rejects the player and opens only desktop music settings',()=>{
-  const widgets={...initialState(),view:'widgets',history:['home','desktopBeauty']};
+  const widgets={...initialState(),view:'widgets',history:['wallpaperLocal','desktopBeauty']};
   assert.equal(reduce(widgets,{type:'navigate',view:'music'}),widgets);
   const desktop=reduce(widgets,{type:'navigate',view:'musicDesktop'});
   assert.equal(desktop.view,'musicDesktop');
-  assert.deepEqual(desktop.history,['home','desktopBeauty','widgets']);
+  assert.deepEqual(desktop.history,['wallpaperLocal','desktopBeauty','widgets']);
   assert.deepEqual(reduce(desktop,{type:'back'}),widgets);
 });

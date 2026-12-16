@@ -17,17 +17,30 @@ inline std::optional<Packet> ParseHook(const std::string& input) {
     else if (event == "PostToolUse") p.event = Event::Resume;
     else if (event == "Stop") p.event = Event::Stop;
     else if (event == "Interrupt") p.event = Event::Interrupt;
+    else if (event == "PostModelRequest") {
+        if (!json.contains("status") || !json["status"].is_string()) return {};
+        const auto status = json.value("status", "");
+        if (status == "failed") p.event = Event::RequestFailed;
+        else if (status == "completed") p.event = Event::ModelCompleted;
+        else return {}; // Cancelled requests are expected during interruption.
+    }
     else return {};
     auto session = json.value("session_id", ""), turn = json.value("turn_id", "");
     if (session.empty() || turn.empty() || session.size() > 256 || turn.size() > 256) return {};
-    p.turn = std::hash<std::string>{}(session + '\0' + turn) & ~HistoryBit;
+    p.turn = TurnKey(session,turn);
+    if (SessionIdValid(session) && TurnIdValid(turn)) {
+        strcpy_s(p.session,session.c_str());
+        strcpy_s(p.turnId,turn.c_str());
+    }
     auto cwd = text::Wide(json.value("cwd", ""));
     while (!cwd.empty() && (cwd.back() == L'/' || cwd.back() == L'\\')) cwd.pop_back();
     const auto project = cwd.substr(cwd.find_last_of(L"/\\") + 1);
     if (project.find(L':') == std::wstring::npos)
         wcsncpy_s(p.project, project.c_str(), _TRUNCATE);
     if (p.project[48] >= 0xd800 && p.project[48] <= 0xdbff) p.project[48] = 0;
-    try { p.usage=LocalUsage(session,turn); } catch (...) { /* Metadata is optional. */ }
+    if (p.event!=Event::ModelCompleted) {
+        try { p.usage=LocalUsage(session,turn); } catch (...) { /* Metadata is optional. */ }
+    }
     if (!p.usage.Valid()) p.usage={};
     COPYDATASTRUCT data{MessageTag, sizeof(p), &p};
     if (!Decode(&data)) return {};

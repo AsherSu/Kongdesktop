@@ -132,13 +132,13 @@ test("默认中文渲染与已确认的页面快照逐字节一致", () => {
 });
 
 test("English navigation, search and wallpaper type controls keep their original selectors", () => {
-  const chinese = pages.toolbar("wallpaperLocal", "我的壁纸");
+  const chinese = pages.toolbar("wallpaperLocal", "我的桌面");
   setLanguage("en");
-  const html = pages.toolbar("wallpaperLocal", "我的壁纸");
-  for (const label of ["Home", "My wallpapers", "Official wallpapers", "Desktop styles",
+  const html = pages.toolbar("wallpaperLocal", "我的桌面");
+  for (const label of ["My desktop", "Desktop wallpapers", "Desktop widgets", "Store",
     "All wallpapers", "Dynamic wallpapers", "Static wallpapers", "Clear search"]) assert.ok(html.includes(label), label);
-  assert.match(html, /placeholder="Search wallpapers, desktop styles, and mods"/);
-  assert.match(html, /value="我的壁纸"/);
+  assert.match(html, /placeholder="Search wallpapers and desktop widgets"/);
+  assert.match(html, /value="我的桌面"/);
   assert.deepEqual(selectors(html), selectors(chinese));
   assert.match(back(), /aria-label="Back"/);
 });
@@ -172,7 +172,7 @@ test("wallpaper pagination and detail actions translate without changing names, 
   const pagination = pages.wallpaperPagination(2, 9, 100);
   for (const label of ["Previous page", "Next page", "9 pages, go to", 'aria-label="Page number"']) assert.ok(pagination.includes(label), label);
   const detail = pages.wallpaperDetail(state);
-  for (const label of ["Download and apply", "Download wallpaper", "Remove from My wallpapers", "Wallpaper settings",
+  for (const label of ["Download and apply", "Download wallpaper", "Remove from My desktop", "Wallpaper settings",
     "Play preview", "Select screen", "Screen 1", "Resolution", "Size", "Duration"]) assert.ok(detail.includes(label), label);
   assert.match(detail, /天气 &amp; &lt;我的收藏&gt;/);
   assert.match(detail, /data-wallpaper-action="apply"[^>]*data-wallpaper-display="1"/);
@@ -329,8 +329,8 @@ test("empty, unavailable and static wallpaper surfaces translate only their owne
   const state = initialState();
   state.view = "wallpaperOfficial";
   for (const [status, expected] of [
-    ["idle", "Preparing official wallpapers"], ["failed", "Could not load the official library"],
-    ["ready", "No official wallpapers"],
+    ["idle", "Preparing desktop wallpapers"], ["failed", "Could not load the official library"],
+    ["ready", "No desktop wallpapers"],
   ]) {
     state.wallpaper.catalogStatus = status;
     assert.ok(pages.library(state).includes(expected), status);
@@ -434,7 +434,7 @@ test("wallpaper error mappings preserve every Chinese message and resolve Englis
     [["WALLPAPER_SAVE_FAILED", "save"], "壁纸设置保存失败，请重试", "Could not save wallpaper settings. Please try again."],
     [["WALLPAPER_FAVORITES_LOAD"], "本地喜欢记录读取失败，请重试", "Could not load local likes. Please try again."],
     [["WALLPAPER_FAVORITES_SAVE"], "本地喜欢记录保存失败，请重试", "Could not save local likes. Please try again."],
-    [["WALLPAPER_CATALOG_CONFLICT"], "官方壁纸信息已更改，请刷新目录后重试", "Official wallpaper information has changed. Refresh the catalog and try again."],
+    [["WALLPAPER_CATALOG_CONFLICT"], "桌面壁纸信息已更改，请刷新目录后重试", "Desktop wallpaper information has changed. Refresh the catalog and try again."],
     [["WALLPAPER_MEDIA_IN_USE"], "这张壁纸正在使用，请先停止壁纸和预览", "This wallpaper is in use. Stop wallpaper playback and its preview first."],
     [["WALLPAPER_FILE_BUSY"], "壁纸文件正在使用，请停止播放后重试", "The wallpaper file is in use. Stop playback and try again."],
     [["WALLPAPER_DISPLAY_MISSING"], "所选显示器已断开，请重新选择显示器", "The selected display was disconnected. Select a display again."],
@@ -455,10 +455,10 @@ test("wallpaper error mappings preserve every Chinese message and resolve Englis
     [["load"], "壁纸库读取失败，请重试", "Could not load the wallpaper library. Please try again."],
     [["import", "WALLPAPER_IMPORT_FAILED"], "导入失败，请检查文件后重试", "Import failed. Check the file and try again."],
     [["cancelled"], "下载已取消", "Download cancelled."],
-    [["WALLPAPER_HTTP_503"], "官方壁纸暂时无法访问，请稍后重试", "Official wallpapers are temporarily unavailable. Please try again later."],
+    [["WALLPAPER_HTTP_503"], "桌面壁纸暂时无法访问，请稍后重试", "Desktop wallpapers are temporarily unavailable. Please try again later."],
     [["WALLPAPER_PROTECTION_FAILED", "WALLPAPER_PROTECTED_FILE_READ"], "壁纸文件读取失败，请重新下载", "Could not read the wallpaper file. Download it again."],
     [["WALLPAPER_LIBRARY_WRITE"], "壁纸库操作失败，请重试", "Wallpaper library operation failed. Please try again."],
-    [["WALLPAPER_CATALOG_FAILED", "WALLPAPER_DOWNLOAD_FAILED", "WALLPAPER_CONTENT_FAILED"], "官方壁纸读取失败，请刷新后重试", "Could not load official wallpapers. Refresh and try again."],
+    [["WALLPAPER_CATALOG_FAILED", "WALLPAPER_DOWNLOAD_FAILED", "WALLPAPER_CONTENT_FAILED"], "桌面壁纸读取失败，请刷新后重试", "Could not load desktop wallpapers. Refresh and try again."],
     [["MPV_FAILED"], "壁纸播放失败，请重新应用壁纸", "Wallpaper playback failed. Apply the wallpaper again."],
   ];
   for (const language of ["zh-CN", "en", "zh-CN"]) {
@@ -915,7 +915,7 @@ test("real app fixed feedback and unavailable module titles switch languages wit
       find('[data-wallpaper-action="remove"]').click();
       assert.deepEqual(commands.at(-1), { version: 1, scope: "wallpaper", action: "remove", id: "local-1" });
       wallpaper({ library: [] });
-      notice(english ? "Wallpaper removed from My wallpapers." : "壁纸已从我的壁纸移除");
+      notice(english ? "Wallpaper removed from My desktop." : "壁纸已从我的桌面移除");
       assert.ok(find(".wallpaper-library"), "confirmed removal still returns to the original library");
       wallpaper({ library: [], error: "后台：天气 & <我的收藏>" });
       assert.equal(find(".wallpaper-inline-notice").textContent,
@@ -933,8 +933,8 @@ test("startup resource failures use the active language and never report ready",
       await failStartup();
       assert.equal(find("#notice").hidden, false);
       assert.equal(find("#notice").textContent, value === "en"
-        ? "Could not load home page resources. Check the UI resources in the installation package."
-        : "首页资源加载失败，请检查安装包内的界面资源。");
+        ? "Could not load interface resources. Check the UI resources in the installation package."
+        : "界面资源加载失败，请检查安装包内的界面资源。");
       assert.equal(commands.includes("v1|ready"), false);
     }, { startupFailure: true });
   }

@@ -231,7 +231,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       window.catalogForAsyncList=window.wallpaperFixture.catalog;
       window.emitWallpaper({catalog:[],catalogStatus:"loading"});
     });
-    await page.getByRole("button",{name:"官方壁纸",exact:true}).click();
+    await page.getByRole("button",{name:"桌面壁纸",exact:true}).click();
     await page.waitForSelector(".wallpaper-card-loading");
     await page.evaluate(()=>window.emitWallpaper({catalog:window.catalogForAsyncList,catalogStatus:"ready"}));
     await page.waitForSelector('[data-wallpaper-id="official-1"]');
@@ -384,7 +384,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.waitForFunction(()=>document.querySelector(".wallpaper-detail-notice")?.textContent.includes("正在使用"));
     assert.ok(await page.locator("[data-wallpaper-detail]").isVisible(),"an in-use removal failure stays on the detail page");
     assert.equal(await page.locator("video").getAttribute("src"),null,"removal releases preview before asking native to delete");
-    assert.ok(await page.getByRole("button",{name:"从我的壁纸移除",exact:true}).isEnabled());
+    assert.ok(await page.getByRole("button",{name:"从我的桌面移除",exact:true}).isEnabled());
     await page.locator('[data-wallpaper-panel="settings"]').click();
     assert.equal(await page.locator(".wallpaper-playback-settings").count(),0,
       "the original settings sidebar contains metadata only");
@@ -396,9 +396,9 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.keyboard.press("Escape");
     await page.locator('[data-wallpaper-action="remove"]').click();
     await page.waitForSelector("[data-wallpaper-library]");
-    assert.match(await page.locator("#notice").textContent(),/壁纸已从我的壁纸移除/);
+    assert.match(await page.locator("#notice").textContent(),/壁纸已从我的桌面移除/);
     if(process.env.KONGDESKTOP_UI_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.KONGDESKTOP_UI_SCREENSHOT_DIR,"wallpaper-delete-return.png")});
-    await page.getByRole("button",{name:"我的壁纸",exact:true}).click();
+    await page.getByRole("button",{name:"我的桌面",exact:true}).click();
     const plusCenter=await page.locator(".wallpaper-import-plus").evaluate(plus=>{
       const card=plus.closest("button").getBoundingClientRect(),bounds=plus.getBoundingClientRect();
       return {dx:Math.abs(bounds.x+bounds.width/2-card.x-card.width/2),
@@ -560,7 +560,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     assert.deepEqual(errors,[]);
     const output=process.env.KONGDESKTOP_UI_SCREENSHOT_DIR;
     await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
-    await page.getByRole("button",{name:"官方壁纸",exact:true}).click();
+    await page.getByRole("button",{name:"桌面壁纸",exact:true}).click();
     await page.evaluate(()=>window.emitWallpaper({download:{id:"",status:"idle",received:0,total:0,error:""}}));
     await page.evaluate(()=>window.emitWallpaper({catalogStatus:"ready",catalogError:"WALLPAPER_CATALOG_CACHED"}));
     assert.equal(await page.locator(".wallpaper-inline-notice").count(),0,
@@ -569,7 +569,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     for (const [catalogError,text] of [
       ["WALLPAPER_CATALOG_OFFLINE:WALLPAPER_HTTP_SEND","暂时无法更新官方目录"],
       ["WALLPAPER_CATALOG_CACHE_SAVE:WALLPAPER_LIBRARY_WRITE","本地缓存保存失败"],
-      ["WALLPAPER_HTTP_503","官方壁纸暂时无法访问"],
+      ["WALLPAPER_HTTP_503","桌面壁纸暂时无法访问"],
     ]) {
       await page.evaluate(catalogError=>window.emitWallpaper({catalogError}),catalogError);
       assert.ok((await page.locator(".wallpaper-inline-notice").textContent()).includes(text));
@@ -640,7 +640,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     assert.ok(await page.evaluate(()=>window.wallpaperCommands.slice(window.commandsBeforeClose)
       .some(command=>command.action==="endPreview")));
     await page.reload();
-    await page.getByRole("button",{name:"官方壁纸",exact:true}).click();
+    await page.getByRole("button",{name:"桌面壁纸",exact:true}).click();
     await page.locator('.wallpaper-card[data-wallpaper-id="official-1"]').click();
     await page.waitForFunction(()=>document.querySelector("video").hasAttribute("src"));
     assert.equal(await page.evaluate(()=>window.previewPlayCount),1);
@@ -665,7 +665,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
       window.emitHost({...partial,revision:window.wallpaperFixture.revision,catalog});
     });
     await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
-    await page.getByRole("button",{name:"官方壁纸",exact:true}).click();
+    await page.getByRole("button",{name:"桌面壁纸",exact:true}).click();
     await page.selectOption("#wallpaper-kind","image");
     await page.locator('[data-wallpaper-id="official-static"]').click();
     await page.waitForFunction(()=>window.wallpaperCommands.some(command=>command.action==="preview" && command.id==="official-static"));
@@ -712,7 +712,7 @@ test(`wallpaper browser commands, snapshot updates and preview cleanup${mediaFix
     await page.setViewportSize({width:1536,height:864});
     await page.evaluate(()=>window.emitWallpaper({playerAvailable:true}));
     await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
-    await page.getByRole("button",{name:"首页",exact:true}).click();
+    await page.getByRole("button",{name:"桌面组件",exact:true}).click();
     await page.locator(".SearchInput").fill("Forest");
     await page.locator(".SearchInput").press("Enter");
     await page.waitForSelector(".wallpaper-search-results");
@@ -954,7 +954,7 @@ for (const width of [1536,390]) {
       assert.equal(await page.evaluate(()=>window.wallpaperCommands.filter(c=>c.action==="stats").length),1,
         "account publications never cause JS polling or account resend");
       await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
-      await page.getByRole("button",{name:"官方壁纸",exact:true}).click();
+      await page.getByRole("button",{name:"桌面壁纸",exact:true}).click();
       await page.selectOption("#wallpaper-kind","image");
       assert.equal(await page.locator(".wallpaper-card [data-wallpaper-count]").count(),0);
       for (const [language,texts] of [
@@ -999,7 +999,7 @@ for (const width of [1536,390]) {
       await page.evaluate(()=>window.finishStats({id:"official-b",likes:2,downloads:3}));
       assert.deepEqual(await totals(),["2","3"]);
       await page.getByRole("button",{name:"返回壁纸列表",exact:true}).click();
-      await page.getByRole("button",{name:"我的壁纸",exact:true}).click();
+      await page.getByRole("button",{name:"我的桌面",exact:true}).click();
       await page.locator('.wallpaper-card[data-wallpaper-id="downloaded-a"]').click();
       await page.locator('[data-wallpaper-panel="settings"]').click();
       await page.evaluate(()=>window.finishStats({id:"official-a",likes:4,downloads:5}));

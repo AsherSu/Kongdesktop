@@ -293,7 +293,7 @@ export function wallpaperError(error) {
     "WALLPAPER_SAVE_FAILED":t("壁纸设置保存失败，请重试","Could not save wallpaper settings. Please try again."),
     "WALLPAPER_FAVORITES_LOAD":t("本地喜欢记录读取失败，请重试","Could not load local likes. Please try again."),
     "WALLPAPER_FAVORITES_SAVE":t("本地喜欢记录保存失败，请重试","Could not save local likes. Please try again."),
-    "WALLPAPER_CATALOG_CONFLICT":t("官方壁纸信息已更改，请刷新目录后重试","Official wallpaper information has changed. Refresh the catalog and try again."),
+    "WALLPAPER_CATALOG_CONFLICT":t("桌面壁纸信息已更改，请刷新目录后重试","Desktop wallpaper information has changed. Refresh the catalog and try again."),
     "WALLPAPER_MEDIA_IN_USE":t("这张壁纸正在使用，请先停止壁纸和预览","This wallpaper is in use. Stop wallpaper playback and its preview first."),
     "WALLPAPER_FILE_BUSY":t("壁纸文件正在使用，请停止播放后重试","The wallpaper file is in use. Stop playback and try again."),
     "WALLPAPER_DISPLAY_MISSING":t("所选显示器已断开，请重新选择显示器","The selected display was disconnected. Select a display again."),
@@ -324,11 +324,11 @@ export function wallpaperError(error) {
   };
   const code=error?.split(":",1)[0];
   if (messages[code]) return messages[code];
-  if (/^WALLPAPER_HTTP_/.test(error)) return t("官方壁纸暂时无法访问，请稍后重试","Official wallpapers are temporarily unavailable. Please try again later.");
+  if (/^WALLPAPER_HTTP_/.test(error)) return t("桌面壁纸暂时无法访问，请稍后重试","Desktop wallpapers are temporarily unavailable. Please try again later.");
   if (/^WALLPAPER_(PROTECTION_|PROTECTED_FILE_)/.test(error)) return t("壁纸文件读取失败，请重新下载","Could not read the wallpaper file. Download it again.");
   if (/^WALLPAPER_IMPORT_/.test(error)) return t("导入失败，请检查文件后重试","Import failed. Check the file and try again.");
   if (/^WALLPAPER_LIBRARY_/.test(error)) return t("壁纸库操作失败，请重试","Wallpaper library operation failed. Please try again.");
-  if (/^WALLPAPER_(CATALOG_|DOWNLOAD_|CONTENT_)/.test(error)) return t("官方壁纸读取失败，请刷新后重试","Could not load official wallpapers. Refresh and try again.");
+  if (/^WALLPAPER_(CATALOG_|DOWNLOAD_|CONTENT_)/.test(error)) return t("桌面壁纸读取失败，请刷新后重试","Could not load desktop wallpapers. Refresh and try again.");
   if (/^MPV_/.test(error)) return t("壁纸播放失败，请重新应用壁纸","Wallpaper playback failed. Apply the wallpaper again.");
   return messages[error] || (error ? t(`壁纸操作失败：${error}`,`Wallpaper operation failed: ${error}`) : "");
 }

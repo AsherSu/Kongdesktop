@@ -14,7 +14,7 @@ function installNotificationFixture({defaults,language}){
     const projected=structuredClone(preferences),effective=structuredClone(preferences);
     if(legacyPreferences){
       delete projected.offWorkStyle;
-      for(const key of ['codexEnabled','codexQuietForeground','updateEnabled','wechatPreview'])delete projected[key];
+      for(const key of ['ideaEnabled','clionEnabled','dockerEnabled','codexEnabled','codexQuietForeground','updateEnabled','wechatPreview'])delete projected[key];
       Object.assign(projected,{messagePreview:false,careEnabled:true,weatherEnabled:true,messagesEnabled:true},legacyMasters);
       if(legacyPreferences==='old18'){delete projected.offWorkEnabled;delete projected.offWorkTime;effective.offWorkEnabled=false;}
       if(!projected.careEnabled)for(const key of ['waterEnabled','standEnabled','sleepEnabled','offWorkEnabled'])effective[key]=false;
@@ -84,7 +84,8 @@ test('notification page: direct switches, off-work style acknowledgements, migra
       assert.equal(await root.locator('[data-island-notification-group]').count(),3);
       assert.equal(await root.locator('.in-module__head [role="switch"]').count(),0,'all three title master switches are removed');
       assert.equal(await root.locator('.in-module.is-disabled').count(),0);
-      assert.equal(await page.evaluate(()=>Object.keys(notificationFixture.lastSnapshot().preferences).length),19);
+      assert.equal(await page.evaluate(()=>Object.keys(notificationFixture.lastSnapshot().preferences).length),22);
+      for(const key of ['ideaEnabled','clionEnabled','dockerEnabled'])assert.equal(await control(key).count(),1);
       for(const key of ['waterEnabled','standEnabled','sleepEnabled','offWorkEnabled','weatherSevere','weatherRain','weatherTemperatureDrop','messagesQQ','messagesWeChat']){
         assert.equal(await control(key).getAttribute('aria-checked'),'false',key);assert.equal(await control(key).isEnabled(),true,key);
       }

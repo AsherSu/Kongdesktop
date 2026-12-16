@@ -77,14 +77,9 @@ inline TokenUsage ReadCounters(std::string_view tail,const std::string& turn,boo
     return result;
 }
 
-// UUIDv7 encodes the session creation time. Search just that day's local
-// session directory. Never open a path supplied by a hook payload.
-inline TokenUsage LocalUsage(const std::string& session,const std::string& turn) {
-    if (session.size()!=36 || session[14]!='7') return {};
-    for (size_t i=0;i<session.size();++i) {
-        if (i==8 || i==13 || i==18 || i==23) { if (session[i]!='-') return {}; }
-        else if (!std::isxdigit(static_cast<unsigned char>(session[i]))) return {};
-    }
+// Only look in the local day directory derived from the hook's UUIDv7.
+inline std::filesystem::path SessionDirectory(const std::string& session) {
+    if (!SessionIdValid(session)) return {};
     const auto millis=std::stoull(session.substr(0,8)+session.substr(9,4),nullptr,16);
     const std::time_t created=static_cast<std::time_t>(millis/1000);
     std::tm date{};
@@ -94,21 +89,46 @@ inline TokenUsage LocalUsage(const std::string& session,const std::string& turn)
     const bool custom=size!=0;
     if (!custom) size=GetEnvironmentVariableW(L"USERPROFILE",home,2048);
     if (!size || size>=2048) return {};
-    namespace fs=std::filesystem;
-    const auto dir=fs::path(home)/(custom?L"":L".codex")/L"sessions"/day;
-    const auto pattern=dir/("rollout-*-"+session+".jsonl");
-    WIN32_FIND_DATAW found{};
+    const std::filesystem::path root(home);
+    if (!root.is_absolute() || root.native().rfind(L"\\\\",0)==0) return {};
+    return root/(custom?L"":L".codex")/L"sessions"/day;
+}
+
+// CLI files end in the session id. Desktop files may append a segment UUID.
+// If there are multiple segments, use the newest matching file only.
+inline std::string SessionTail(const std::string& session,std::streamoff limit,bool& complete) {
+    complete=false;
+    const auto dir=SessionDirectory(session);
+    if (dir.empty()) return {};
+    const auto pattern=dir/("rollout-*-"+session+"*.jsonl");
+    const std::wstring expected(session.begin(),session.end());
+    WIN32_FIND_DATAW found{},latest{};
     const auto handle=FindFirstFileW(pattern.c_str(),&found);
     if (handle==INVALID_HANDLE_VALUE) return {};
+    do {
+        if (found.dwFileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) continue;
+        constexpr size_t prefix=sizeof("rollout-2026-01-01T00-00-00-")-1;
+        constexpr size_t base=prefix+36;
+        const std::wstring_view name(found.cFileName);
+        if (name.size()!=base+6 && (name.size()!=base+37+6 || name[base]!=L'_')) continue;
+        if (name[prefix-1]!=L'-' || _wcsnicmp(name.data()+prefix,expected.c_str(),36)!=0) continue;
+        if (!latest.cFileName[0] || CompareFileTime(&found.ftLastWriteTime,&latest.ftLastWriteTime)>0) latest=found;
+    } while (FindNextFileW(handle,&found));
     FindClose(handle);
-    if (found.dwFileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) return {};
-    std::ifstream stream(dir/found.cFileName,std::ios::binary|std::ios::ate);
+    if (!latest.cFileName[0]) return {};
+    std::ifstream stream(dir/latest.cFileName,std::ios::binary|std::ios::ate);
     const std::streamoff length=stream.tellg();
     if (length<=0) return {};
-    const auto bytes=std::min<std::streamoff>(length,1024*1024);
+    const auto bytes=std::min(length,limit);
     std::string data(static_cast<size_t>(bytes),'\0');
     stream.seekg(length-bytes);
     if (!stream.read(data.data(),bytes)) return {};
-    return ReadCounters(data,turn,bytes==length);
+    complete=bytes==length;
+    return data;
+}
+inline TokenUsage LocalUsage(const std::string& session,const std::string& turn) {
+    bool complete=false;
+    const auto data=SessionTail(session,1024*1024,complete);
+    return ReadCounters(data,turn,complete);
 }
 }

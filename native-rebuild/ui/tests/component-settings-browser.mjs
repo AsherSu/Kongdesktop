@@ -135,7 +135,9 @@ function installNativeFixture({messages,initial}) {
         else unexpected.push(command);
       } else if(command?.action==='snapshot'&&['app-settings','account'].includes(command.scope)) {
         queueMicrotask(()=>receive(initial.find(message=>message.type===`${command.scope}-state`)));
-      } else if(!['v1|window|dropzone-none','v1|window|drag'].includes(command))unexpected.push(command);
+      } else if(command?.scope==='desktop-templates'&&command.action==='list') {
+        queueMicrotask(()=>receive({type:'desktop-templates',version:1,items:[],widgets:[],undo:false,notice:'',reopen:false}));
+      } else if(!['v1|window|dropzone-none','v1|window|dropzone-local','v1|window|drag'].includes(command))unexpected.push(command);
     },
   }};
 }

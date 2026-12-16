@@ -4,7 +4,7 @@ export const defaultIslandNotificationPreferences=()=>({
   offWorkEnabled:false,offWorkTime:'18:00',offWorkStyle:'default',
   weatherSevere:false,weatherRain:false,weatherTemperatureDrop:false,temperatureDropDegrees:5,
   messagesQQ:false,messagesWeChat:false,
-  codexEnabled:false,updateEnabled:true,
+  ideaEnabled:false,clionEnabled:false,dockerEnabled:false,codexEnabled:false,updateEnabled:true,
 });
 const defaults=defaultIslandNotificationPreferences();
 const ranges={waterIntervalMinutes:[15,240],waterGoal:[1,20],standIntervalMinutes:[15,240],sleepLeadMinutes:[0,120],temperatureDropDegrees:[1,15]};
@@ -30,6 +30,8 @@ export function normalizeIslandNotificationPreferences(value){
     if(typeof value[key]!=='boolean')return null;
     delete value[key];
   }
+  const dev=['ideaEnabled','clionEnabled','dockerEnabled'];
+  if(dev.every(key=>!Object.hasOwn(value,key)))for(const key of dev)value[key]=false;
   const previous=keys.filter(key=>key!=='codexEnabled');
   const prior=previous.filter(key=>key!=='updateEnabled');
   const legacy=[...prior.filter(key=>key!=='offWorkStyle'),...masters];

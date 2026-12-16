@@ -17,6 +17,8 @@ constexpr std::array Flags{
     Flag{"weatherRain", &Preferences::weatherRain}, Flag{"weatherTemperatureDrop", &Preferences::weatherTemperatureDrop},
     Flag{"messagesQQ", &Preferences::messagesQQ},
     Flag{"messagesWeChat", &Preferences::messagesWeChat},
+    Flag{"ideaEnabled", &Preferences::ideaEnabled}, Flag{"clionEnabled", &Preferences::clionEnabled},
+    Flag{"dockerEnabled", &Preferences::dockerEnabled},
     Flag{"codexEnabled", &Preferences::codexEnabled},
     Flag{"updateEnabled", &Preferences::updateEnabled}};
 struct Number { const char* key; int Preferences::* member; int minimum, maximum; };
@@ -67,6 +69,8 @@ bool DecodeCurrent(Json json, Preferences& result) {
         if (!json.at(key).is_boolean()) return false;
         json.erase(key);
     }
+    if (!json.contains("ideaEnabled") && !json.contains("clionEnabled") && !json.contains("dockerEnabled"))
+        for (const auto* key : {"ideaEnabled","clionEnabled","dockerEnabled"}) json[key] = false;
     const bool legacy = !json.contains("updateEnabled");
     const bool beforeCodex = !json.contains("codexEnabled");
     if ((legacy && !beforeCodex) || (beforeCodex && !olderSchema)) return false;
@@ -115,18 +119,24 @@ std::string SettingsPath(const std::string& islandPath) {
     return dot != std::string::npos && dot + 5 == islandPath.size()
         ? islandPath.substr(0, dot) + "-notifications.json" : islandPath + ".notifications.json";
 }
+bool DecodeFile(const std::string& data,Preferences& preferences) {
+    if(data.size()>MaxFileBytes)return false;
+    const auto value=Json::parse(data,nullptr,false);
+    return value.is_object() && value.size()==2 && value.contains("version") && value.contains("preferences") &&
+        VersionOne(value["version"]) && Decode(value["preferences"],preferences);
+}
 }  // namespace
 IslandNotificationPreferences::IslandNotificationPreferences(settings::IFileStore& files, const std::string& islandPath)
     : files_(files), path_(SettingsPath(islandPath)) { Load(); }
+bool IslandNotificationPreferences::ValidFile(const std::string& data) {
+    Preferences preferences;
+    return DecodeFile(data,preferences);
+}
 void IslandNotificationPreferences::Load() {
     if (path_.empty() || !files_.Exists(path_)) return;
     std::string data;
-    if (files_.ReadBounded(path_, MaxFileBytes, data)) {
-        const auto value = Json::parse(data, nullptr, false);
-        if (value.is_object() && value.size() == 2 && value.contains("version") && value.contains("preferences") &&
-            VersionOne(value["version"]) && Decode(value["preferences"], preferences_)) {
-            loaded_ = "loaded"; return;
-        }
+    if (files_.ReadBounded(path_, MaxFileBytes, data) && DecodeFile(data,preferences_)) {
+        loaded_ = "loaded"; return;
     }
     // Reject the entire payload on malformed fields; a partial migration must
     // never opt the user into receiving notifications.

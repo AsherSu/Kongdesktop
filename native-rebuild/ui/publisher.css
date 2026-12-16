@@ -1,0 +1,54 @@
+.publish-content {padding-bottom:52px}
+.publish-content > * {max-width:1100px;margin-inline:auto}
+.publish-content header {max-width:1100px;margin-bottom:16px}
+.publish-content h1,.publish-content h2 {margin:0;font-size:23px;font-weight:650}
+.publish-content h2 {font-size:16px}
+.publish-content form,.publish-history:not(:empty) {background:var(--card);border-radius:20px;border:1px solid var(--line)}
+.publish-body {display:grid;grid-template-columns:1.23fr 1fr;gap:clamp(20px,3.5vw,56px);margin:0;border:0;padding:24px 28px;min-width:0}
+.publish-main,.publish-side {min-width:0;display:flex;flex-direction:column;gap:16px}
+.publish-choices,.publish-source,.publish-fields,.publish-price,.publish-content footer,.publish-cover,.publish-history>div {display:flex;align-items:center;gap:12px}
+.publish-content button,.publish-example button {padding:9px 16px;white-space:nowrap;background:var(--line);border-radius:10px;color:var(--ink);border:0;font-weight:600}
+.publish-content button:hover {background:color-mix(in srgb,var(--tint) 16%,transparent)}
+.publish-choices {padding:4px;border-radius:14px;background:var(--kongdesktop-page-background);gap:5px}
+.publish-choices button {flex:1;color:var(--sub);background:transparent}
+.publish-choices [aria-pressed=true] {background:var(--card);box-shadow:0 2px 6px #0002;color:var(--ink)}
+.publish-main :is(input:not([type=file]),select,textarea) {font:inherit;display:block;width:100%;background:var(--kongdesktop-page-background);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);min-width:0}
+.publish-main :is(input,select,textarea):focus-visible {outline:2px solid var(--tint)}
+.publish-main textarea {resize:vertical;min-height:70px;max-height:180px;line-height:1.6}
+.publish-main label:not(.publish-price) {display:grid;gap:7px;min-width:0;flex:1}
+.publish-source button,.publish-help button,.publish-history button,.publish-cover button {color:var(--tint)}
+.publish-help {margin-top:-8px;line-height:1.6;font-size:13px;color:var(--sub)}
+.publish-help button {padding:1px 4px;background:none;font-size:13px}
+.publish-main .publish-price input[type=number] {width:96px}
+.publish-preview {border-radius:14px;background:var(--kongdesktop-page-background);overflow:hidden}
+.publish-preview .store-caption>span,.store-card .store-caption>span {min-width:0}
+.store-caption :is(strong,small),.publish-history :is(strong,small) {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.store-caption b {white-space:nowrap}
+.store-overview :is(h2,small,p) {overflow-wrap:anywhere;white-space:pre-wrap}
+.publish-art {background:radial-gradient(ellipse at 75% 20%,#997ddd,transparent 70%),linear-gradient(145deg,#364f92,#172847)}
+.publish-side .widget-editor {margin:0}
+.publish-side .widget-editor label {min-height:42px}
+.publish-content footer {justify-content:space-between;border-top:1px solid var(--line);padding:16px 28px}
+.publish-content footer span {font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.publish-content button.store-primary {background:var(--action);color:white;padding:11px 26px;border-radius:30px}
+.publish-content button.store-primary:hover {filter:brightness(1.12)}
+.publish-content :disabled {cursor:default;opacity:.65}
+.publish-history:not(:empty) {margin-top:18px;padding:20px 28px 10px}
+.publish-history h2 {margin-bottom:10px}
+.publish-history>div {padding-block:11px;border-top:1px solid var(--line)}
+.publish-history span {font-size:12px;color:var(--sub);flex-shrink:0}
+.publish-history strong {max-width:40%}
+.publish-history small {margin-right:auto}
+.publish-history [data-remove] {color:var(--sub)}
+.publish-history [data-confirm] {color:#ed7676}
+.publish-example {max-width:520px;padding:28px}
+.publish-example p {margin-block:15px;color:var(--sub)}
+.publish-example pre {user-select:text;background:var(--kongdesktop-page-background);padding:16px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){
+  .publish-body {padding:18px;grid-template-columns:1.12fr 1fr;gap:18px}
+  .publish-content :is(button,label) {font-size:13px}
+  .publish-content button {padding-inline:10px}
+  .publish-cover,.publish-price {flex-wrap:wrap;gap:6px}
+  .publish-side .widget-editor label {gap:6px}
+}
+@media(max-width:650px){.publish-body{grid-template-columns:1fr}.publish-history>div{flex-wrap:wrap}}

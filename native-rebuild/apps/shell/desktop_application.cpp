@@ -1,4 +1,5 @@
 #include "apps/shell/desktop_application.h"
+#include "apps/shell/desktop_templates.h"
 #include "platform/windows/folia_runtime_download.h"
 #include "apps/shell/desktop_service_lifecycle.h"
 #include "platform/windows/text_util.h"
@@ -602,6 +603,16 @@ struct DesktopApplication::State {
         window.ConfigureThreadWake(kongdesktop::window_ids::ShellWakeMessage,[this]{DrainPendingWork();});
         window.ConfigureApplicationCommands([this](std::wstring_view message){
             if(exiting)return;
+            if(message.find(L"\"desktop-templates\"")!=message.npos && message.find(L"\"save\"")!=message.npos &&
+               !glassSettings.Flush()) {
+                Post(templates.State("材质设置保存失败，请重试"));
+                return;
+            }
+            if(auto response=templates.Handle(message,window.Handle())) {
+                if(!templates.pending.empty())Exit();
+                else Post(*response);
+                return;
+            }
             if(const auto report=ParseDiagnosticReportCommand(message)) {
                 if(report->action=="open-logs")OpenLogFolder();
                 else if(report->action=="open-help")
@@ -1354,6 +1365,7 @@ struct DesktopApplication::State {
         }
         if(command==ui::PageCommand::Ready){
             ready=true;dynamicIsland.SetToolsVisible(visible&&!exiting);PostCurrentState();
+            if(!templateNotice.empty())Post(templates.State(std::exchange(templateNotice,{}),true));
             if(!exiting)Navigate();
             if(!exiting)updateNotifications.RetryPresentation();
             return;
@@ -1482,6 +1494,8 @@ struct DesktopApplication::State {
     }
     HINSTANCE instance;
     DesktopApplicationOptions options;
+    DesktopTemplates templates{options};
+    std::string templateNotice;
     // Before every session: their windows attach with these settings.
     GlassSettingsSession glassSettings{options.glassSettingsPath};
     LocalSettingsFileStore files;
@@ -1572,7 +1586,28 @@ struct DesktopApplication::State {
 };
 DesktopApplication::DesktopApplication(HINSTANCE instance,DesktopApplicationOptions options):state_(std::make_unique<State>(instance,std::move(options))){}
 DesktopApplication::~DesktopApplication()=default;
-int DesktopApplication::Run(){return state_->Run();}
+int DesktopApplication::Run(){
+    for(;;) {
+        const int result=state_->Run();
+        if(state_->templates.pending.empty())return result;
+        const auto instance=state_->instance;
+        auto options=state_->options;
+        options.startHidden=false;
+        options.initialLoginCallback.clear();
+        auto templates=std::move(state_->templates);
+        // Drop every old session (including the shared to-do repository) before
+        // replacing files. Keep the process mutex across the whole transition.
+        state_.reset();
+        std::string notice;
+        if(result!=0)notice="桌面未能正常关闭，已取消应用模板";
+        else {
+            try {notice=templates.Apply(templates.pending);}
+            catch(const std::exception& e){notice=std::string("应用模板失败，")+e.what();}
+        }
+        state_=std::make_unique<State>(instance,std::move(options));
+        state_->templateNotice=std::move(notice);
+    }
+}
 void DesktopApplication::Dispatch(ui::PageCommand command){state_->Dispatch(command);}
 void DesktopApplication::Open(ManagerPage page){state_->Open(page);}
 void DesktopApplication::CloseManager(){state_->CloseManager();}

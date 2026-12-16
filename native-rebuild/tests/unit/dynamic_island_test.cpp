@@ -1,5 +1,6 @@
 #include "apps/shell/dynamic_island_session.h"
 #include "apps/codex_bridge/parse.h"
+#include "apps/shell/codex_sync.h"
 #include "platform/windows/dynamic_island/task_circles.h"
 #include "platform/windows/dynamic_island/codex_panel.h"
 #include "platform/windows/material/acrylic_background.h"
@@ -2463,6 +2464,93 @@ void CheckRemoteMessageFeed(){
     Check(!ParseRemoteIslandMessageFeed(R"({"version":2,"message":null})",now),
         "unsupported remote Kongdesktop message feeds are ignored");
 }
+void CheckDeveloperCircles() {
+    using namespace platform::windows;
+    using namespace dev;
+    Check(JavaMain({L"java",L"-cp",L"C:\\bin",L"app.Gateway",L"--secret"} )==L"app.Gateway","extract main only");
+    Check(JavaMain({L"java",L"org.gradle.launcher.daemon.bootstrap.GradleDaemon"}).empty(),"skip build daemon");
+    NotificationIconCache appLogos;
+    for (auto key:{"idea","clion","docker"})
+        Check(appLogos.Load(key) && appLogos.Load(key)->width==256,"developer app icon loaded");
+    Feeds feeds;
+    const auto id=std::string(64,'a');
+    auto& docker=feeds[Docker];
+    auto input=R"([{"Id":")"+id+R"json(","Names":["/redis"],"Image":"redis:7","Status":"Up 2 hours (healthy)","State":"running","Ports":[{"PublicPort":6379,"PrivatePort":6379}]}])json";
+    Check(ParseContainers(input,docker) && docker.items.size()==1 && docker.items[0].ports==L"6379 → 6379/tcp","Docker snapshot");
+    const auto dockerStates=std::string(R"json([
+        {"Id":")json")+std::string(64,'b')+R"json(","Names":["/failed"],"Image":"api","Status":"Exited (1)","State":"exited","Ports":[]},
+        {"Id":")json"+std::string(64,'c')+R"json(","Names":["/paused"],"Image":"api","Status":"Up 2 minutes (Paused)","State":"paused","Ports":[]},
+        {"Id":")json"+std::string(64,'d')+R"json(","Names":["/active"],"Image":"api","Status":"Up 2 minutes","State":"running","Ports":[]}
+    ])json";
+    Check(ParseContainers(dockerStates,docker) && docker.items.size()==3 &&
+        docker.items.front().name==L"active" && RunningCount(Docker,docker)==1,
+        "Docker lists running containers first and counts running only");
+    Feed ideaRuns;
+    Item running;running.state=L"running";
+    Item paused;paused.state=L"paused";
+    Item stopped;stopped.state=L"exited";
+    ideaRuns.items={running,paused,stopped};
+    Check(RunningCount(Idea,ideaRuns)==2,"IDE runtime badge keeps paused runs visible");
+    Check(!ParseContainers("[{}]",docker) && !ParseContainers("invalid",docker),"reject incomplete Docker data");
+    Check(ParseContainers(input,docker),"restore action fixture");
+    Item project;
+    project.id=L"project"; project.name=L"GatewayApplication"; project.pid=123;
+    project.info=L"PID 123  ·  18m 12s  ·  162 MB";project.state=L"running";project.ports=L"8080";
+    feeds[Idea].items.push_back(project);
+    project.name=L"KongdesktopShell.exe";project.hasWindow=true;project.detail=L"cmake-build-debug";feeds[Clion].items.push_back(project);
+    for(auto& f:feeds){ f.enabled=true; f.status=Status::Ready; }
+    for(int i=1;i<4;++i) {
+        auto item=docker.items[0]; item.id=std::wstring(64,static_cast<wchar_t>(L'a'+i));
+        item.name=i==1?L"mysql":i==2?L"nginx":L"redis-test";
+        item.ports=i==1?L"3306 → 3306/tcp":L"8080 → 80/tcp";
+        if(i==2) {item.state=L"exited";item.info=L"Exited (0)"; }
+        docker.items.push_back(item);
+    }
+    widget::Preferences prefs;prefs.enabled=true;
+    IslandDisplay display; display.topmost=true;display.autoHide=false;display.hideFullscreen=false;
+    IslandWindow win(GetModuleHandleW(nullptr),{},[]{return true;});
+    Check(win.Start(prefs,display),"start developer circles");
+    codex::Activities tasks;
+    tasks.Apply({codex::Event::Submit,1,L"fixture"},2000);
+    win.SetCodexTasks(tasks.Tasks(),3000,0,{});
+    int requests=0;
+    auto action=[&](Source s,const Item& item,Action op){
+        Check(s==Docker && item.id==std::wstring(64,L'a') && op==Action::Restart,"exact target");
+        ++requests;
+    };
+    const auto click=[&](int x,int y){ Click(win.Handle(),x,y); Pump(80);win.Settle(); };
+    win.SetDeveloperTasks(Feeds{},action);
+    Pump(100);win.Settle();
+    click(177,15);
+    Check(win.Page()!=IslandPage::Idea,"empty developer feed stays hidden");
+    if(win.Expanded()){win.Expand(false);win.Settle();}
+    win.SetDeveloperTasks(feeds,action);Pump(360);win.Settle();
+    SaveFrame(win.Frame(),L"developer-circles.png");
+    click(177,15);Check(win.Expanded() && win.Page()==IslandPage::Idea,"IDEA circle");
+    SaveFrame(win.Frame(),L"developer-idea.png");
+    click(330,24);click(213,15);Check(win.Page()==IslandPage::Clion,"CLion circle");
+    click(60,65);SaveFrame(win.Frame(),L"developer-clion.png");
+    click(330,24);click(249,15);Check(win.Page()==IslandPage::Docker,"Docker circle");
+    SaveFrame(win.Frame(),L"developer-docker.png");
+    click(320,195);click(280,195);click(60,65);
+    SaveFrame(win.Frame(),L"developer-container.png");
+    click(180,190);Check(!requests,"confirm required");
+    click(70,190);Check(!requests,"cancel");
+    click(180,190);click(240,190);Check(requests==1,"single confirmation");
+    click(180,190);
+    docker.items.erase(docker.items.begin());
+    win.SetDeveloperTasks(feeds,action);win.Settle();
+    click(240,190);Check(requests==1,"no retarget after refresh");
+    docker.items.clear();
+    win.SetDeveloperTasks(feeds,action);win.Settle();
+    Check(!win.Expanded(),"empty developer feed folds its panel");
+    click(249,15);Check(win.Page()!=IslandPage::Docker,"empty Docker feed circle stays hidden");
+    docker.enabled=false;
+    win.SetDeveloperTasks(feeds,action); win.Settle();
+    Check(!win.Expanded(),"disabled source collapses");
+    win.Stop();
+    std::cout<<"DEVELOPER_CIRCLES_PASS\n";
+}
 void CheckCodexPanel() {
     using namespace platform::windows;
     using namespace codex;
@@ -2649,6 +2737,59 @@ void CheckCodexPanel() {
 
 void CheckCodexHooks() {
     using namespace codex;
+    const std::string sid="018c1234-abcd-7123-8000-123456789abc";
+    const std::string done=R"({"type":"event_msg","payload":{"type":"task_complete","turn_id":"abc"}})" "\n";
+    const std::string aborted=R"({"type":"event_msg","payload":{"type":"turn_aborted","turn_id":"def"}})" "\n";
+    const std::string failed=R"({"type":"event_msg","payload":{"type":"task_complete","turn_id":"ghi","status":"failed"}})" "\n";
+    Outcomes known{{"abc",{}},{"def",{}},{"ghi",{}},{"pending",{}}};
+    ReadOutcomes(done+aborted+failed+
+        R"({"type":"event_msg","payload":{"type":"task_started","turn_id":"pending"}})" "\n"
+        R"({"type":"event_msg","payload":{"type":"task_complete","turn_id":"other"}})" "\n"
+        R"({"type":"event_msg","payload":{"type":"turn_aborted"}})" "\n"
+        R"({"type":"event_msg","payload":{"type":"task_complete","turn_id":"pending","thread_id":"other"}})" "\n"
+        R"({"type":"event_msg","payload":{"type":"task_complete","turn_id":"pending"}})",sid,known);
+    Check(known.size()==4 && known.at("abc")==Event::Stop && known.at("def")==Event::Interrupt &&
+        known.at("ghi")==Event::RequestFailed && !known.at("pending"),"sync requires exact known turn and complete JSONL record");
+    const auto fixture=std::filesystem::temp_directory_path()/("kongdesktop-codex-sync-"+std::to_string(GetCurrentProcessId()));
+    Check(std::filesystem::create_directory(fixture),"unique isolated Codex home");
+    wchar_t previous[32768]{};
+    const auto previousSize=GetEnvironmentVariableW(L"CODEX_HOME",previous,32768);
+    Check(SetEnvironmentVariableW(L"CODEX_HOME",fixture.c_str())!=FALSE,"use isolated Codex sessions");
+    const auto day=SessionDirectory(sid);
+    Check(!day.empty() && SessionDirectory("../invalid").empty() && std::filesystem::create_directories(day),"session day lookup");
+    const auto stem="rollout-2026-01-01T00-00-00-"+sid;
+    const auto path=day/(stem+"_018c1234-abcd-7123-8000-123456789aaa.jsonl");
+    std::ofstream(path,std::ios::binary)<<done<<aborted<<failed;
+    bool complete=false;
+    Check(SessionTail(sid,4096,complete)==done+aborted+failed && complete,"read desktop session suffix");
+    Check(SessionTail("018c1234-abcd-7123-8000-123456789abb",4096,complete).empty(),"no fallback to a different session");
+    Outcomes partial{{"abc",{}},{"def",{}}};
+    ReadOutcomes(done+aborted,sid,partial,false);
+    Check(!partial.at("abc") && partial.at("def")==Event::Interrupt,"ignore first partial line of bounded tail");
+    const auto hook=[&](const std::string& turn) {
+        return ParseHook(nlohmann::json{{"hook_event_name","UserPromptSubmit"},{"session_id",sid},{"turn_id",turn}}.dump());
+    };
+    auto packet=hook("abc");
+    Check(packet && packet->session==sid && std::string(packet->turnId)=="abc","bounded lookup ids in packet");
+    COPYDATASTRUCT wire{MessageTag,sizeof(Packet),&*packet};
+    const auto submission=Decode(&wire);
+    Check(submission && submission->session==sid && submission->turnId=="abc","round trip ids");
+    packet->session[0]='*';
+    Check(!Decode(&wire),"reject wildcards");
+    packet->session[0]='1';
+    Check(!Decode(&wire),"reject mismatched hash");
+    wire.cbData=offsetof(Packet,session);
+    Check(Decode(&wire) && Decode(&wire)->session.empty(),"live-only legacy packet");
+    Activities snapshots;
+    const auto rev=snapshots.Apply(*submission,1)->revision;
+    snapshots.Apply({Event::Permission,submission->turn,{}},2);
+    Check(!snapshots.Reconcile(submission->turn,rev,Event::Stop,3) && snapshots.Counts().waiting==1,
+        "new hook outranks old snapshot");
+    const auto latest=snapshots.Tasks().front().revision;
+    Check(snapshots.Reconcile(submission->turn,latest,{},4)->unconfirmed && snapshots.Counts().waiting==1,
+        "uncertain lookup preserves pending confirmation");
+    snapshots.Remove(submission->turn);
+    Check(!snapshots.Reconcile(submission->turn,latest,Event::Stop,5) && snapshots.Tasks().empty(),"deleted task stays deleted");
     const std::string old=R"({"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":120,"output_tokens":10,"cached_input_tokens":80,"total_tokens":130}}}})";
     const std::string begin=R"({"type":"event_msg","payload":{"type":"task_started","turn_id":"abc"}})";
     const std::string sampleLine=R"({"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":400,"output_tokens":80,"cached_input_tokens":180,"total_tokens":480},"last_token_usage":{"total_tokens":45}},"rate_limits":{"limit_id":"codex","primary":{"used_percent":13,"window_minutes":300},"secondary":{"used_percent":75,"window_minutes":10080}}}})";
@@ -2663,8 +2804,16 @@ void CheckCodexHooks() {
           !AppPath(L"C:\\apps\\ChatGPT.exe") && !AppPath(L"C:\\app\\resources\\codex.exe"), "desktop identity");
     const auto sample = ParseHook(R"({"hook_event_name":"Stop","session_id":"abc","turn_id":"123","cwd":"D:\\private\\项目","last_assistant_message":"secret"})");
     const auto start = ParseHook(R"({"hook_event_name":"UserPromptSubmit","session_id":"abc","turn_id":"123","prompt":"secret"})");
+    const auto failedRequest = ParseHook(R"({"hook_event_name":"PostModelRequest","status":"failed","session_id":"abc","turn_id":"123"})");
+    const auto completedRequest = ParseHook(R"({"hook_event_name":"PostModelRequest","status":"completed","session_id":"abc","turn_id":"123"})");
     Check(sample && start && sample->event == Event::Stop && start->turn == sample->turn &&
-        std::wstring(sample->project) == L"项目", "only project basename and hashed turn cross the channel");
+        std::wstring(sample->project) == L"项目" && !sample->session[0] && !sample->turnId[0],
+        "non-UUID sessions stay live-only");
+    Check(failedRequest && completedRequest && failedRequest->event == Event::RequestFailed &&
+        completedRequest->event == Event::ModelCompleted && failedRequest->turn == sample->turn &&
+        !ParseHook(R"({"hook_event_name":"PostModelRequest","status":"cancelled","session_id":"abc","turn_id":"123"})") &&
+        !ParseHook(R"({"hook_event_name":"PostModelRequest","status":false,"session_id":"abc","turn_id":"123"})"),
+        "model request failures are reported and cancelled requests are ignored");
     Check(!ParseHook("bad") && !ParseHook(R"({"hook_event_name":"Stop","session_id":"abc","turn_id":42})") &&
         !ParseHook(R"({"hook_event_name":"Stop","session_id":"abc","turn_id":"123","agent_id":"child"})"),
         "reject malformed and nested events");
@@ -2674,9 +2823,24 @@ void CheckCodexHooks() {
     Check(!tasks.Apply({Event::Stop,1,L""},65000) && !tasks.Apply({Event::Submit,1,L""},65001), "no replay");
     tasks.Read(1);
     Check(tasks.Counts().Empty() && tasks.Expire(90000000), "read and expire");
+    Activities requestTasks;
+    requestTasks.Apply({Event::Submit,2,L"Project"},100);
+    const auto* failure=requestTasks.Apply({Event::RequestFailed,2,L"Project"},200);
+    Check(failure && failure->state==Event::RequestFailed && !failure->Active() &&
+        failure->unread && requestTasks.Counts().unread==1,"failed model request becomes an unread failure");
+    Check(!requestTasks.Apply({Event::Resume,2,L"Project"},250),"late tool does not clear a model error");
+    const auto* retry=requestTasks.Apply({Event::ModelCompleted,2,L"Project"},300);
+    Check(retry && retry->state==Event::Resume && retry->Active() && !retry->unread &&
+        requestTasks.Counts().running==1,"successful retry clears the request failure");
+    requestTasks.Apply({Event::RequestFailed,2,L"Project"},400);
+    const auto* reply=requestTasks.Apply({Event::Stop,2,L"Project"},500);
+    Check(reply && reply->state==Event::Stop && reply->unread && requestTasks.Counts().unread==1,
+        "final reply replaces a previous request failure");
     Files files;
     shell::DynamicIslandSessionOptions options;
     options.preferencesPath = "codex-test.json";
+    std::uint64_t clockMs=100;
+    options.monotonicMillis=[&]{return clockMs;};
     options.notificationContext = [] { return shell::IslandReminderTick{}; };
     options.notificationAllowed = [] { return true; };
     Badge badge;
@@ -2708,13 +2872,45 @@ void CheckCodexHooks() {
     Check(State(session)["expanded"] == false,"permission does not expand");
     Check(send(Event::Resume,1) && badge.running == 2 && !badge.waiting,"tool finished");
     Check(State(session)["expanded"] == false,"resume does not expand");
+    Check(send(Event::RequestFailed,2) && badge.unread == 1 && badge.running == 1,
+        "failed model request alerts while preserving other running tasks");
+    Check(State(session)["expanded"] == true,"request failure expands the island");
+    Check(send(Event::ModelCompleted,2) && badge.unread == 0 && badge.running == 2,
+        "successful model retry clears failure alert");
     Check(send(Event::Stop,1) && send(Event::Stop,1) && badge.unread == 1,"one unread reply");
     Check(State(session)["expanded"] == true,"stop expands even with another running task");
     Check(send(Event::Interrupt,2) && !badge.running && badge.unread == 1,"interrupt is not a reply");
+    for (const auto* id:{"abc","def","ghi","pending"}) {
+        auto startPacket=hook(id);
+        Check(startPacket.has_value(),"prepare tracked turn");
+        COPYDATASTRUCT item{MessageTag,sizeof(Packet),&*startPacket};
+        Check(SendMessageW(receiver,WM_COPYDATA,0,reinterpret_cast<LPARAM>(&item))!=0,"accept tracked turn");
+    }
+    session.PollNotifications();
+    clockMs+=599999;
+    session.PollNotifications(); Pump(80); session.PollNotifications();
+    Check(badge.running==4 && badge.unread==1,"no premature sync");
+    ++clockMs;
+    const auto until=[&](unsigned running,unsigned unread) {
+        for(int i=0;i<150;++i){
+            session.PollNotifications();
+            if (badge.running==running && badge.unread==unread) return true;
+            Pump(10);
+        }
+        return false;
+    };
+    Check(until(1,3),"ten-minute reconciliation repairs missing hooks for known turns only");
+    std::filesystem::rename(path,day/(stem+".jsonl"));
+    std::ofstream(day/(stem+".jsonl"),std::ios::app)<<
+        R"({"type":"event_msg","payload":{"type":"task_complete","turn_id":"pending"}})" "\n";
+    clockMs+=600000;
+    Check(until(0,4),"next interval finds CLI file and does not replay previous failures");
     for (const auto& file : files.values) Check(file.second.find("Example") == std::string::npos, "memory only");
     session.HandleNotifications(LR"({"version":1,"scope":"island-notifications","action":"reset"})");
     Check(!dispatch() && badge.Empty(), "endpoint and badge released");
     session.Shutdown();
+    Check(SetEnvironmentVariableW(L"CODEX_HOME",previousSize?previous:nullptr)!=FALSE,"restore Codex home");
+    std::filesystem::remove_all(fixture);
     std::cout << "CODEX_HOOKS_PASS\n";
 }
 
@@ -2722,15 +2918,21 @@ int main(int argc,char** argv){
     const bool browserOnly=argc==2&&std::strcmp(argv[1],"--browser-overlay-only")==0;
     const bool autoPopupOnly=argc==2&&std::strcmp(argv[1],"--auto-popup-only")==0;
     const bool historyOnly=argc==2&&std::strcmp(argv[1],"--reminder-history-only")==0;
+    const bool developerOnly=argc==2&&std::strcmp(argv[1],"--developer-only")==0;
     const bool codexOnly=argc==2&&std::strcmp(argv[1],"--codex-hooks-only")==0;
-    if(argc!=1&&!codexOnly&&!browserOnly&&!autoPopupOnly&&!historyOnly)return 2;
+    if(argc!=1&&!developerOnly&&!codexOnly&&!browserOnly&&!autoPopupOnly&&!historyOnly)return 2;
     CheckRemoteMessageFeed();
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const auto name=L"KongdesktopIslandTest-"+std::to_wstring(GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);Check(desktop!=nullptr,"create isolated desktop");
     std::thread runner([&]{Check(SetThreadDesktop(desktop)!=FALSE,"bind isolated desktop");
         Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;Check(Gdiplus::GdiplusStartup(&token,&input,nullptr)==Gdiplus::Ok,"PNG encoder");
-        if(codexOnly) {
+        if(developerOnly) {
+            Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "developer COM");
+            CheckDeveloperCircles();
+            CoUninitialize();
+        }
+        else if(codexOnly) {
             Check(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)), "Codex test COM");
             CheckCodexPanel();
             CheckCodexHooks();

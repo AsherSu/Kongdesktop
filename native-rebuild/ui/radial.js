@@ -112,7 +112,7 @@ export function radialPage(state,tab='settings') {
     `${settingsReset('radial-reset',disabled)}`:
     `<div class="settings-details"><h3>${t('功能说明','About this menu')}</h3><p>${description}</p></div>`;
   return settingsFrame({title,description,tab,body,status:radialStatus(state),error:state.radialStatus==='error',
-    scope:'radial',backLabel:t('返回桌面美化','Back to desktop styles')});
+    scope:'radial',backLabel:t('返回桌面组件','Back to desktop widgets')});
 }
 
 export function syncRadialControls(root,state) {

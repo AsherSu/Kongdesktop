@@ -74,8 +74,8 @@ test("wallpaper download queue leaves other wallpapers usable",{
     };
     const commands=()=>page.evaluate(()=>window.wallpaperCommands.filter(command=>
       ["apply","download","cancelDownload"].includes(command.action)));
-    const myWallpapers=page.getByRole("button",{name:"我的壁纸",exact:true});
-    const officialWallpapers=page.getByRole("button",{name:"官方壁纸",exact:true});
+    const myWallpapers=page.getByRole("button",{name:"我的桌面",exact:true});
+    const officialWallpapers=page.getByRole("button",{name:"桌面壁纸",exact:true});
 
     await myWallpapers.click();
     await openCard("cached");

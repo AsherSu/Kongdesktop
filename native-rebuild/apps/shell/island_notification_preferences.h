@@ -25,6 +25,7 @@ struct IslandNotificationSettings {
     bool messagesQQ = false;
     bool messagesWeChat = false;
     bool codexEnabled = false;
+    bool ideaEnabled = false, clionEnabled = false, dockerEnabled = false;
     bool updateEnabled = true;
 };
 
@@ -32,6 +33,7 @@ struct IslandNotificationSettings {
 // starts a scheduler, or subscribes to notifications from another application.
 class IslandNotificationPreferences final {
 public:
+    static bool ValidFile(const std::string& data);
     IslandNotificationPreferences(settings::IFileStore&, const std::string& islandPreferencesPath);
     std::optional<std::wstring> Handle(std::wstring_view);
     std::wstring State() const;

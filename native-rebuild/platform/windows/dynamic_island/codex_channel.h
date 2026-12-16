@@ -10,24 +10,32 @@ namespace kongdesktop::codex {
 constexpr ULONG_PTR MessageTag = 0x4b434431;
 constexpr wchar_t DispatchClass[] = L"KongdesktopIslandNotificationDispatch";
 constexpr wchar_t DispatchTitle[] = L"Kongdesktop.Codex.v1";
-constexpr std::uint64_t HistoryBit = 1ULL << 63;
 struct Packet {
     std::uint64_t turn;
     Event event;
     wchar_t project[50];
     TokenUsage usage{};
+    char session[37]{};
+    char turnId[257]{};
 };
 inline std::optional<Signal> Decode(const COPYDATASTRUCT* data) {
-    if (!data || data->dwData != MessageTag || data->cbData != sizeof(Packet) || !data->lpData) return {};
+    // Older bridges can still send live notifications without lookup ids.
+    if (!data || data->dwData != MessageTag || !data->lpData ||
+        (data->cbData!=sizeof(Packet) && data->cbData!=offsetof(Packet,session))) return {};
     Packet p{};
-    std::memcpy(&p, data->lpData, sizeof(p));
-    if (!p.usage.Valid() || !p.turn || p.turn & HistoryBit || p.event > Event::Interrupt || p.project[49]) return {};
+    std::memcpy(&p, data->lpData, data->cbData);
+    if (!p.usage.Valid() || !p.turn || p.turn & HistoryBit || p.event > Event::ModelCompleted ||
+        p.project[49] || !std::memchr(p.session,0,sizeof(p.session)) ||
+        !std::memchr(p.turnId,0,sizeof(p.turnId))) return {};
+    const std::string session(p.session), turnId(p.turnId);
+    if ((!session.empty() || !turnId.empty()) &&
+        (!SessionIdValid(session) || !TurnIdValid(turnId) || TurnKey(session,turnId)!=p.turn)) return {};
     std::wstring project(p.project);
     for (wchar_t c : project)
         if (c < 32 || c == 127 || c == L'/' || c == L'\\' || c == L':' ||
             (c >= 0x2028 && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069)) return {};
     if (!project.empty() && text::Utf8(project).empty()) return {};
-    return Signal{p.event, p.turn, std::move(project),p.usage};
+    return Signal{p.event, p.turn, std::move(project),p.usage,session,turnId};
 }
 
 inline bool AppPath(std::wstring path) {

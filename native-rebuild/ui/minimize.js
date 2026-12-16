@@ -54,7 +54,7 @@ export function minimizePage(state,tab='settings') {
     settingsReset('minimize-reset',busy,{currentStyle:true}):
     `<p>${t('为顶层窗口提供 macOS 神奇效果的最小化、还原与打开动画；子窗口、尺寸过小的窗口和隐藏窗口会被跳过。','Use macOS Genie effects to minimize, restore and open top-level windows. Child, very small and hidden windows are skipped.')}</p><p>${t('展开动画默认开启，可能短暂闪烁，也可能无法捕获无边框应用；多显示器支持为实验性选项，默认关闭。','The open animation is on by default; it may briefly flicker or fail to capture frameless apps. Multiple-display support is experimental and off by default.')}</p><p>${t('动画期间临时关闭目标窗口的系统过渡效果，结束后恢复。使用亚克力或半透明效果的窗口，在动画快照中可能显示为不透明。','System transitions for the target window are temporarily disabled during animation and restored afterward. Acrylic or translucent windows may appear opaque in animation snapshots.')}</p><p>${t('恢复默认会恢复原版动画参数，并保留当前功能启用状态。关闭功能或退出 Kongdesktop 会停止动画服务。','Restoring defaults resets animation parameters while keeping the current feature enable state. Disabling the feature or exiting Kongdesktop stops the animation service.')}</p>`;
   return settingsFrame({title:t('macOS 最小化动画','macOS minimize animation'),description:t('为窗口提供流畅的 macOS 神奇效果最小化、还原与打开动画。','Smooth macOS Genie effects for minimizing, restoring and opening windows.'),
-    tab,body,scope:'minimize',status:minimizeStatus(state),error:state.minimizeStatus==='error',backLabel:t('返回桌面美化','Back to desktop styles')});
+    tab,body,scope:'minimize',status:minimizeStatus(state),error:state.minimizeStatus==='error',backLabel:t('返回桌面组件','Back to desktop widgets')});
 }
 export function syncMinimizeControls(root,state) {
   const busy=['saving','loading'].includes(state.minimizeStatus),p=state.minimize;

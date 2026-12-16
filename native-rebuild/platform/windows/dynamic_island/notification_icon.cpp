@@ -13,7 +13,7 @@ namespace kongdesktop::platform::windows {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr std::array<std::string_view, NotificationIconCache::Capacity> Keys{
-    "qq", "wechat", "water", "stand", "sleep", "severe", "rain", "temperature", "preview", "off-work", "off-work-squidward", "kongdesktop", "codex"};
+    "qq", "wechat", "water", "stand", "sleep", "severe", "rain", "temperature", "preview", "off-work", "off-work-squidward", "kongdesktop", "codex", "idea", "clion", "docker"};
 constexpr std::size_t MaxFileBytes = 512 * 1024;
 constexpr UINT MaxDimension = 256;
 

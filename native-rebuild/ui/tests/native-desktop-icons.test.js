@@ -89,7 +89,7 @@ test('settings and catalog show the source controls with truthful runtime feedba
     assert.match(html,new RegExp(`data-action="${key}"`));
   assert.match(html,/id="icons-delay"/);assert.match(html,/min="3"/);assert.match(html,/max="60"/);
   assert.match(html,/任意输入时恢复图标/);assert.match(html,/自动隐藏空闲桌面图标/);
-  assert.match(html,/返回桌面美化/);
+  assert.match(html,/返回桌面组件/);
   assert.match(desktopIconsPage(state,'details'),/手动隐藏/);
   const pending=reduce(state,{type:'request',scope:'icons'});
   assert.match(card({id:'icons',title:'桌面图标',toggle:true},pending),/data-action="icons-toggle" disabled/);

@@ -410,7 +410,7 @@ bool WidgetCanvas::ImageFrame(std::shared_ptr<const WidgetBitmap> pixels,WidgetR
        bounds.width<=0||bounds.height<=0||!std::isfinite(opacity))return false;
     auto found=std::find_if(s.frameImages.begin(),s.frameImages.end(),[&](const auto& image){return image.pixels==pixels;});
     if(found==s.frameImages.end()){
-        if(s.frameImages.size()>=3){
+        if(s.frameImages.size()>=8){
             const auto unused=std::find_if(s.frameImages.begin(),s.frameImages.end(),[](const auto& image){return !image.used;});
             if(unused==s.frameImages.end())return false;
             s.frameImages.erase(unused);

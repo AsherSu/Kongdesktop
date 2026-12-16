@@ -1,3 +1,4 @@
+import {mainViews,defaultView} from "./main-navigation.js";
 import {initialIslandState,reduceIslandState,unavailableIslandState} from './island-state.js';
 import {dockAnimationDurationDefault,dockReflectionDefaults,dockSummonModeDefault,dockSummonShortcutDefault} from './dock.js';
 import {initialSystemFeatureState,reduceSystemFeatureState,unavailableSystemFeatureState} from './system-feature-state.js';
@@ -10,7 +11,7 @@ const leavingWallpaperEngagement = (state,view) => state.view==="wallpaperDetail
   ? emptyWallpaperEngagement(state.wallpaperEngagement.revision) : state.wallpaperEngagement;
 
 export const initialState = () => ({
-  view: "home",
+  view: defaultView,
   history: [],
   slide: 0,
   query: "",
@@ -86,8 +87,7 @@ export function organizerDisplayedEnabled(state) {
     ? state.organizerPending : state.organizer.enabled;
 }
 const views = [
-  "home",
-  "wallpaperLocal",
+  ...mainViews,
   "wallpaperOfficial",
   "desktopBeauty",
   "widgets",
@@ -152,7 +152,7 @@ export function reduce(state, event) {
       return {...state,wallpaperBrowse:{...state.wallpaperBrowse,[key]:{...state.wallpaperBrowse[key],page:event.page}}};
     }
     case "navigate":
-      if(event.view==="musicDesktop"&&state.view==="musicDesktop")return state;
+      if(event.view===state.view && (mainViews.includes(state.view)||state.view==="musicDesktop"))return state;
       return views.includes(event.view)
         ? {
             ...state,
@@ -165,7 +165,7 @@ export function reduce(state, event) {
         : state;
     case "back":
       {
-        const view=state.history.at(-1) || "home";
+        const view=state.history.at(-1) || defaultView;
         return {
         ...state,
         view,

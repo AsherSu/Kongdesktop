@@ -33,6 +33,17 @@
         ]
       }
     ],
+    "PostModelRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "E:\\projects\\Kongdesktop\\build-artifacts\\native-rebuild\\release\\KongdesktopCodexBridge.exe --island",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

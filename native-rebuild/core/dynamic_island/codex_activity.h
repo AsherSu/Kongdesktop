@@ -2,10 +2,30 @@
 #include <algorithm>
 #include <cstdint>
 #include <deque>
+#include <functional>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <cctype>
 
 namespace kongdesktop::codex {
-enum class Event : unsigned { Submit, Permission, Resume, Stop, Interrupt };
+enum class Event : unsigned { Submit, Permission, Resume, Stop, Interrupt, RequestFailed, ModelCompleted };
+constexpr std::uint64_t HistoryBit = 1ULL << 63;
+inline std::uint64_t TurnKey(const std::string& session,const std::string& turn) {
+    return std::hash<std::string>{}(session + '\0' + turn) & ~HistoryBit;
+}
+inline bool SessionIdValid(std::string_view session) {
+    if (session.size()!=36 || session[14]!='7') return false;
+    for (size_t i=0;i<session.size();++i) {
+        if (i==8 || i==13 || i==18 || i==23) { if (session[i]!='-') return false; }
+        else if (!std::isxdigit(static_cast<unsigned char>(session[i]))) return false;
+    }
+    return true;
+}
+inline bool TurnIdValid(std::string_view turn) {
+    return !turn.empty() && turn.size()<=256 && turn.find_first_not_of(
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")==turn.npos;
+}
 // Only numeric snapshots cross the hook boundary. -1 means an unavailable quota.
 struct TokenUsage {
     std::uint64_t input=0, output=0, cached=0, session=0;
@@ -26,6 +46,7 @@ struct Signal {
     std::uint64_t turn;
     std::wstring project;
     TokenUsage usage{};
+    std::string session, turnId;
 };
 struct Badge {
     unsigned running = 0, waiting = 0, unread = 0;
@@ -37,7 +58,11 @@ struct Task {
     Event state;
     bool timed, unread = false;
     TokenUsage usage{};
-    bool Active() const { return state != Event::Stop && state != Event::Interrupt; }
+    std::string session, turnId;
+    std::uint64_t revision=0;
+    bool unconfirmed=false;
+    bool Active() const { return state != Event::Stop && state != Event::Interrupt && state != Event::RequestFailed; }
+    bool NeedsCheck() const { return !session.empty() && (Active() || state==Event::RequestFailed); }
     std::wstring Duration(std::uint64_t now) const {
         if (!timed) return {};
         const auto seconds = ((Active() ? now : changed) - start) / 1000;
@@ -48,29 +73,41 @@ struct Task {
 // All timestamps use the shell's monotonic clock. No transcript or raw tool data.
 class Activities {
     std::deque<Task> tasks_;
+    std::uint64_t revision_=0;
 public:
     const auto& Tasks() const { return tasks_; }
     const Task* Apply(const Signal& s, std::uint64_t now) {
         auto it = std::find_if(tasks_.begin(), tasks_.end(), [&](const Task& t){return t.id == s.turn;});
         Task task{s.turn, now, now, s.project, s.event, s.event == Event::Submit};
         if (it != tasks_.end()) {
-            // A normal tool completion can refresh counters without changing
-            // selection, elapsed time, list order or popup state.
-            if (s.event==Event::Resume && it->Active() && it->state!=Event::Permission &&
-                s.usage.Present() && !(s.usage==it->usage)) {
-                it->usage=s.usage;
+            if (it->state==Event::Stop || it->state==Event::Interrupt || s.event==Event::Submit) return nullptr;
+            // Model retries and permission prompts have independent completion events.
+            if (s.event==Event::ModelCompleted && it->state!=Event::RequestFailed) {
+                if (it->state==Event::Permission) return nullptr;
+                it->revision=++revision_;
+                if (!it->unconfirmed) return nullptr;
+                it->unconfirmed=false;
                 return &*it;
             }
-            // A tool result after a permission prompt ends the waiting state.
-            if (!it->Active() || s.event == Event::Submit || it->state == s.event ||
-                (s.event == Event::Resume && it->state != Event::Permission)) return nullptr;
+            if (s.event==Event::Resume && it->state!=Event::Permission) {
+                if (!it->Active()) return nullptr;
+                it->revision=++revision_;
+                if (!it->unconfirmed && (!s.usage.Present() || s.usage==it->usage)) return nullptr;
+                it->unconfirmed=false;
+                if (s.usage.Present()) it->usage=s.usage;
+                return &*it;
+            }
+            if (it->state==s.event) return nullptr;
             task = *it;
             task.changed = now;
-            task.state = s.event;
+            task.state = s.event==Event::ModelCompleted ? Event::Resume : s.event;
             tasks_.erase(it);
-        } else if (s.event == Event::Resume) return nullptr;
+        } else if (s.event==Event::Resume || s.event==Event::ModelCompleted) return nullptr;
+        if (!s.session.empty()) { task.session=s.session; task.turnId=s.turnId; }
+        task.revision=++revision_;
+        task.unconfirmed=false;
         if (s.usage.Present()) task.usage=s.usage;
-        task.unread = s.event == Event::Stop;
+        task.unread = s.event == Event::Stop || s.event == Event::RequestFailed;
         tasks_.push_front(std::move(task));
         if (tasks_.size() > 32) {
             auto old = std::find_if(tasks_.rbegin(), tasks_.rend(), [](const Task& t){return !t.Active() && !t.unread;});
@@ -78,6 +115,19 @@ public:
             else tasks_.erase(std::prev(old.base()));
         }
         return &tasks_.front();
+    }
+    const Task* Reconcile(std::uint64_t id,std::uint64_t revision,std::optional<Event> outcome,std::uint64_t now) {
+        for (auto& task:tasks_) {
+            if (task.id!=id || task.revision!=revision || !task.NeedsCheck()) continue;
+            if (!outcome || *outcome==task.state) {
+                const bool uncertain=!outcome && task.Active();
+                if (task.unconfirmed==uncertain) return nullptr;
+                task.unconfirmed=uncertain;
+                return &task;
+            }
+            return Apply({*outcome,id,{}},now);
+        }
+        return nullptr;
     }
     bool Expire(std::uint64_t now) {
         const auto size = tasks_.size();

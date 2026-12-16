@@ -1,0 +1,38 @@
+[
+  {
+    "id":"b37056b4-01d2-4a6d-9df4-65d8da0f1001", "name":"浮光数字时钟", "en":"Lumen Clock", "author":"Nori", "price":0,
+    "kind":"clock", "style":"digitalCard", "art":"aurora",
+    "intro":"用大号数字显示时间，试试半透明的冰蓝色字面。", "introEn":"Large digits with a translucent ice-blue finish.",
+    "options":{"size":210,"material":"frosted-glass","color":"#d2f9ff","opacity":95,"locked":false}
+  },
+  {
+    "id":"b37056b4-01d2-4a6d-9df4-65d8da0f1002", "name":"落日月历", "en":"Sunset Calendar", "author":"青禾", "price":6,
+    "kind":"calendar", "style":"grid", "art":"dusk",
+    "intro":"整月日期一览，用一抹暖橙标记今天。", "introEn":"A month at a glance, with a warm accent for today.",
+    "options":{"size":230,"material":"liquid-glass","color":"#fffaf2","highlight":"#ff986d","locked":false}
+  },
+  {
+    "id":"b37056b4-01d2-4a6d-9df4-65d8da0f1003", "name":"霓虹声波", "en":"Neon Waves", "author":"Studio 07", "price":12,
+    "kind":"spectrum", "style":"waves", "art":"silk",
+    "intro":"跟随系统声音跳动的彩色频谱。调节线条粗细和间距，改变波形的疏密。", "introEn":"A colorful system audio spectrum. Adjust bar width and spacing to shape the wave.",
+    "options":{"scale":90,"barWidth":7,"barGap":4,"locked":false}
+  },
+  {
+    "id":"b37056b4-01d2-4a6d-9df4-65d8da0f1004", "name":"晨雾表盘", "en":"Mist Dial", "author":"青禾", "price":8,
+    "kind":"clock", "style":"analogMinimal", "art":"mist",
+    "intro":"细刻度与简约指针组成的时钟，可以隐藏底板，让表盘融入壁纸。", "introEn":"A minimal dial with fine ticks. Hide the background to float it over your wallpaper.",
+    "options":{"size":220,"material":"liquid-glass","color":"#ffffff","opacity":100,"locked":false}
+  },
+  {
+    "id":"b37056b4-01d2-4a6d-9df4-65d8da0f1005", "name":"潮汐频谱", "en":"Tide Spectrum", "author":"Studio 07", "price":0,
+    "kind":"spectrum", "style":"blocks", "art":"coast",
+    "intro":"单色音柱和倒影随系统声音变化。可调整颜色、透明度与音柱密度。", "introEn":"Single-color audio bars with a reflection. Tune their color, opacity and density.",
+    "options":{"scale":100,"barWidth":8,"barGap":3,"color":"#c9f6ff","opacity":95,"locked":false}
+  },
+  {
+    "id":"b37056b4-01d2-4a6d-9df4-65d8da0f1006", "name":"一日一页", "en":"Day Sheet", "author":"山野制作所", "price":6,
+    "kind":"calendar", "style":"tile", "art":"dunes",
+    "intro":"以日历卡片突出今天的日期，文字和强调色可以分开设置。", "introEn":"A single-day card with separate text and accent colors.",
+    "options":{"size":210,"material":"frosted-glass","color":"#ffffff","highlight":"#ffce91","locked":false}
+  }
+]
