@@ -16,6 +16,8 @@ add_library(kongdesktop-dynamic-island STATIC
   platform/windows/dynamic_island/island_preview.cpp
   platform/windows/dynamic_island/system_media_session.cpp
   platform/windows/dynamic_island/player_position.cpp)
+set_property(SOURCE platform/windows/dynamic_island/island_assets.rc APPEND PROPERTY
+  OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/dynamic_island/assets/kongdesktop-mark-white.png")
 target_sources(kongdesktop-dynamic-island INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows/dynamic_island/island_assets.rc")
 target_include_directories(kongdesktop-dynamic-island PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(kongdesktop-dynamic-island PRIVATE ${CMAKE_BINARY_DIR})

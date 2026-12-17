@@ -195,6 +195,7 @@
   place-items: center;
 }
 [data-kongdesktop-shared-titlebar] [data-kongdesktop-avatar-fallback] svg {
+  display: block;
   width: 100%;
   height: 100%;
 }

@@ -1,5 +1,6 @@
 import {escapeHTML as h} from './dom.js';
 import {t} from './localization.js';
+import {previewPaint,smoothPreviewPaint} from './page-motion.js';
 
 const ranges={size:[160,320,' px'],opacity:[10,100,'%'],scale:[50,150,'%'],barWidth:[2,24,' px'],barGap:[0,12,' px']};
 const materials=()=>({'liquid-glass':t('液态玻璃','Liquid glass'),'frosted-glass':t('磨砂玻璃','Frosted glass'),acrylic:t('亚克力','Acrylic'),none:t('无底板','None')});
@@ -71,9 +72,12 @@ export function widgetDetails(p,values) {
     <fieldset class="widget-editor">${widgetControls(p,values)}</fieldset><button class="widget-reset" data-buy="reset">${t('恢复作者默认值','Reset to creator defaults')}</button></div>`;
 }
 export function editWidget(dialog,p,values,input) {
+  const paint=input.type==='color'||input.dataset.option==='material'?
+    previewPaint(dialog.querySelector('.widget-panel')):null;
   const key=input.dataset.option;
   values[key]=input.type==='checkbox'?input.checked:input.type==='range'?input.valueAsNumber:input.value;
   const output=input.closest('label').querySelector('output');
   if(output)output.textContent=input.type==='color'?input.value.toUpperCase():input.value+ranges[key][2];
   dialog.querySelector('.widget-preview').outerHTML=widgetPreview(p,values);
+  smoothPreviewPaint(dialog.querySelector('.widget-panel'),paint);
 }

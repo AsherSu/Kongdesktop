@@ -1,7 +1,9 @@
 function listContext(state) {
+  if (["desktopDesign","desktopBeauty","widgets"].includes(state.view))
+    return {view:state.view==="widgets"?"widgets":"desktopDesign",key:"components",selector:".CardGrid"};
   if (state.view==="search")
     return {view:state.view,key:JSON.stringify([state.query,state.wallpaperSearchPage])};
-  const source={wallpaperLocal:"local",wallpaperOfficial:"official"}[state.view];
+  const source={wallpaperLocal:"local",wallpaperLibrary:"local",wallpaperOfficial:"official"}[state.view];
   if (!source) return null;
   const {kind,query,page}=state.wallpaperBrowse[source];
   return {view:state.view,key:JSON.stringify([kind,query,page])};
@@ -13,13 +15,13 @@ export function createWallpaperScrollMemory() {
   let current=null;
   return {
     capture(root) {
-      const grid=root.querySelector(".wallpaper-grid");
+      const grid=root.querySelector(current?.selector||".wallpaper-grid");
       if (current && grid)
         positions.set(current.view,{key:current.key,top:grid.scrollTop});
     },
     restore(root,state) {
       current=listContext(state);
-      const grid=root.querySelector(".wallpaper-grid");
+      const grid=root.querySelector(current?.selector||".wallpaper-grid");
       if (!current || !grid) return;
       const saved=positions.get(current.view);
       grid.scrollTop=saved?.key===current.key ? saved.top : 0;

@@ -3,6 +3,7 @@
 #include "apps/shell/codex_sync.h"
 #include "platform/windows/dynamic_island/task_circles.h"
 #include "platform/windows/dynamic_island/codex_panel.h"
+#include "platform/windows/dynamic_island/developer_panel.h"
 #include "platform/windows/material/acrylic_background.h"
 #include "platform/windows/material/glass_scope.h"
 #include "platform/windows/material/material_api.h"
@@ -2485,6 +2486,12 @@ void CheckDeveloperCircles() {
     Check(ParseContainers(dockerStates,docker) && docker.items.size()==3 &&
         docker.items.front().name==L"active" && RunningCount(Docker,docker)==1,
         "Docker lists running containers first and counts running only");
+    Check(DeveloperPanel::BadgeText(Docker,RunningCount(Docker,docker),true)==L"1" &&
+        DeveloperPanel::BadgeText(Docker,0,true)==L"0","Docker alerts preserve the running count");
+    Check(DeveloperPanel::BadgeText(Docker,12,true)==L"12" &&
+        DeveloperPanel::BadgeText(Docker,100,false)==L"99+","Docker badge handles large counts");
+    Check(DeveloperPanel::BadgeText(Idea,1,true)==L"!" &&
+        DeveloperPanel::BadgeText(Clion,10,false)==L"+","IDE badges retain alerts and overflow");
     Feed ideaRuns;
     Item running;running.state=L"running";
     Item paused;paused.state=L"paused";
@@ -2503,7 +2510,7 @@ void CheckDeveloperCircles() {
         auto item=docker.items[0]; item.id=std::wstring(64,static_cast<wchar_t>(L'a'+i));
         item.name=i==1?L"mysql":i==2?L"nginx":L"redis-test";
         item.ports=i==1?L"3306 → 3306/tcp":L"8080 → 80/tcp";
-        if(i==2) {item.state=L"exited";item.info=L"Exited (0)"; }
+        if(i==2) {item.state=L"exited";item.info=L"Exited (1)"; }
         docker.items.push_back(item);
     }
     widget::Preferences prefs;prefs.enabled=true;

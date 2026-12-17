@@ -3,13 +3,16 @@
 #include "apps/shell/template_zip.h"
 #include "core/calendar/calendar_preferences_codec.h"
 #include "core/settings/json_settings_codec.h"
+#include "core/organizer/organizer_store.h"
 #include "core/wallpaper/library.h"
 #include "core/wallpaper/playback_preferences.h"
+#include "platform/windows/mpv_process_controller.h"
 #include "platform/windows/text_util.h"
 #include "vendor/nlohmann/json.hpp"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <set>
 
 namespace {
 namespace fs = std::filesystem;
@@ -119,6 +122,47 @@ void RoundTrip(const fs::path &root) {
     Require(std::any_of(components.begin(), components.end(), [](const Json &row) {
         return row.at("kind") == "today" && row.at("index") == 1 && row.at("x") == 213 && row.at("locked") == true;
     }), "instance geometry and parameters");
+    {
+        Json command{{"scope","desktop-templates"},{"version",1},{"action","customize"},{"id",id},
+                     {"name","Edited layout"},{"apply",false},{"papers",Json::array()},
+                     {"changes",Json::array({
+                         {{"kind","today"},{"index",1},{"values",{{"locked",false},{"x",319},{"material","none"}}}},
+                         {{"kind","clock"},{"index",0},{"values",{{"color",0x85a688},{"alpha",180},{"x",610}}}},
+                         {{"kind","calendar"},{"index",0},{"values",{{"textColor","#ff7755"},{"x",201}}}}
+                     })}};
+        auto edit = [&] {
+            auto response=to.Handle(text::Wide(command.dump()),nullptr);
+            Require(response.has_value(),"customize reply");
+            return Json::parse(text::Utf8(*response));
+        };
+        auto saved=edit();
+        Require(saved.at("items").size()==2 && !saved.at("createdId").empty() && to.pending.empty(),
+                "customization saves a copy without applying it");
+        Require(!fs::exists(b / extra) && Json::parse(Read(b / tasks))==Json::parse(previous),"preview keeps live files");
+        auto edited=saved.at("createdId").get<std::string>();
+        const auto savedPackage=root / "saved-edit.zip";
+        to.Export(edited,savedPackage);
+        shell::DesktopTemplates isolated(Options(root / "saved"));
+        isolated.Apply(isolated.Import(savedPackage));
+        const auto updated=Json::parse(Read(root / "saved" / extra));
+        Require(updated.at("x")==319 && updated.at("locked")==false && updated.at("material")=="none",
+                "edited second instance restored");
+        const auto time=Json::parse(Read(root / "saved/clock.json")).at("clock");
+        const auto face=time.at("profiles").at(time.at("style").get<std::string>());
+        Require(face.at("color")==0x85a688 && face.at("alpha")==180 && face.at("x")==610 &&
+                face.at("customColor")==true,"clock profile edit");
+        const auto cal=Json::parse(Read(root / "saved/calendar.json"));
+        Require(cal.at("profiles").at(cal.at("theme").get<std::string>()).at("textColor")=="#ff7755",
+                "calendar profile edit");
+        Require(Json::parse(Read(root / "saved" / tasks))==Json::parse(todo),"preserve template tasks");
+        command["changes"][0]["values"]["path"]="invalid";
+        Require(edit().at("items").size()==2,"reject unknown properties");
+        command["changes"][0]["values"]={{"x",32768}};
+        Require(edit().at("items").size()==2,"reject out-of-bounds coordinates");
+        command["changes"][0]["values"]={{"enabled",true}};
+        command["changes"][0]["kind"]="todo";
+        Require(edit().at("items").size()==2,"reject edits to private todo data");
+    }
     to.Apply(id);
     Require(Json::parse(Read(b / "clock.json")) == Json::parse(Read(a / "clock.json")), "clock profiles");
     Require(Json::parse(Read(b / "calendar.json")) == Json::parse(Read(a / "calendar.json")), "calendar profiles");
@@ -177,6 +221,30 @@ void RoundTrip(const fs::path &root) {
     std::cout << "Desktop template round trip passed\n";
 }
 
+std::string PublishDesktop(const shell::DesktopApplicationOptions &options, const fs::path &ui) {
+    const auto home = fs::u8path(options.applicationSettings.dataDirectory);
+    wallpaper::Library library(options.wallpaperOptions.root);
+    Require(library.Load().ok, "load store test library");
+    auto image = library.ImportLocal((ui / "assets/store/dusk.jpg").u8string());
+    Require(image.ok, "import test wallpaper");
+    std::string primary = "1";
+    for (const auto &display : platform::windows::EnumerateMpvDisplays())
+        if (display.primary)
+            primary = std::to_string(display.id);
+    Write(home / "wallpapers/preferences.json",
+          Json{{"version", 1}, {"pauseFullscreen", true}, {"displays", Json::array({
+              {{"display", primary}, {"wallpaperId", image.id}, {"volume", 0}, {"paused", false}, {"fit", "cover"}}})}}.dump());
+    Write(home / "today.json",
+          R"({"version":1,"enabled":true,"locked":false,"placed":true,"x":84,"y":124,"width":400,"height":190,"material":"acrylic"})");
+    shell::DesktopTemplates shop(options);
+    auto source = shop.Save("Local desktop", false);
+    const Json cmd = {{"scope", "desktop-templates"}, {"version", 1}, {"action", "publish"}, {"source", source},
+                      {"name", "Desktop A"}, {"author", "Test"}, {"intro", "Local test"}, {"price", 12}};
+    const auto reply = shop.Handle(text::Wide(cmd.dump()), nullptr);
+    Require(reply.has_value(), "publish reply");
+    return Json::parse(text::Utf8(*reply)).at("published").at(0).at("id").get<std::string>();
+}
+
 void Store(const fs::path &root, const fs::path &ui) {
     auto source = Options(root / "store"), target = Options(root / "customer");
     shell::DesktopTemplates shop(source), customer(target);
@@ -186,48 +254,45 @@ void Store(const fs::path &root, const fs::path &ui) {
         Require(response.has_value(), "store reply");
         return Json::parse(text::Utf8(*response));
     };
-    Require(acquire("00000000-0000-0000-0000-000000000000").at("items").empty(), "unknown product");
-    const auto catalog = Json::parse(Read(ui / "assets/store/catalog.json"));
-    Require(catalog.size() == 6, "store catalog staged");
+    Require(Json::parse(Read(ui / "assets/store/catalog.json")) == Json::array(), "no desktop samples staged");
+    Require(acquire("99c01e3d-e98a-49da-b3ca-1c0065968001").at("items").empty(), "retired sample unavailable");
+    const auto id = PublishDesktop(source, ui);
+    auto reply = acquire(id);
+    Require(reply.at("items").size() == 2 && acquire(id).at("items").size() == 2, "no duplicate acquisition");
+    const auto &details = reply.at("items").at(0).at("details");
+    Require(details.at("wallpapers").at(0).at("thumbnail").is_string(), "store JPEG thumbnail");
+    {
+        wallpaper::Library images(source.wallpaperOptions.root);
+        Require(images.Load().ok,"load replacement wallpaper library");
+        const auto replacement=images.ImportLocal((ui / "assets/store/mist.jpg").u8string());
+        Require(replacement.ok,"import new wallpaper");
+        const Json edit={{"scope","desktop-templates"},{"version",1},{"action","customize"},{"id",id},
+                         {"name","New wallpaper"},{"apply",true},{"changes",Json::array()},
+                         {"papers",Json::array({{{"display",details.at("wallpapers").at(0).at("display")},
+                             {"fit","contain"},{"id",replacement.id}}})}};
+        auto response=shop.Handle(text::Wide(edit.dump()),nullptr);
+        Require(response && response->empty() && !shop.pending.empty() && shop.pending!=id,"apply edited copy");
+        const auto updated=Json::parse(text::Utf8(shop.State())).at("items");
+        bool found=false;
+        for(const auto &saved:updated)if(saved.at("id")==shop.pending){
+            const auto &paper=saved.at("details").at("wallpapers").at(0);
+            found=paper.at("id")==replacement.id && paper.at("fit")=="contain";
+        }
+        Require(found,"new wallpaper and fit saved in copy");
+        shop.pending.clear();
+    }
+    auto package = root / "published.zip";
+    shop.Export(id, package);
     auto home = root / "customer";
     auto tasks = home / "todo-data/local/todo-data.json";
     Write(tasks, "private tasks");
-    Write(home / "island.json.tools-settings",
-          R"({"version":1,"preferences":{"clipboardEnabled":false,"stashEnabled":true,"clipboardLimit":12}})");
-    size_t count = 0;
-    for (const auto &product : catalog) {
-        auto id = product.at("id").get<std::string>();
-        auto reply = acquire(id);
-        const auto &details = reply.at("items").at(0).at("details");
-        Require(details.at("screens").at(0).at("w") == 1920 && details.at("components").size() == 4 &&
-                details.at("wallpapers").at(0).at("thumbnail").is_string(), "store layout and JPEG thumbnail");
-        if (reply.at("items").size() != ++count)
-            throw std::runtime_error(reply.dump());
-        Require(acquire(id).at("items").size() == count && !fs::exists(root / "store/clock.json"),
-                "no duplicate purchase or automatic application");
-        auto package = root / (product.at("art").get<std::string>() + ".zip");
-        shop.Export(id, package);
-        shell::template_zip::Reader zip(package);
-        std::string manifest;
-        zip.Extract("template.json", 1024 * 1024, [&](const char *bytes, size_t n) { manifest.append(bytes, n); });
-        auto doc = Json::parse(manifest);
-        Require(zip.Count() == 2 && doc.at("author") == product.at("author") && doc.at("name") == product.at("name") &&
-                    doc.at("components").at("today").at("x") == product.at("today").at("x"),
-                "store manifest");
-        zip.Close();
-        customer.Apply(customer.Import(package));
-        Require(Json::parse(Read(home / "clock.json")).at("clock").at("style") == product.at("clock").at("style") &&
-                    Json::parse(Read(home / "calendar.json")).at("theme") == product.at("calendar").at("theme") &&
-                    Json::parse(Read(home / "island-display.json")).at("hoverDelayMs") == product.at("delay") &&
-                    Json::parse(Read(home / "today.json")).at("material") == product.at("material"),
-                "apply store settings");
-        Require(Read(tasks) == "private tasks" && fs::exists(home / "island.json.tools-settings"),
-                "preserve personal data");
-        customer.Apply("undo");
-        Require(!fs::exists(home / "clock.json") && Read(tasks) == "private tasks", "undo store template");
-    }
-    Require(Json::parse(text::Utf8(shell::DesktopTemplates(source).State())).at("items").size() == count,
-            "store acquisitions persist after restart");
+    customer.Apply(customer.Import(package));
+    Require(Json::parse(Read(home / "today.json")).at("material") == "acrylic", "apply published desktop");
+    Require(Read(tasks) == "private tasks", "preserve personal data");
+    customer.Apply("undo");
+    Require(!fs::exists(home / "today.json") && Read(tasks) == "private tasks", "undo store template");
+    Require(Json::parse(text::Utf8(shell::DesktopTemplates(source).State())).at("items").size() == 3,
+            "original, acquired and customized templates persist after restart");
     std::cout << "Store purchase, export, import, apply and undo passed\n";
 }
 
@@ -298,6 +363,53 @@ void Widgets(const fs::path &home, const fs::path &ui) {
     std::cout << "Widget options, acquisition, apply and undo passed\n";
 }
 
+// Exercise the actual package handler from the browser test without starting
+// Windows services, showing file dialogs or accessing the installed profile.
+void EditorFixture(const fs::path &root, const fs::path &ui) {
+    auto options = Options(root);
+    options.organizerPreferencesPath = (root / "organizer.json").u8string();
+    options.desktopIconsPreferencesPath = (root / "icons.json").u8string();
+    std::string encoded;
+    auto collections = organizer::Defaults();
+    Require(organizer::Encode(collections, encoded), "write organizer");
+    Write(root / "organizer.json", encoded);
+    Write(root / "icons.json",
+          R"({"version":1,"enabled":true,"enableAutoHide":true,"autoHideDelay":5,"showIconsOnAnyInput":true,"manuallyHidden":false})");
+    Write(root / "island.json",
+          R"({"version":1,"enabled":true,"locked":false,"placed":false,"x":0,"y":0,"width":260,"height":48,"material":"none"})");
+    Write(root / "island-display.json",
+          R"({"version":1,"expandedLayout":1,"hoverDelayMs":300,"screen":-1,"shape":"capsule","size":"standard","material":"none","hoverExpand":true,"autoHide":true})");
+    settings::SettingsSnapshot time;
+    time.clock.enabled = true;
+    time.clock.Active().x = 640;
+    Require(settings::JsonSettingsCodec{}.Encode(time, encoded), "write clock");
+    Write(root / "clock.json", encoded);
+    calendar::Preferences calendar;
+    calendar.enabled = true;
+    calendar.Active()->hasPosition = true;
+    calendar.Active()->x = 100;
+    calendar.Active()->y = 420;
+    Require(calendar::CalendarPreferencesCodec{}.Encode(calendar, encoded), "write calendar");
+    Write(root / "calendar.json", encoded);
+    PublishDesktop(options, ui);
+    shell::DesktopTemplates shop(options);
+    const std::set<std::string> actions{"list", "acquire", "customize", "publish", "widget-save", "widget-apply"};
+    std::string command;
+    while (std::getline(std::cin, command)) {
+        const auto cmd = Json::parse(command);
+        Require(actions.count(cmd.at("action").get<std::string>()) != 0, "unexpected test command");
+        auto reply = shop.Handle(text::Wide(command), nullptr);
+        Require(reply.has_value(), "template reply");
+        if (!shop.pending.empty()) {
+            const auto id = shop.pending;
+            shop.pending.clear();
+            const auto notice = shop.Apply(id);
+            reply = shop.State(notice, true, id.rfind("widget:", 0) == 0 ? "" : id);
+        }
+        std::cout << text::Utf8(*reply) << std::endl;
+    }
+}
+
 shell::DesktopApplication *running = nullptr;
 bool done = false;
 ULONGLONG deadline;
@@ -305,17 +417,22 @@ void CALLBACK Tick(HWND, UINT, UINT_PTR, DWORD) {
     if (running && (done || GetTickCount64() > deadline))
         running->Exit();
 }
-void WebView(const fs::path &root, bool widgets = false) {
+void WebView(const fs::path &root, const fs::path &ui, bool widgets = false) {
     auto options = Options(root);
+    if (!widgets)
+        PublishDesktop(options, ui);
     options.readyScript = LR"JS((()=>{
-        let step=0, purchased=false;
+        let step=0, purchased=false, product;
         const timer=setInterval(()=>{
             const query=selector=>document.querySelector(selector);
             if(!purchased && !query('[data-template-action="undo"]')) {
                 if(query('[data-buy="library"]')) {purchased=true;query('[data-buy="library"]').click();return;}
                 if(query('[data-buy="acquire"]')) {query('[data-buy="acquire"]').click();return;}
                 if(query('[data-buy="confirm"]')) {query('[data-buy="confirm"]').click();return;}
-                if(query('.store-card .paid')) {query('.store-card .paid').closest('button').click();return;}
+                if(query('.store-card .paid')) {
+                    const card=query('.store-card .paid').closest('button');
+                    product=card.dataset.product;card.click();return;
+                }
                 if(!query('.template-store'))query('[data-view="store"]')?.click();
                 return;
             }
@@ -324,10 +441,16 @@ void WebView(const fs::path &root, bool widgets = false) {
             if(query('[data-template-action="undo"]')){
                 clearInterval(timer);
                 window.chrome.webview.postMessage({version:1,scope:"desktop-templates",action:"list"});
-            }else if(query('.template-detail .layout-mark') && query('.template-detail img') && query('.template-parameters dd')){
-                clearInterval(timer);query('[data-template-action="apply"]').click();
-            }else if(document.querySelectorAll('[data-template-action="details"]').length===2){
-                query('[data-template-id="99c01e3d-e98a-49da-b3ca-1c0065968002"]').click();
+            }else if(query('.template-detail .kd-node') && query('.template-detail [data-stage] img') &&
+                     query('.template-detail [data-param="x"]')){
+                clearInterval(timer);
+                const x=query('.template-detail [data-param="x"]');
+                x.value='124';x.dispatchEvent(new Event('input',{bubbles:true}));
+                query('.template-detail [data-template-action="apply"]').click();
+                query('.kd-save-form [name="name"]').value='Adjusted desktop';
+                query('.kd-save-form [type="submit"]').click();
+            }else if(document.querySelectorAll('[data-template-action="details"]').length===3){
+                query('[data-template-id="'+product+'"]').click();
             }else if(!step++){
                 query('[data-template-action="save"]').click();
                 query('.template-dialog input[name="title"]').value='Template A';
@@ -361,7 +484,8 @@ void WebView(const fs::path &root, bool widgets = false) {
         if (m.at("reopen") == true)
             applied = widgets ? m.at("widgetUndo") == true && m.at("widgets").size() == 1 &&
                                     m.at("widgets").at(0).at("options").at("size") == 255
-                              : m.at("undo") == true && m.at("items").size() == 2;
+                              : m.at("undo") == true && m.at("items").size() == 4 &&
+                                    Json::parse(Read(root / "today.json")).at("x") == 124;
         else if (applied && m.at("undo") == true)
             done = true;
     };
@@ -383,10 +507,12 @@ int main(int argc, char **argv) {
         auto root = fs::path(path).parent_path() / "verification" / "templates" /
                     (std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
         fs::create_directories(root);
-        if (argc == 2 && std::string(argv[1]) == "--webview")
-            WebView(root);
+        if (argc == 2 && std::string(argv[1]) == "--editor-fixture")
+            EditorFixture(root, fs::path(path).parent_path() / "ui");
+        else if (argc == 2 && std::string(argv[1]) == "--webview")
+            WebView(root, fs::path(path).parent_path() / "ui");
         else if (argc == 2 && std::string(argv[1]) == "--widget-webview")
-            WebView(root, true);
+            WebView(root, fs::path(path).parent_path() / "ui", true);
         else if (argc == 3 && std::string(argv[1]) == "--import") {
             auto options = Options(root);
             shell::DesktopTemplates library(options);

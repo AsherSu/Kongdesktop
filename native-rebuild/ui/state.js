@@ -88,6 +88,7 @@ export function organizerDisplayedEnabled(state) {
 }
 const views = [
   ...mainViews,
+  "wallpaperLibrary",
   "wallpaperOfficial",
   "desktopBeauty",
   "widgets",
@@ -152,7 +153,8 @@ export function reduce(state, event) {
       return {...state,wallpaperBrowse:{...state.wallpaperBrowse,[key]:{...state.wallpaperBrowse[key],page:event.page}}};
     }
     case "navigate":
-      if(event.view===state.view && (mainViews.includes(state.view)||state.view==="musicDesktop"))return state;
+      if(event.view==="desktopDesign")event={...event,view:"wallpaperLibrary"};
+      if(event.view===state.view && (mainViews.includes(state.view)||state.view==="musicDesktop"||state.view==="wallpaperLibrary"))return state;
       return views.includes(event.view)
         ? {
             ...state,

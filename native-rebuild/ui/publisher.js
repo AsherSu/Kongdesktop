@@ -1,16 +1,18 @@
 import {escapeHTML as h} from './dom.js';
 import {t,getLanguage} from './localization.js';
 import {toolbar} from './pages.js';
+import {templatePreview} from './editor/template-editor.js';
 import {widgetPreview,widgetControls,editWidget,validWidget} from './store-widgets.js';
 
 const coverKey=id=>`kongdesktop.publication.cover.${id}`;
-export function publicationPreview(p) {
+export function publicationPreview(p,details) {
   let image=p.cover;
   if(!image&&p.id)try {image=localStorage.getItem(coverKey(p.id));}catch {}
   if(image?.startsWith('data:image/webp;base64,'))return `<span class="store-preview"><img src="${h(image)}" alt=""></span>`;
+  if(details)return templatePreview(details);
   return `<span class="store-preview publish-art"><svg viewBox="0 0 480 270" fill="white">
-    <path fill="#a399f9" opacity=".32" d="M0 219Q95 60 252 155T480 90V270H0Z"/>
-    <path fill="#78cfff" opacity=".22" d="M0 168Q115 265 284 157T480 150V270H0Z"/>
+    <path fill="#c8d9b6" opacity=".34" d="M0 219Q95 60 252 155T480 90V270H0Z"/>
+    <path fill="#1e3d31" opacity=".36" d="M0 168Q115 265 284 157T480 150V270H0Z"/>
     <g transform="translate(186 88)" stroke="white" stroke-width="5" fill="none" stroke-linecap="round"><rect width="108" height="75" rx="11"/><path d="M54 75V94M32 94H76"/><rect x="13" y="14" width="32" height="19" rx="4" stroke-width="3"/><path d="M14 45H44M14 55H34" stroke-width="3"/></g>
   </svg></span>`;
 }
@@ -49,7 +51,8 @@ export function createPublisher(send,visit) {
   function preview() {
     const d=current();
     const area=root.querySelector('.publish-preview');
-    area.innerHTML=`${widget&&base()?widgetPreview(base(),defaults):publicationPreview(d)}
+    const source=!widget&&state.items.find(item=>item.id===d.source&&!item.todos);
+    area.innerHTML=`${widget&&base()?widgetPreview(base(),defaults):publicationPreview(d,source?.details)}
       <div class="store-caption"><span><strong>${h(d.name||t('作品名称','Your title'))}</strong><small>${h(d.author||t('作者昵称','Creator'))}</small></span>
         <b class="${d.price?'paid':'free'}">${d.price?'¥'+h(d.price):t('免费','Free')}</b></div>`;
   }

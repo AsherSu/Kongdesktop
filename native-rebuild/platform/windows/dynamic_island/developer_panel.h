@@ -66,6 +66,10 @@ struct DeveloperPanel {
         if (icons[kind] && c.ImageFrame(icons[kind],rect,a,true)) return;
         c.Text(kind==dev::Idea?L"IJ":kind==dev::Clion?L"CL":L"D",rect,r,0xffffff,a,true,Align::Center);
     }
+    static std::wstring BadgeText(dev::Source kind,size_t count,bool alert) {
+        if (kind==dev::Docker) return count>99?L"99+":std::to_wstring(count);
+        return alert?L"!":count>9?L"+":std::to_wstring(count);
+    }
     void Ring(WidgetCanvas& c,dev::Source kind,float x,float y,float r,float a,bool hot) const {
         const auto& feed=feeds[kind];
         const auto count=dev::RunningCount(kind,feed);
@@ -73,10 +77,12 @@ struct DeveloperPanel {
             std::any_of(feed.items.begin(),feed.items.end(),[](auto& t){return t.Alert();});
         Mark(c,kind,x,y,r*(hot?.76f:.68f),a);
         const auto color=alert?0xff8775u:feed.status==Status::Busy?0xffc973u:count?0x6bf3c0u:0x9da8bbu;
-        const float d=r*.72f;
-        c.Ellipse({x+r*.13f-1,y-r*.89f-1,d+2,d+2},0x0f1521,a);
-        c.Ellipse({x+r*.13f,y-r*.89f,d,d},color,a);
-        c.Text(alert?L"!":count>9?L"+":std::to_wstring(count),{x+r*.13f,y-r*.89f,d,d},d*.8f,0x091425,a,true,Align::Center);
+        const auto text=BadgeText(kind,count,alert);
+        const float d=r*.72f, width=d*(1.f+.45f*static_cast<float>(text.size()-1));
+        const WidgetRect badge{x+r*.85f-width,y-r*.89f,width,d};
+        c.Rounded({badge.x-1,badge.y-1,width+2,d+2},d*.5f+1,0x0f1521,a);
+        c.Rounded(badge,d*.5f,color,a);
+        c.Text(text,badge,d*.8f,0x091425,a,true,Align::Center);
     }
     WidgetRect Rect(int id,float w) const {
         switch(id) {

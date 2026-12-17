@@ -1,7 +1,8 @@
 // Presentation only: confirmed selection and menu visibility remain owned by
 // the existing controllers. No commands, polling or persistent animation loop.
 const groups=[
-  {selector:'.HomeModuleTabs',items:'.module-tab',selected:'.active',name:'main-navigation',paint:'.HomeModuleHighlight',duration:240},
+  {selector:'.HomeModuleTabs,.kd-navigation',items:'.module-tab',selected:'.active',name:'main-navigation',paint:'.HomeModuleHighlight',duration:240},
+  {selector:'.desktop-design-tabs:not(.store-tabs),.store-tabs',items:'[role=tab]',selected:'[aria-selected="true"]',name:'category-navigation',duration:160},
   {selector:'.settings-side-nav__links',items:'button[data-tab]',selected:'[aria-selected="true"]',name:'component-navigation',fill:'var(--beauty-accent)',duration:230},
   {selector:'.application-settings__nav',items:'button[data-settings-section]',selected:'.active',name:'application-navigation',fill:'var(--beauty-accent)',duration:230},
   {selector:'.island-appearance__segments',items:'button',selected:'[aria-pressed="true"]',name:'island-segment',fill:'var(--beauty-accent)',duration:210},

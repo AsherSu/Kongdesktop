@@ -1,6 +1,8 @@
 import {escapeHTML as h} from "./dom.js";
 import {t} from "./localization.js";
+import {openTemplateEditor,templatePreview} from "./editor/template-editor.js";
 import {wallpaperAssetPreferredUrl,wallpaperThumbnailUrl} from "./wallpapers.js";
+import {animateDialog,closeDialog} from './page-motion.js';
 
 const names={
   clock:["时钟","Clock"],calendar:["日历","Calendar"],today:["今日待办","Today's tasks"],island:["灵动岛","Dynamic Island"],
@@ -56,21 +58,8 @@ const size=c=>positive(c.width) && positive(c.height);
 const primary=d=>d.screens.find(s=>s.primary) || d.screens[0];
 const paperFor=(d,s)=>d.wallpapers.find(p=>p.display===s?.id) || (!s && d.wallpapers[0]);
 
-function miniature(kind) {
-  if(kind==="island")return "";
-  const icons={
-    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
-    calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2"/>',
-    today:'<path d="m3 6 2 2 3-4m3 2h10M3 12l2 2 3-4m3 2h10M3 18l2 2 3-4m3 2h10"/>',
-    music:'<path d="M9 17V6l11-3v11"/><ellipse cx="6" cy="17" rx="3" ry="2"/><ellipse cx="17" cy="14" rx="3" ry="2"/>',
-    weather:'<path d="M6 18a4 4 0 0 1 0-8 6 6 0 0 1 12 0 4 4 0 0 1 0 8Z"/>',
-    spectrum:'<path d="M4 10v5m4-9v12m4-15v18m4-13v8m4-6v4"/>'
-  };
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[kind]||'<rect x="4" y="4" width="16" height="16" rx="4"/>'}</svg>`;
-}
-
 // Coordinates are desktop pixels. Widget dimensions are DIPs on the owning display.
-function layout(d,s,wallpaper,compact=false) {
+function layout(d,s,wallpaper) {
   const paper=paperFor(d,s), src=cover(paper,wallpaper);
   const image=src?`<img src="${h(src)}" alt="" loading="lazy" draggable="false" style="object-fit:${paper.fit}">`:"";
   const marks=s?d.components.map((c,i)=>{
@@ -82,10 +71,9 @@ function layout(d,s,wallpaper,compact=false) {
     const w=size(c)?c.width*s.dpi/96:0, height=size(c)?c.height*s.dpi/96:0;
     const extent=w?`width:${100*w/s.w}%;height:${100*height/s.h}%;`:"";
     const attrs=`class="layout-mark${island?" auto-island":""}${w?"":" pin"}" style="left:${100*x/s.w}%;top:${100*y/s.h}%;${extent}"`;
-    if(compact)return `<i ${attrs}>${miniature(c.kind)}</i>`;
     return `<button type="button" ${attrs} data-component-index="${i}" title="${h(label(names,c.kind))}">${i+1}</button>`;
   }).join(""):"";
-  return `<div class="template-layout"${compact?' aria-hidden="true"':""} style="aspect-ratio:${s?s.w+"/"+s.h:"16/9"}">${image}${marks}</div>`;
+  return `<div class="template-layout" style="aspect-ratio:${s?s.w+"/"+s.h:"16/9"}">${image}${marks}</div>`;
 }
 const taskInfo=item=>item.todos?t(`含 ${item.count} 条待办`,`Includes ${item.count} tasks`):t("不含待办内容","No task data");
 export function templateCards(state,{source,page,query,kind}) {
@@ -98,7 +86,7 @@ export function templateCards(state,{source,page,query,kind}) {
     const count=d?.components.filter(active).length;
     return `<button class="wallpaper-card template-card" type="button" data-template-action="details" data-template-id="${h(item.id)}"
       aria-haspopup="dialog" title="${h(item.name)} · ${taskInfo(item)}">
-      ${d?layout(d,primary(d),state.wallpaper,true):""}
+      ${d?templatePreview(d,state.wallpaper):'<span class="kd-thumbnail store-preview" aria-hidden="true"></span>'}
       <span><strong>${h(item.name)}</strong><small>${t("桌面模板","Desktop template")}${d?` · ${t(`${count} 个组件`,`${count} widgets`)}`:""}</small></span>
     </button>`;
   }).join("");
@@ -153,6 +141,7 @@ export function detailContent(item,wallpaper) {
 
 export function showTemplateDetails(item,wallpaper,send) {
   if(!item)return;
+  if(item.details)return openTemplateEditor(item,wallpaper,send);
   const dialog=document.createElement("dialog");
   dialog.className="template-dialog template-detail";
   dialog.setAttribute("aria-labelledby","desktop-detail-title");
@@ -162,7 +151,7 @@ export function showTemplateDetails(item,wallpaper,send) {
     <div class="template-bar"><small>${taskInfo(item)}${item.todos?t("，应用会替换本地待办",", replaces local tasks on apply"):""}</small>
       <button type="button" data-template-action="export">${t("导出 ZIP","Export ZIP")}</button>
       <button type="button" data-template-action="apply">${t("应用到桌面","Apply to desktop")}</button></div>`;
-  dialog.querySelector("header button").onclick=()=>dialog.close();
+  dialog.querySelector("header button").onclick=()=>closeDialog(dialog);
   const components=dialog.querySelectorAll(".template-parameters details");
   for(const mark of dialog.querySelectorAll("[data-component-index]")){
     mark.onclick=()=>{
@@ -178,4 +167,5 @@ export function showTemplateDetails(item,wallpaper,send) {
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);
   dialog.showModal();
+  animateDialog(dialog);
 }

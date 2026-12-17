@@ -16,7 +16,7 @@ class DesktopTemplates {
     std::optional<std::wstring> Handle(std::wstring_view, HWND owner);
     std::string pending;
     std::string Apply(const std::string &id);
-    std::wstring State(std::string notice = {}, bool reopen = false) const;
+    std::wstring State(std::string notice = {}, bool reopen = false, std::string createdId = {}) const;
     // Used by the native command handler and by isolated round-trip tests.
     std::string Save(std::string name, bool todos);
     std::string Import(const std::filesystem::path &source);

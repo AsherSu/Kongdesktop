@@ -3,17 +3,22 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createBridge} from '../bridge.js';
 import {toolbar} from '../pages.js';
+import {navigation} from '../design/shell.js';
 import {initialState,reduce} from '../state.js';
 import {filterProducts,productDetails} from '../template-store.js';
-const catalog=JSON.parse(readFileSync(new URL('../assets/store/catalog.json',import.meta.url),'utf8'));
+const catalog=JSON.parse(readFileSync(new URL('./desktop-catalog.fixture.json',import.meta.url),'utf8'));
+
+test('the desktop store ships without example templates',()=>{
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../assets/store/catalog.json',import.meta.url),'utf8')),[]);
+});
 
 test('main navigation starts on My desktop and hides Home',()=>{
   const state=initialState();
   assert.equal(state.view,'wallpaperLocal');
   assert.equal(reduce(state,{type:'back'}).view,'wallpaperLocal');
   assert.equal(reduce(state,{type:'navigate',view:'home'}),state);
-  for(const view of ['wallpaperLocal','desktopDesign','wallpaperOfficial','desktopBeauty','store','publish']) {
-    const nav=toolbar(view);
+  for(const view of ['wallpaperLocal','desktopDesign','wallpaperLibrary','wallpaperOfficial','desktopBeauty','store','publish']) {
+    const nav=navigation(view);
     assert.doesNotMatch(nav,/data-view="home"/);
     assert.match(nav,/我的桌面.*桌面设计.*商城.*发布桌面/);
     assert.equal((nav.match(/aria-current="page"/g)||[]).length,1);
@@ -22,16 +27,20 @@ test('main navigation starts on My desktop and hides Home',()=>{
 
 test('desktop design groups wallpapers and widgets under one main tab',async()=>{
   const {desktopDesignTabs}=await import('../pages.js');
-  assert.match(desktopDesignTabs('wallpaperOfficial'),/桌面壁纸[\s\S]*桌面组件/);
+  assert.match(desktopDesignTabs('wallpaperLibrary'),/桌面壁纸[\s\S]*data-view="desktopBeauty">桌面组件/);
+  const design=reduce(initialState(),{type:'navigate',view:'desktopDesign'});
+  assert.equal(design.view,'wallpaperLibrary');
+  assert.equal(reduce(design,{type:'navigate',view:'desktopDesign'}),design);
   assert.match(desktopDesignTabs('desktopBeauty'),/role="tab" aria-selected="true" class="active" data-view="desktopBeauty"/);
-  assert.match(toolbar('wallpaperOfficial'),/data-view="desktopDesign" aria-current="page">桌面设计/);
+  assert.match(navigation('wallpaperLibrary'),/data-view="desktopDesign"[^>]+aria-current="page">桌面设计/);
+  assert.match(navigation('wallpaperOfficial'),/data-view="store"[^>]+aria-current="page">商城/);
 });
 
 test('store is a navigable tab with scoped search',()=>{
   const store=reduce(initialState(),{type:'navigate',view:'store'});
   assert.equal(store.view,'store');
   assert.equal(reduce(store,{type:'back'}).view,'wallpaperLocal');
-  assert.match(toolbar('store'),/data-view="store" aria-current="page">商城/);
+  assert.match(navigation('store'),/data-view="store"[^>]+aria-current="page">商城/);
   assert.match(toolbar('store'),/搜索模板或作者/);
 });
 test('store filters by author, title, price and local ownership',()=>{

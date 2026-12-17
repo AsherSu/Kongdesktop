@@ -1,22 +1,49 @@
 import {createBrowserHarness, createFixturePage, viewports} from './component-settings-browser.mjs';
 import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
 const harness=await createBrowserHarness('build-artifacts/store-check');
 try {
+ const empty=await createFixturePage(harness,viewports[0]);
+ await empty.page.click('[data-view=store]');
+ await empty.page.waitForSelector('.store-empty[role=status]');
+ assert.equal(await empty.page.locator('.store-card').count(),0);
+ assert.match(await empty.page.locator('.store-empty').innerText(),/暂无桌面模板/);
+ await empty.context.close();
  for(const viewport of viewports){
   const {page,context,report}=await createFixturePage(harness,viewport);
+  await page.route('**/assets/store/catalog.json',route=>route.fulfill({
+    path:fileURLToPath(new URL('./desktop-catalog.fixture.json',import.meta.url))
+  }));
   assert.deepEqual(await page.locator('.module-tab').allTextContents(),['我的桌面','桌面设计','商城','发布桌面']);
   assert.equal(await page.locator('.module-tab[aria-current=page]').textContent(),'我的桌面');
   await page.screenshot({path:`build-artifacts/store-check/navigation-${viewport.width}.png`});
+  const tabPosition=async selector=>{
+    await page.evaluate(()=>document.querySelectorAll('[data-page-motion]').forEach(el=>el.getAnimations().forEach(a=>a.finish())));
+    const {x,y}=await page.locator(selector).first().boundingBox();
+    return {x,y};
+  };
   await page.click('[data-view=desktopDesign]');
-  await page.click('.desktop-design-tabs [data-view=wallpaperOfficial]');
+  assert.deepEqual(await page.locator('.desktop-design-tabs [role=tab]').allTextContents(),['桌面壁纸','桌面组件']);
+  assert.equal(await page.locator('.desktop-design-tabs [aria-selected=true]').getAttribute('data-view'),'wallpaperLibrary');
+  await page.locator('.desktop-design-tabs [data-view=wallpaperLibrary]').press('ArrowRight');
+  assert.equal(await page.locator('.desktop-design-tabs [aria-selected=true]').getAttribute('data-view'),'desktopBeauty');
+  await page.locator('.desktop-design-tabs [data-view=desktopBeauty]').press('ArrowLeft');
+  assert.equal(await page.locator('.desktop-design-tabs [aria-selected=true]').getAttribute('data-view'),'wallpaperLibrary');
+  const widgetTabs=await tabPosition('.desktop-design-tabs button');
+  await page.click('.desktop-design-tabs [data-view=wallpaperLibrary]');
+  const wallpaperTabs=await tabPosition('.desktop-design-tabs button');
   assert.equal(await page.locator('.module-tab.active').getAttribute('data-view'),'desktopDesign');
   await page.click('.desktop-design-tabs [data-view=desktopBeauty]');
   await page.click('[data-view=store]');
   await page.waitForSelector('.store-card');
-  assert.deepEqual(await page.locator('.store-tabs [role=tab]').allTextContents(),['桌面商城','组件商城','壁纸商城']);
+  const storeTabs=await tabPosition('.store-tabs button');
+  assert.deepEqual(widgetTabs,storeTabs);
+  assert.deepEqual(wallpaperTabs,storeTabs);
+  assert.deepEqual(await page.locator('.store-tabs [role=tab]').allTextContents(),['桌面模板','桌面壁纸','桌面组件']);
   await page.click('#shop-wallpapers');
-  assert.equal(await page.locator('.desktop-design-tabs [aria-selected=true]').getAttribute('data-view'),'wallpaperOfficial');
-  await page.click('[data-view=store]');
+  assert.equal(await page.locator('.store-tabs [aria-selected=true]').getAttribute('data-section'),'wallpapers');
+  assert.equal(await page.locator('.module-tab.active').getAttribute('data-view'),'store');
+  await page.click('#shop-catalog');
   await page.waitForSelector('.store-card');
   await page.evaluate(()=>window.componentFixture.receive({type:'desktop-templates',version:1,items:[],undo:false,notice:'',reopen:false}));
   assert.equal(await page.locator('.store-card').count(),6);
@@ -25,6 +52,8 @@ try {
   await page.evaluate(()=>Promise.all([...document.querySelectorAll('.store-card img')].map(i=>i.decode())));
   await page.screenshot({path:`build-artifacts/store-check/grid-${viewport.width}.png`});
   await page.locator('.store-card').nth(1).click();
+  assert.equal(await page.locator('.kd-studio [data-piece]').count(),4);
+  assert.equal(await page.isVisible('.kd-edit-actions'),false);
   await page.screenshot({path:`build-artifacts/store-check/preview-${viewport.width}.png`});
   await page.keyboard.press('Escape');
   await page.click('#shop-widgets');
@@ -75,6 +104,8 @@ try {
   await page.click('[data-filter=paid]');
   assert.equal(await page.locator('.store-card').count(),4);
   await page.locator('.store-card').first().click();
+  await page.click('[data-piece="0"]');
+  await page.selectOption('[data-param=material]','acrylic');
   await page.click('[data-buy=confirm]');
   await page.screenshot({path:`build-artifacts/store-check/detail-${viewport.width}.png`});
   await page.click('[data-buy=cancel]');
@@ -83,6 +114,9 @@ try {
   const cmds=await page.evaluate(()=>window.componentFixture.commands.filter(c=>c.action==='acquire'));
   assert.equal(cmds.length,1);
   await page.evaluate(id=>window.componentFixture.receive({type:'desktop-templates',version:1,items:[{name:'极光漫游',id,count:0,todos:false}],undo:false,notice:'',reopen:false}),cmds[0].id);
+  assert.equal(await page.isVisible('.kd-edit-actions'),true);
+  assert.equal(await page.inputValue('[data-param=material]'),'acrylic');
+  assert.equal(await page.locator('[data-template-action=apply]').textContent(),'保存并应用');
   await page.click('[data-buy=library]');
   await page.click('[data-template-action=details]');
   await page.waitForSelector('[data-template-action=apply]');

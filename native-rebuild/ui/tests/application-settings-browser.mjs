@@ -9,9 +9,10 @@ import http from 'node:http';
 import {DIAGNOSTICS_ENABLED} from '../diagnostics.js';
 
 const {chromium}=createRequire(import.meta.url)(path.resolve(process.argv[2]));
-const ui=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const source=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const ui=path.resolve(process.env.KONGDESKTOP_UI_PAYLOAD_ROOT||source);
 const output=path.resolve(process.argv[3]);
-const artifacts=path.resolve(ui,'../../build-artifacts');
+const artifacts=path.resolve(source,'../../build-artifacts');
 assert.ok(output.startsWith(artifacts+path.sep),'测试产物仅写项目 build-artifacts');
 fs.mkdirSync(output,{recursive:true});
 function installNativeFixture(initialSettings={}) {
@@ -113,8 +114,32 @@ try {
       profile:{id:'test-user',displayName:'测试用户',avatarUrl:'',vip:true,vipExpiresAt:'2030-01-01T00:00:00Z'}}));
     assert.deepEqual(await page.locator('link[rel="stylesheet"]').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),
       ['reference.css','titlebar.css','app.css','clock.css','calendar.css','radial.css','settings-frame.css','dynamic-island.css',
-        'island-notifications.css','island-tools.css','todo-board.css','kongdesktop-icons.css','application-settings.css','music.css','interaction-motion.css','settings-choice.css','theme.css']);
+        'island-notifications.css','island-tools.css','todo-board.css','kongdesktop-icons.css','application-settings.css','music.css','interaction-motion.css','settings-choice.css','theme.css',
+        'template-store.css','publisher.css','design/shell.css','editor/editor.css']);
     await page.locator('[data-titlebar-settings]').click();
+    for(const [theme,accent,ink] of [['dark','rgb(171, 198, 157)','rgb(25, 37, 29)'],['light','rgb(69, 103, 78)','rgb(255, 254, 248)']]){
+      await page.locator(`[data-shell-theme="${theme}"]`).click();
+      for(const [section,selector] of [['about','[data-settings-action=checkUpdate]'],['support','[data-support-action=create]']]){
+        await page.locator(`button[data-settings-section="${section}"]`).click();
+        const button=page.locator(selector);
+        assert.ok(await button.isVisible());
+        const colors=await button.evaluate(el=>{
+          const style=getComputedStyle(el),icon=el.querySelector('path,.application-settings__glyph');
+          return [style.backgroundColor,getComputedStyle(el.querySelector('[data-settings-text]')).color,
+            icon.tagName==='path'?getComputedStyle(icon).fill:getComputedStyle(icon).color];
+        });
+        assert.deepEqual(colors,[accent,ink,ink],`${theme}/${section} 主按钮图标与文字使用匹配的前景色`);
+        if(section==='about'){
+          assert.ok(await page.locator('[data-kongdesktop-avatar-fallback] svg').isVisible());
+          for(const host of ['.application-settings__logo']){
+            const mark=page.locator(`${host} .kongdesktop-mark`);
+            assert.ok(await mark.isVisible());
+            assert.match(await mark.evaluate(el=>getComputedStyle(el,'::before').maskImage),/assets\/notifications\/kongdesktop\.png/);
+          }
+        }
+      }
+      await page.locator('button[data-settings-section=general]').click();
+    }
     const updateReminders=page.getByRole('switch',{name:'更新提醒'});
     assert.equal(await updateReminders.isChecked(),true,'旧快照默认开启更新提醒');
     assert.equal(await updateReminders.locator('xpath=ancestor::div[contains(@class,"application-settings__field")]/preceding-sibling::div[1]//input').getAttribute('data-setting'),
@@ -126,7 +151,7 @@ try {
     await page.evaluate(()=>harness.settingsSnapshot({gamePrograms:['C:/Games/Example.exe']}));
     assert.equal(await page.locator('[data-game-settings]').count(),0);
     await page.locator('[data-settings-section="performance"]').click();
-    assert.equal(await page.locator('[data-performance-setting="fullscreenBehavior"]').isVisible(),true);
+    assert.equal(await page.locator('[data-performance-setting="fullscreenBehavior"] + [data-settings-choice-trigger]').isVisible(),true);
     await page.locator('[data-settings-section="general"]').click();
     await page.evaluate(()=>harness.settingsSnapshot({gamePrograms:[]}));
     for(const section of ['general','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about']) {
@@ -138,12 +163,12 @@ try {
           panel:box(`[data-settings-panel="${section}"]`),horizontalOverflow:panel.scrollWidth>panel.clientWidth,
           avatar:section==='user'?box('.application-account__avatar-frame'):null};
       },section);
-      const expectedNav=viewport.width<=820?60:Math.max(168,(viewport.width-40)*.16);
+      const expectedNav=Math.min(255,Math.max(178,viewport.width*.21));
       assert.ok(Math.abs(geometry.nav.width-expectedNav)<1,'application settings use the shared responsive sidebar ratio');
-      assert.equal(geometry.titlebar.height,35);
+      assert.equal(geometry.titlebar.height,56);
       assert.equal(geometry.horizontalOverflow,false,`${viewport.width}/${section} 横向溢出`);
       const back=await page.locator('[data-settings-back]').boundingBox();
-      assert.equal(back.width,46);assert.equal(back.height,35);assert.equal(back.y,0);
+      assert.equal(back.width,46);assert.equal(back.height,35);assert.equal(back.y,10);
       if(section==='general') {
         const surface=await page.locator(`[data-settings-panel="${section}"]`).evaluate(panel=>({
           descriptions:panel.querySelectorAll('.application-settings__description').length,
@@ -156,9 +181,9 @@ try {
             const box=control.getBoundingClientRect();return {width:box.width,height:box.height};
           }),
         }));
-        assert.equal(surface.descriptions,0,'general omits the explanatory small text');
-        assert.equal(surface.cards.length,7);
-        for(const card of surface.cards){assert.ok(Math.abs(card.width-surface.width)<1);assert.equal(card.radius,viewport.width<=820?22:26);assert.equal(card.background,'rgb(25, 27, 32)');}
+        assert.equal(surface.descriptions,2,'directory controls retain their explanatory text');
+        assert.equal(surface.cards.length,6);
+        for(const card of surface.cards){assert.ok(Math.abs(card.width-surface.width)<1);assert.equal(card.radius,0);assert.equal(card.background,'rgba(0, 0, 0, 0)');}
         for(const control of surface.switches){assert.equal(control.width,34);assert.equal(control.height,20);}
         geometry.surface=surface;
       }
@@ -170,9 +195,9 @@ try {
           `${viewport.width}：头像外侧 5px VIP 圆框不能被左侧滚动边界裁切`);
         await page.waitForFunction(()=>[...document.querySelectorAll('.application-account__avatar-badge img,.kongdesktop-titlebar__vip-badge img')].every(img=>img.complete&&img.naturalWidth===48));
         const avatarGeometry=await page.locator('[data-kongdesktop-avatar-fallback] svg').boundingBox();
-        assert.equal(avatarGeometry.width,18);assert.equal(avatarGeometry.height,18);
+        assert.equal(avatarGeometry.width,24);assert.equal(avatarGeometry.height,24);
         assert.equal(await page.locator('[data-kongdesktop-avatar-fallback]').innerHTML(),
-          await page.locator('[data-account-avatar-fallback]').innerHTML(),'顶部和设置页共用 Kongdesktop 图标');
+          await page.locator('[data-account-avatar-fallback]').innerHTML(),'顶部和设置页共用默认人像图标');
         await page.locator('.kongdesktop-titlebar__login').click();
         await page.screenshot({path:path.join(output,`${viewport.width}-account-menu.png`)});
         await page.keyboard.press('Escape');
@@ -313,7 +338,7 @@ try {
   await restored.addInitScript(installNativeFixture,{language:'en',performanceSettings:{fullscreenBehavior:'ignore',focusBehavior:'ignore',batteryBehavior:'ignore',powerSaverBehavior:'ignore',remoteDesktopBehavior:'pause',restartAfterLockScreen:false,displayPausePolicy:'per-display',algorithm:'grid'},error:'performance-runtime'});
   await restored.goto(`http://127.0.0.1:${server.address().port}/`);
   await restored.waitForFunction(()=>document.documentElement.lang==='en');
-  assert.equal(await restored.locator('[data-view="home"]').textContent(),'Home');
+  assert.equal(await restored.locator('.module-tab.active').textContent(),'My desktop');
   await restored.locator('[data-titlebar-settings]').click();
   assert.equal(await restored.locator('[data-settings-heading]').textContent(),'General');
   await restored.locator('[data-settings-section="performance"]').click();
@@ -329,14 +354,14 @@ try {
   await fixedTheme.route('**/app.js',async route=>{await entryReady;await route.continue();});
   try {
     await fixedTheme.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'commit'});
-    await fixedTheme.waitForFunction(()=>document.querySelector('#app')&&getComputedStyle(document.querySelector('#app')).backgroundColor==='rgb(18, 18, 18)');
+    await fixedTheme.waitForFunction(()=>document.querySelector('#app')&&getComputedStyle(document.querySelector('#app')).backgroundColor==='rgb(32, 36, 34)');
     const firstPaint=await fixedTheme.evaluate(()=>({
       theme:document.documentElement.dataset.uiTheme,
       declaredScheme:document.querySelector('meta[name="color-scheme"]').content,
       scheme:getComputedStyle(document.documentElement).colorScheme,
       page:getComputedStyle(document.querySelector('#app')).backgroundColor,
     }));
-    assert.deepEqual(firstPaint,{theme:'dark-violet',declaredScheme:'dark',scheme:'dark',page:'rgb(18, 18, 18)'});
+    assert.deepEqual(firstPaint,{theme:'dark-violet',declaredScheme:'dark',scheme:'dark',page:'rgb(32, 36, 34)'});
   } finally {releaseEntry();}
   await fixedTheme.waitForFunction(()=>document.documentElement.lang==='zh-TW');
   await fixedTheme.locator('[data-titlebar-settings]').click();
@@ -349,10 +374,10 @@ try {
   assert.deepEqual(await fixedTheme.evaluate(()=>({
     theme:document.documentElement.dataset.uiTheme,
     scheme:getComputedStyle(document.documentElement).colorScheme,
-    accent:getComputedStyle(document.documentElement).getPropertyValue('--beauty-accent').trim(),
+    accent:getComputedStyle(document.documentElement).getPropertyValue('--kd-accent').trim(),
     themeCommands:harness.commands.filter(command=>command?.action==='uiTheme').length,
-  })),{theme:'dark-violet',scheme:'dark',accent:'#5b7bea',themeCommands:0});
-  await fixedTheme.screenshot({path:path.join(output,'1280-zh-TW-ink-night.png')});
+  })),{theme:'light-blue',scheme:'light',accent:'#45674e',themeCommands:0});
+  await fixedTheme.screenshot({path:path.join(output,'1280-zh-TW-light.png')});
   await fixedTheme.close();
   const scalePage=await browser.newPage({viewport:{width:1536,height:864}});
   scalePage.on('pageerror',e=>errors.push(e.message));
@@ -435,7 +460,7 @@ try {
   }
   assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(output,'layout.json'),JSON.stringify({entry:'index.html + app.js',results,errors,remoteRequests},null,2));
-  console.log(`实际 app.js Edge 验证通过：${results.length} 组四栏几何，完整 index/CSP/11 个样式表，5 个视口，中英切换；缩放真实拖动、单次提交、范围校验、数字预览、Escape 及失败回退通过。`);
+  console.log(`Edge 验证通过，${results.length} 组设置页面覆盖 5 个视口、深浅主题、默认头像、更新与诊断按钮、语言和缩放。`);
 } finally {
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));

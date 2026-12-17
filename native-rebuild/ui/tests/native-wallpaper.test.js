@@ -829,7 +829,7 @@ test("wallpaper images keep an explicit gradient fallback on card, detail and si
   assert.match(detail,/data-wallpaper-info-fallback="true"/);
 });
 test("library renders true empty states, import, original pagination and no list video decoder", () => {
-  let state=reduce(ready({library:[],catalog:[]}),{type:"navigate",view:"wallpaperLocal"});
+  let state=reduce(ready({library:[],catalog:[]}),{type:"navigate",view:"wallpaperLibrary"});
   let html=library(state);
   assert.match(html,/data-wallpaper-action="import"/);
   assert.match(html,/尚未添加壁纸/);
@@ -863,7 +863,7 @@ test("wallpaper cards keep a poster fallback and tone gradient when the preview 
 });
 
 test("the custom wallpaper entry is a centered plus card without source-only copy", async () => {
-  const state=reduce(ready({library:[],catalog:[]}),{type:"navigate",view:"wallpaperLocal"});
+  const state=reduce(ready({library:[],catalog:[]}),{type:"navigate",view:"wallpaperLibrary"});
   const html=library(state);
   assert.match(html,/class="wallpaper-card wallpaper-import-card"/);
   assert.match(html,/class="wallpaper-import-plus"[^>]*><svg data-icon="Plus"/);
@@ -875,8 +875,9 @@ test("the custom wallpaper entry is a centered plus card without source-only cop
   assert.match(attribution,/Copyright \(c\) 2013-present Cole Bemis/);
 });
 
-test("only my wallpaper exposes the native drop zone", () => {
-  const local=library(reduce(ready({library:[],catalog:[]}),{type:"navigate",view:"wallpaperLocal"}));
+test("only the local wallpaper library exposes the native drop zone", () => {
+  const local=library(reduce(ready({library:[],catalog:[]}),{type:"navigate",view:"wallpaperLibrary"}));
+  assert.doesNotMatch(library(ready()),/data-wallpaper-drop-zone="local"/);
   const official=library(reduce(ready(),{type:"navigate",view:"wallpaperOfficial"}));
   const detail=wallpaperDetail(reduce(ready(),{type:"wallpaper-select",source:"official",id:"official-1"}));
   assert.match(local,/data-wallpaper-drop-zone="local"/);

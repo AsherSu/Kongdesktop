@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Kongdesktop · 一叶</title>
+  <defs>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="96" y1="6" x2="406" y2="506">
+      <stop stop-color="#233d34"/>
+      <stop offset=".55" stop-color="#132b26"/>
+      <stop offset="1" stop-color="#0c1c19"/>
+    </linearGradient>
+    <linearGradient id="bamboo" gradientUnits="userSpaceOnUse" x1="134" y1="92" x2="360" y2="429">
+      <stop stop-color="#d4c295"/>
+      <stop offset=".32" stop-color="#ebe0bd"/>
+      <stop offset=".7" stop-color="#c5cf9b"/>
+      <stop offset="1" stop-color="#8cb690"/>
+    </linearGradient>
+  </defs>
+  <path stroke="#cfbd98" stroke-opacity=".23" stroke-width="2" fill="url(#ink)" d="M150 6H362C465 6 506 47 506 150V362C506 465 465 506 362 506H150C47 506 6 465 6 362V150C6 47 47 6 150 6Z"/>
+  <g id="enso" fill="url(#bamboo)">
+    <path d="M293 147
+       C357 151 440 136 425 285
+       C414 367 339 436 243 429
+       C145 424 72 347 83 243
+       C92 150 177 81 265 83
+       C300 84 339 95 365 121
+       Q335 98 295 96
+       Q325 100 346 115
+       C281 81 194 111 155 168
+       C105 239 132 327 198 359
+       C272 395 361 346 374 269
+       C381 218 347 178 293 147Z"/>
+    <path d="M115 202C139 142 200 98 266 99C191 106 141 156 115 213Z"/>
+    <path d="M149 165C182 120 240 94 293 105C229 101 177 133 149 165Z"/>
+    <path d="M171 111C220 76 294 65 350 104C293 72 224 81 171 111Z"/>
+    <path d="M206 425Q335 451 401 348Q338 453 206 425Z"/>
+    <path d="M94 186C65 254 83 334 156 390C92 346 59 263 94 186Z"/>
+    <path d="M194 100Q274 61 354 112Q280 58 194 100Z"/>
+    <path d="M202 120Q267 83 333 114Q273 89 202 120Z"/>
+    <path d="M163 147Q206 100 273 103Q207 102 163 147Z"/>
+    <path d="M299 88Q344 98 372 126Q346 98 299 88Z"/>
+  </g>
+  <g id="dry-brush" fill="url(#ink)">
+    <path d="M89 241C97 129 241 32 362 118C245 36 103 125 89 241Z"/>
+    <path d="M94 198Q119 129 196 96Q117 126 94 198Z"/>
+    <path d="M150 152C212 81 296 93 333 109C280 93 207 101 150 152Z"/>
+    <path d="M113 261Q108 148 235 106Q111 146 113 261Z"/>
+    <path d="M141 147Q228 53 339 105Q228 51 141 147Z"/>
+    <path d="M130 191Q192 52 349 115Q192 54 130 191Z"/>
+    <path d="M286 97Q337 99 362 124Q333 97 286 97Z"/>
+  </g>
+  <path fill="url(#ink)" d="M432 270C405 250 401 190 328 160C406 186 413 244 432 243Z"/>
+</svg>

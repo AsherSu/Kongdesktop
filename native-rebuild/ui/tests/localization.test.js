@@ -7,6 +7,7 @@ import { setLanguage, getLanguage } from "../localization.js";
 import { initialState, searchCatalog } from "../state.js";
 import * as catalogData from "../catalog.js";
 import * as pages from "../pages.js";
+import {navigation} from "../design/shell.js";
 import { back } from "../dom.js";
 import { clockPage, syncClockControls } from "../clock.js";
 import { calendarPage, calendarStatus, calendarNotice, syncCalendarControls } from "../calendar.js";
@@ -132,12 +133,15 @@ test("默认中文渲染与已确认的页面快照逐字节一致", () => {
 });
 
 test("English navigation, search and wallpaper type controls keep their original selectors", () => {
-  const chinese = pages.toolbar("wallpaperLocal", "我的桌面");
+  const render=()=>navigation("wallpaperLibrary")+pages.desktopDesignTabs("wallpaperLibrary")+
+    pages.toolbar("wallpaperLibrary","我的桌面","all");
+  const chinese = render();
   setLanguage("en");
-  const html = pages.toolbar("wallpaperLocal", "我的桌面");
-  for (const label of ["My desktop", "Desktop wallpapers", "Desktop widgets", "Store",
+  const html = render();
+  for (const label of ["My desktop", "Desktop design", "Desktop wallpapers", "Desktop widgets", "Store","Publish",
     "All wallpapers", "Dynamic wallpapers", "Static wallpapers", "Clear search"]) assert.ok(html.includes(label), label);
-  assert.match(html, /placeholder="Search wallpapers and desktop widgets"/);
+  assert.match(html, /placeholder="Search wallpapers"/);
+  assert.match(pages.toolbar("desktopDesign"), /placeholder="Search wallpapers and desktop widgets"/);
   assert.match(html, /value="我的桌面"/);
   assert.deepEqual(selectors(html), selectors(chinese));
   assert.match(back(), /aria-label="Back"/);
@@ -172,7 +176,7 @@ test("wallpaper pagination and detail actions translate without changing names, 
   const pagination = pages.wallpaperPagination(2, 9, 100);
   for (const label of ["Previous page", "Next page", "9 pages, go to", 'aria-label="Page number"']) assert.ok(pagination.includes(label), label);
   const detail = pages.wallpaperDetail(state);
-  for (const label of ["Download and apply", "Download wallpaper", "Remove from My desktop", "Wallpaper settings",
+  for (const label of ["Download and apply", "Download wallpaper", "Remove from local wallpapers", "Wallpaper settings",
     "Play preview", "Select screen", "Screen 1", "Resolution", "Size", "Duration"]) assert.ok(detail.includes(label), label);
   assert.match(detail, /天气 &amp; &lt;我的收藏&gt;/);
   assert.match(detail, /data-wallpaper-action="apply"[^>]*data-wallpaper-display="1"/);
@@ -180,7 +184,7 @@ test("wallpaper pagination and detail actions translate without changing names, 
   assert.deepEqual(selectors(detail), selectors(chineseDetail));
   assert.match(pages.home(state), /Dynamic wallpapers/);
   assert.match(pages.home(state), /天气 &amp; &lt;我的收藏&gt;/);
-  assert.match(pages.library({ ...state, view: "wallpaperLocal" }), /title="Add wallpaper"/);
+  assert.match(pages.library({ ...state, view: "wallpaperLibrary" }), /title="Add wallpaper"/);
   assert.match(pages.search({ ...state, query: "天气" }), /天气 &amp; &lt;我的收藏&gt;/);
   assert.deepEqual(state, before);
   state.wallpaper.download = { id: "custom-1", status: "running", received: 32, total: 100, error: "" };
@@ -193,7 +197,7 @@ test("every component settings and details page resolves translations at render 
   const state = initialState();
   const keywords = {
     clock: ["Clock style", "Style 2"],
-    calendar: ["Calendar theme", "Classic", "Spacious", "Text color", "Highlight color"],
+    calendar: ["Calendar style", "Style 1", "Style 8", "Component color", "Text color", "Accent color"],
     performance: ["Performance", "Material", "Liquid glass", "Frosted glass"],
     almanac: ["Almanac", "Material"],
     weather: ["Weather", "Material"],
@@ -270,7 +274,8 @@ test("partial preview, download and clock updates use the active language", () =
   pages.updateWallpaperDownloadControls(root, state);
   assert.equal(label.textContent, "Download and apply");
   const span = {};
-  const trigger = { querySelector: () => span, nextElementSibling: { querySelectorAll: () => [] } };
+  const trigger = { querySelector: () => span, nextElementSibling: { querySelectorAll: () => [] },
+    setAttribute(key,value){this[key]=value;},ownerDocument:{activeElement:null} };
   const clockRoot = {
     querySelectorAll: () => [],
     querySelector: selector => selector === "#clock-style" ? trigger : null,
@@ -500,7 +505,7 @@ test("wallpaper notices retain precedence, quiet cache behavior and untouched ba
       state.wallpaper.error = error;
       assert.equal(wallpaperNotice(state), `${prefix}${error}`, "backend text is never looked up as UI copy");
       assert.equal(wallpaperError(`image:${error}`), `${english ? "Static wallpapers: " : "静态壁纸："}${prefix}${error}`);
-      const html = pages.library({ ...state, view: "wallpaperLocal" });
+      const html = pages.library({ ...state, view: "wallpaperLibrary" });
       assert.ok(html.includes(`${prefix}${error.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}`));
       assert.doesNotMatch(html, /<img src=x>/);
     }
@@ -915,7 +920,7 @@ test("real app fixed feedback and unavailable module titles switch languages wit
       find('[data-wallpaper-action="remove"]').click();
       assert.deepEqual(commands.at(-1), { version: 1, scope: "wallpaper", action: "remove", id: "local-1" });
       wallpaper({ library: [] });
-      notice(english ? "Wallpaper removed from My desktop." : "壁纸已从我的桌面移除");
+      notice(english ? "Wallpaper removed from My desktop." : "壁纸已从本地壁纸移除");
       assert.ok(find(".wallpaper-library"), "confirmed removal still returns to the original library");
       wallpaper({ library: [], error: "后台：天气 & <我的收藏>" });
       assert.equal(find(".wallpaper-inline-notice").textContent,

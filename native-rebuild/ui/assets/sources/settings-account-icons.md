@@ -41,7 +41,7 @@ SVG 路径即使来自 JS 包，仍属于图标数据，不能因此改记为仅
 | `faCamera` | `camera` | 账号：更换头像 | 512×512 |
 | `faRotate` | `rotate` | 账号：刷新；关于：检查更新 | 512×512 |
 | `faRightFromBracket` | `right-from-bracket` | 账号：退出登录 | 512×512 |
-| `faCircleUser` | `circle-user` | 用户设置中的未登录账号图标，复用 `icons.js` | 512×512 |
+| `faCircleUser` | `circle-user` | 用户设置中的未登录账号图标、账号默认头像及标题栏默认头像，复用 `icons.js` | 512×512 |
 | `faGear` | `gear` | 标题栏：设置，复用 `icons.js` | 512×512 |
 | `faMusic` | `music` | 标题栏：音乐，复用 `icons.js` | 512×512 |
 
@@ -83,13 +83,13 @@ SVG 路径即使来自 JS 包，仍属于图标数据，不能因此改记为仅
 
 ### Kongdesktop 标志
 
-`account.js` 的 `KONGDESKTOP_LOGO` 来自：
+`icons.js` 的 `KONGDESKTOP_LOGO` 复用随包的「一叶」标志
+`ui/assets/notifications/kongdesktop.png`，由 `app.css` 通过遮罩跟随当前主题着色。
+主界面品牌区、关于页和提示弹窗共用该标志。账号和标题栏优先显示用户个人头像，
+未设置或图片加载失败时显示上述 `circle-user` 人像图标。
 
-`src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/assets/logo-white.svg`
-
-保留原 `path` 和 512×512 viewBox，将白色填充改为 `currentColor`，
-用于账号默认头像、标题栏默认头像和关于页标志。标题栏复用同一份本地标志，
-没有设置头像或头像加载失败时显示；不新增远程图片请求。
+旧版几何标志的历史来源为
+`src/vscode-windhawk-ui/apps/vscode-windhawk-ui/src/app/panel/assets/logo-white.svg`。
 
 ### 图片授权边界
 

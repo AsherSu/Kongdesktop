@@ -3,6 +3,8 @@ import {widgetPreview,widgetKind,widgetDetails,editWidget,validWidget} from "./s
 import {escapeHTML as h} from './dom.js';
 import {t} from './localization.js';
 import {toolbar} from './pages.js';
+import {openTemplateEditor} from './editor/template-editor.js';
+import {animateDialog,closeDialog} from './page-motion.js';
 
 const title=p=>h(t(p.name,p.en));
 const price=p=>p.price ? `¥${p.price}` : t('免费','Free');
@@ -14,8 +16,8 @@ export function filterProducts(products,filter,query,owned) {
 }
 
 // A miniature of the reference desktop. Keep preview labels independent of the user's real tasks.
-function preview(p) {
-  if(p.source)return publicationPreview(p);
+function preview(p,details) {
+  if(p.source)return publicationPreview(p,details);
   const tile=(pos,width,body)=>`<g transform="translate(${Number(pos.x)} ${Number(pos.y)})">
     <rect width="${width}" height="190" rx="34" fill="#101526" fill-opacity="${p.material==='liquid-glass' ? 0.28 : 0.52}" stroke="#ffffff60" stroke-width="3"/>${body}</g>`;
   const dial=p.clock.style==='digitalCard'?'<text x="95" y="114" font-size="58">10:24</text>':
@@ -27,9 +29,9 @@ function preview(p) {
     <svg viewBox="0 0 1920 1080" fill="white" text-anchor="middle" font-weight="600"><rect x="830" y="16" width="260" height="48" rx="24" fill="#080809"/>
       ${tile(p.clock,190,dial)}${tile(p.calendar,190,calendar)}${tile(p.today,400,tasks)}</svg></span>`;
 }
-function card(p,owned,options) {
+function card(p,owned,options,details) {
   return `<button class="store-card" data-store-action="details" data-product="${h(p.id)}" aria-haspopup="dialog">
-    ${p.kind?widgetPreview(p,options):preview(p)}<span class="store-caption"><span><strong>${title(p)}</strong><small>${h(p.author)}${p.kind?` · ${Object.keys(p.options).length} ${t('项可调','options')}`:''}</small></span>
+    ${p.kind?widgetPreview(p,options):preview(p,details)}<span class="store-caption"><span><strong>${title(p)}</strong><small>${h(p.author)}${p.kind?` · ${Object.keys(p.options).length} ${t('项可调','options')}`:''}</small></span>
     <b class="${owned?'owned':p.price?'paid':'free'}">${owned?'✓ '+t('已获取','Owned'):price(p)}</b></span></button>`;
 }
 export function productDetails(p) {
@@ -63,7 +65,18 @@ export function productDetails(p) {
       <small>${t('预览为布局示意。应用时保留你的待办内容。','Layout preview. Your existing tasks will be kept.')}</small></div>`;
 }
 
-export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{}) {
+function catalogLayout(p){
+  if(!p.clock||!p.calendar||!p.today)return;
+  const tile=(kind,width)=>({kind,index:0,enabled:true,locked:false,width,height:190,material:p.material,...p[kind]});
+  return {
+    screens:[{id:'1',primary:true,w:1920,h:1080,x:0,y:0,dpi:96}],
+    wallpapers:[{display:'1',id:'store-'+p.art,title:t(p.name,p.en),kind:'image',fit:'cover',art:p.art}],
+    components:[{...tile('clock',190),color:0xffffff,alpha:255,material:p.material==='liquid-glass'?1:2},
+      {...tile('calendar',190),textColor:'#ffffff',highlightColor:'#d89572'},tile('today',400),
+      {kind:'island',index:0,enabled:true,locked:true,placed:false,width:260,height:48,hoverExpand:true,autoHide:true,hoverDelayMs:p.delay}]
+  };
+}
+export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{},getWallpaper=()=>({library:[],catalog:[]})) {
   const section=file=>({file,filter:'all',query:'',owned:new Map(),published:[]});
   const templates=section('catalog'),widgets=section('widgets');
   let root,active=templates,dialog,selected,pending,draft;
@@ -90,9 +103,13 @@ export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{})
     const grid=root.querySelector('.store-grid');
     for(const button of root.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
     const matches=filterProducts(active.published.concat(products||[]),filter,query,owned);
+    if(active===templates && !failed && !loading && !products?.length && !active.published.length && filter==='all' && !query){
+      grid.innerHTML=`<div class="store-empty" role="status">${t('暂无桌面模板，可在「发布桌面」中发布自己的模板。','No desktop templates yet. Use Publish to share your own.')}</div>`;
+      return;
+    }
     const empty=failed?t('无法加载商品','Unable to load products'):loading?t('正在加载…','Loading…'):
       filter==='owned'&&!query?t('还没有获取商品','No items acquired yet'):t('没有匹配的商品','No matching products');
-    grid.innerHTML=matches.map(p=>card(p,owned.has(p.id),owned.get(p.id))).join('') || `<div class="store-empty">${empty}
+    grid.innerHTML=matches.map(p=>card(p,owned.has(p.id),owned.get(p.id),owned.get(p.id)?.details||owned.get(p.source)?.details)).join('') || `<div class="store-empty">${empty}
       ${loading?'':`<button data-store-action="${failed?'retry':'reset'}">${failed?t('重试','Retry'):t('查看全部','Show all')}</button>`}</div>`;
   }
   function switchSection(tab) {
@@ -132,13 +149,20 @@ export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{})
     }
   }
   function show(product) {
+    if(!product)return;
     selected=product;
     const widget=!!product.kind;
     draft=widget?{...(widgets.owned.get(product.id)||product.options)}:null;
-    dialog=document.createElement('dialog');
-    dialog.className='store-dialog';
-    dialog.setAttribute('aria-labelledby','store-title');
-    dialog.innerHTML=`<button data-buy="close" aria-label="${t('关闭','Close')}">×</button><div class="store-detail">${widget?widgetDetails(product,draft):productDetails(product)}</div><footer></footer>`;
+    const details=!widget&&(templates.owned.get(product.id)?.details||templates.owned.get(product.source)?.details||catalogLayout(product));
+    if(details){
+      dialog=openTemplateEditor({...product,details,name:t(product.name,product.en),intro:t(product.intro,product.introEn)},
+        getWallpaper(),send,{store:true,owned:templates.owned.has(product.id)});
+    }else{
+      dialog=document.createElement('dialog');
+      dialog.className='store-dialog'+(widget?' kd-widget-dialog':'');
+      dialog.setAttribute('aria-labelledby','store-title');
+      dialog.innerHTML=`<button data-buy="close" aria-label="${t('关闭','Close')}">×</button><div class="store-detail">${widget?widgetDetails(product,draft):productDetails(product)}</div><footer></footer>`;
+    }
     actions();
     dialog.oninput=event=>{
       if(!event.target.matches('[data-option]'))return;
@@ -147,7 +171,7 @@ export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{})
     };
     dialog.onclick=event=>{
       const action=event.target.closest('button')?.dataset.buy;
-      if(action==='close')dialog.close();
+      if(action==='close')closeDialog(dialog);
       if(action==='library'){dialog.close();openLibrary();}
       if(action==='reset') {
         draft={...product.options};
@@ -168,8 +192,11 @@ export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{})
       }
     };
     dialog.onclose=event=>event.target.remove();
-    document.body.append(dialog);
-    dialog.showModal();
+    if(!dialog.open){
+      document.body.append(dialog);
+      dialog.showModal();
+      animateDialog(dialog);
+    }
   }
   function undoControl(state) {
     return state?.widgetUndo?`<button class="widget-undo" data-template-action="undo">${t('撤销组件应用','Undo widget')}</button>`:`<small>${t('模拟购买 · 不会扣款','Demo · No charge')}</small>`;
@@ -178,10 +205,15 @@ export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{})
     const local=(message?.published||[]).map(p=>({...p,en:p.name,introEn:p.intro}));
     templates.published=local.filter(p=>!p.kind);
     widgets.published=local.filter(p=>p.kind);
-    templates.owned=new Map(message?.items.map(item=>[item.id,true]));
+    templates.owned=new Map(message?.items.map(item=>[item.id,item]));
     widgets.owned=new Map(message?.widgets?.map(item=>[item.id,item.options]));
   }
+  function tabs(papers=false){
+    const options=[['catalog',t('桌面模板','Desktop templates')],['wallpapers',t('桌面壁纸','Desktop wallpapers')],['widgets',t('桌面组件','Desktop widgets')]];
+    return `<div class="store-tabs${papers?' desktop-design-tabs':''}" role="tablist" aria-label="${t('商城分类','Store categories')}">${options.map(([key,label])=>`<button role="tab" id="shop-${key}" data-store-action="${key==='wallpapers'?'wallpapers':'section'}" data-section="${key}" aria-selected="${papers?key==='wallpapers':active.file===key}" aria-controls="${papers?'store-wallpapers':'store-products'}">${label}</button>`).join('')}</div>`;
+  }
   return {
+    wallpaperTabs:()=>tabs(true),
     selectPublication(product) {
       active=product.kind?widgets:templates;
       active.filter='all';active.query=product.name;
@@ -189,19 +221,10 @@ export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{})
     mount(content,state) {
       sync(state);
       content.innerHTML=`<section class="template-store">${toolbar('store',active.query)}
-        <div class="store-content"><header><div class="store-tabs" role="tablist" aria-label="${t('商城分类','Store categories')}">
-          ${[[templates,t('桌面商城','Desktop store')],[widgets,t('组件商城','Widget store')]].map(([tab,label])=>`<button role="tab" id="shop-${tab.file}" data-store-action="section" data-section="${tab.file}" aria-controls="store-products">${label}</button>`).join('')}
-          <button role="tab" id="shop-wallpapers" data-store-action="wallpapers">${t('壁纸商城','Wallpaper store')}</button>
-        </div><span class="store-notice">${undoControl(state)}</span>
+        <div class="store-content"><header>${tabs()}<span class="store-notice">${undoControl(state)}</span>
         <div class="store-filters">${Object.entries(filters()).map(([key,label])=>`<button data-store-action="filter" data-filter="${key}">${label}</button>`).join('')}</div>
         </header><div class="store-grid" id="store-products" role="tabpanel"></div></div></section>`;
       root=content.querySelector('.template-store');
-      root.querySelector('.store-tabs').onkeydown=e=>{
-        if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
-        e.preventDefault();
-        switchSection(e.key==='Home'?templates:e.key==='End'?widgets:active===widgets?templates:widgets);
-        root.querySelector('[role=tab][aria-selected=true]').focus();
-      };
       switchSection(active);
     },
     receive(message) {
@@ -220,8 +243,12 @@ export function createTemplateStore(send,openLibrary,openWallpaperMarket=()=>{})
     search(value) {active.query=value;refresh();},
     click(button) {
       const action=button.dataset.storeAction;
-      if(action==='section')return switchSection(button.dataset.section==='widgets'?widgets:templates);
-      if(action==='wallpapers')return openWallpaperMarket();
+      if(action==='section'){
+        const tab=button.dataset.section==='widgets'?widgets:templates;
+        if(!root?.isConnected){active=tab;return;}
+        return switchSection(tab);
+      }
+      if(action==='wallpapers')return button.getAttribute('aria-selected')==='true'?undefined:openWallpaperMarket();
       if(action==='retry')return load(active);
       if(action==='details')return show(active.published.concat(active.products||[]).find(p=>p.id===button.dataset.product));
       if(action==='reset') {

@@ -468,7 +468,8 @@ void Validate(const Json &doc, const Slots &slots) {
     Check(doc.at("taskCount").is_number_integer() && doc.at("taskCount") == count);
     Check(doc.at("todos") == doc.at("components").contains("todo"));
 }
-void WritePackage(const fs::path &target, Json &doc, const Sources &sources, const Slots &slots) {
+void WritePackage(const fs::path &target, Json &doc, const Sources &sources, const Slots &slots,
+                  PackageReader *original = nullptr) {
     fs::create_directories(target.parent_path());
     doc["assets"] = sources.assets;
     Validate(doc, slots);
@@ -477,15 +478,208 @@ void WritePackage(const fs::path &target, Json &doc, const Sources &sources, con
     TempFile temp{target.parent_path() / Unique()};
     template_zip::Writer zip(temp.path);
     zip.Add("template.json", [&](const template_zip::Sink &sink) { sink(manifest.data(), manifest.size()); });
-    for (const auto &[entry, path] : sources.paths) {
-        const auto &asset = sources.assets.at(entry);
+    for (const auto &[entry, asset] : sources.assets.items()) {
+        const auto size = asset.at("size").get<uint64_t>();
+        Check(entry == "assets/" + AssetName(asset) && size && size <= wallpaper::kMaxWallpaperBytes);
         zip.Add(entry, [&](const template_zip::Sink &sink) {
-            Check(StreamFile(path, asset.at("size").get<uint64_t>(), sink) == asset.at("sha256"),
-                  "资源在保存时发生了变化");
+            const auto file = sources.paths.find(entry);
+            if (file != sources.paths.end()) {
+                Check(StreamFile(file->second, size, sink) == asset.at("sha256"), "资源在保存时发生了变化");
+            } else {
+                Check(original != nullptr);
+                uint64_t received = 0;
+                const auto hash = Digest([&](const template_zip::Sink &update) {
+                    original->zip.Extract(entry, size, [&](const char *data, size_t n) {
+                        received += n;
+                        update(data, n);
+                        sink(data, n);
+                    });
+                });
+                Check(received == size && hash == asset.at("sha256"), "模板资源校验失败");
+            }
         });
     }
     zip.Finish();
     Publish(temp.path, target);
+}
+
+// Edits address an existing instance and a small set of appearance fields.
+// Never accept filenames, native configuration documents or task data from the page.
+int EditNumber(const Json &value, int lo, int hi) {
+    Check(value.is_number_integer() && value >= lo && value <= hi, "组件参数超出范围");
+    return value.get<int>();
+}
+void EditComponent(Json &all, const Json &change) {
+    Check(change.size() == 3 && change.at("kind").is_string());
+    const auto kind = change.at("kind").get<std::string>();
+    const int index = EditNumber(change.at("index"), 0, 255);
+    static const std::set<std::string> kinds{"clock", "calendar", "today", "weather", "island", "dock", "taskbar",
+        "icons", "organizer", "spectrum", "music", "performance", "almanac", "pomodoro", "countdown", "moments"};
+    Check(kinds.count(kind) != 0);
+    const auto key = !index || kind == "organizer" ? kind : kind + "." + std::to_string(index);
+    auto &raw = all.at(key);
+    auto &base = kind == "clock" ? raw.at("clock") :
+                 kind == "organizer" ? raw.at("collections").at(static_cast<size_t>(index)) : raw;
+    const auto &values = change.at("values");
+    Check(values.is_object() && !values.empty() && values.size() <= 24);
+    const bool profiled = kind == "clock" || kind == "calendar" || kind == "spectrum";
+    const std::string styleKey = kind == "calendar" ? "theme" : "style";
+    auto &profiles = base.contains("profiles") ? base.at("profiles") : base;
+    if (profiled && values.contains(styleKey)) {
+        const auto &style = values.at(styleKey);
+        Check(style.is_string());
+        const auto selected = style.get<std::string>();
+        static const std::set<std::string> themes{"spacious", "split", "todo", "island", "tile", "grid", "countdown", "remaining"};
+        Check((kind == "clock" && clock::ValidStyle(selected) && selected != "sevenSegment" && selected != "pixel") ||
+              (kind == "calendar" && themes.count(selected)));
+        const auto old = base.at(styleKey).get<std::string>();
+        auto &target = profiles.at(selected);
+        // Carry the visible appearance and geometry over, keeping all other profiles intact.
+        target = profiles.at(old);
+        if (kind == "clock" && !clock::IsCard(clock::ParseStyle(selected))) {
+            target.erase("width");
+            target.erase("height");
+        }
+        base[styleKey] = style;
+    }
+    auto &profile = profiled ? profiles.at(base.at(styleKey).get<std::string>()) : base;
+    auto &window = base.contains("window") ? base.at("window") :
+                   kind == "organizer" ? base.at("bounds") : profile;
+    for (const auto &[name, value] : values.items()) {
+        if (profiled && name == styleKey)continue;
+        Json *object = &window;
+        if (name == "enabled" || name == "locked") {
+            Check(value.is_boolean());
+            if (base.contains(name))object = &base;
+        } else if (name == "x" || name == "y") {
+            EditNumber(value, -32768, 32767);
+            if (window.contains("placed"))window["placed"] = true;
+            if (window.contains("hasPosition"))window["hasPosition"] = true;
+        } else if (name == "width" || name == "height") {
+            EditNumber(value, 1, 4096);
+            if (kind == "clock") {
+                Check(clock::IsCard(clock::ParseStyle(base.at("style").get<std::string>())));
+                window[name] = value;
+                continue;
+            }
+        } else if (name == "material") {
+            if (kind == "island")object = &all.at("island.display");
+            if (kind == "clock")EditNumber(value, 0, 3);
+            else Check((value == "none" && kind != "music") || value == "liquid-glass" || value == "frosted-glass" ||
+                       value == "acrylic" || (value == "solid" && (kind == "calendar" || kind == "today")));
+        } else if (kind == "clock" && name == "scale") {
+            Check(EditNumber(value, 40, 300) % 10 == 0);
+        } else if ((kind == "clock" || kind == "spectrum") && (name == "color" || name == "alpha")) {
+            EditNumber(value, 0, name == "color" ? 0xffffff : 255);
+            object = &profile;
+            if (name == "color" && kind == "clock")profile["customColor"] = true;
+        } else if (kind == "calendar" && (name == "textColor" || name == "panelColor" || name == "highlightColor")) {
+            calendar::Rgba parsed;
+            Check(value.is_string() && calendar::ParseRgba(value.get<std::string>(), parsed));
+        } else if (kind == "spectrum" && (name == "barWidth" || name == "barGap")) {
+            EditNumber(value, name == "barWidth" ? 2 : 0, name == "barWidth" ? 24 : 12);
+            object = &profile;
+        } else if (kind == "dock" && (name == "iconScale" || name == "iconSpacing" || name == "bottomOffset")) {
+            if (name == "iconScale")EditNumber(value, 50, 120);
+            else if (name == "iconSpacing")EditNumber(value, 4, 24);
+            else EditNumber(value, 0, 160);
+        } else if (kind == "organizer" && (name == "iconScale" || name == "iconSpacing" || name == "showNames")) {
+            object = &base;
+            if (name == "showNames")Check(value.is_boolean());
+            else if (name == "iconScale")EditNumber(value, 50, 120);
+            else EditNumber(value, 0, 24);
+        } else if (kind == "icons" && name == "autoHideDelay") {
+            EditNumber(value, 3, 60);
+        } else if (kind == "island" && (name == "hoverDelayMs" || name == "hoverExpand" || name == "autoHide" ||
+                                       name == "size" || name == "shape")) {
+            object = &all.at("island.display");
+            if (name == "hoverDelayMs")EditNumber(value, 100, 1000);
+            else if (name == "size")Check(value == "small" || value == "standard" || value == "large");
+            else if (name == "shape")Check(value == "standard" || value == "capsule");
+            else Check(value.is_boolean());
+        } else if (kind == "pomodoro" && name == "focus") {
+            object = &all.at(key + ".timer");
+            EditNumber(value, 1, 120);
+        } else if ((kind == "taskbar" && (name == "transparent" || name == "autoHide" ||
+                    name == "transparentTaskbar" || name == "autoHideTaskbar")) ||
+                   (kind == "icons" && (name == "enableAutoHide" || name == "showIconsOnAnyInput"))) {
+            Check(value.is_boolean());
+        } else Check(false, "模板不支持此参数");
+        Check(object->contains(name), "该组件缺少此参数");
+        object->at(name) = value;
+    }
+}
+
+void EditPapers(Json &doc, const Json &edits, const fs::path &libraryPath, Sources &sources) {
+    if (edits.empty())return;
+    auto &all = doc.at("components");
+    auto &papers = doc.at("wallpapers");
+    if (!all.contains("wallpaper"))
+        all["wallpaper"] = {{"version", 1}, {"pauseFullscreen", false}, {"displays", Json::array()}};
+    auto &rows = all.at("wallpaper").at("displays");
+    wallpaper::Library library(libraryPath.u8string());
+    std::set<std::string> seen;
+    for (const auto &edit : edits) {
+        const auto display = edit.at("display").get<std::string>();
+        Check(edit.size() == 3 && seen.insert(display).second);
+        const auto &screens = doc.at("screens");
+        Check(std::any_of(screens.begin(), screens.end(), [&](const Json &s){return s.at("id") == display;}));
+        auto row = std::find_if(rows.begin(),rows.end(),[&](const Json &r){return r.at("display") == display;});
+        if (row == rows.end()) {
+            rows.push_back({{"display", display}, {"volume", 0}, {"paused", false}});
+            row = rows.end() - 1;
+        }
+        const auto &fit = edit.at("fit");
+        Check(fit == "cover" || fit == "contain");
+        (*row)["fit"] = fit;
+        if (edit.at("id").is_null()) {
+            Check(row->contains("wallpaperId"));
+            continue;
+        }
+        const auto id = edit.at("id").get<std::string>();
+        Check(!id.empty() && libraryPath.is_absolute() && library.Load().ok, "壁纸库不可用");
+        const auto entry = library.Find(id);
+        Check(entry && fs::is_regular_file(fs::u8path(entry->localPath)), "所选壁纸不可用");
+        const auto &item = entry->item;
+        papers[id] = {{"title",item.title},{"kind",item.kind==wallpaper::MediaKind::Video?"video":"image"},
+                      {"width",item.width},{"height",item.height},{"source",entry->protectedMedia?"official":"local"},
+                      {"path",nullptr}};
+        if (!entry->protectedMedia)papers[id]["path"] = sources.Add(fs::u8path(entry->localPath));
+        (*row)["wallpaperId"] = id;
+        (*row)["paused"] = false;
+    }
+    // A photo may be shared with another display or with a Moments widget.
+    std::set<std::string> ids,assets;
+    for (const auto &row : rows)ids.insert(row.at("wallpaperId").get<std::string>());
+    for (auto it=papers.begin();it!=papers.end();) {
+        if (!ids.count(it.key()))it=papers.erase(it);
+        else {
+            if (it->at("path").is_string())assets.insert(it->at("path").get<std::string>());
+            ++it;
+        }
+    }
+    for (const auto &[key,component] : all.items())
+        if (Ends(key,".media"))for (const auto &ref:component.at("items"))assets.insert(ref.get<std::string>());
+    for (auto it=sources.assets.begin();it!=sources.assets.end();)
+        if (!assets.count(it.key()))it=sources.assets.erase(it);else ++it;
+}
+
+void SaveEditedPackage(const fs::path &source, const fs::path &target, const Json &cmd,
+                       const Slots &slots, const fs::path &libraryPath) {
+    const auto &changes=cmd.at("changes"), &papers=cmd.at("papers");
+    const auto name=cmd.at("name").get<std::string>();
+    Check(cmd.size()==8 && ValidName(name) && cmd.at("apply").is_boolean() &&
+          changes.is_array() && changes.size()<=512 && papers.is_array() && papers.size()<=64);
+    PackageReader original(source);
+    auto &doc=original.doc;
+    Validate(doc,slots);
+    doc["name"]=name;
+    for(const auto &change:changes)EditComponent(doc.at("components"),change);
+    if(doc.value("layout","")=="store-v1" && !changes.empty())doc["customLayout"]=true;
+    Sources sources;
+    sources.assets=doc.at("assets");
+    EditPapers(doc,papers,libraryPath,sources);
+    WritePackage(target,doc,sources,slots,&original);
 }
 fs::path StoreFolder() {
     wchar_t exe[32768]{};
@@ -707,7 +901,7 @@ void DisplayFields(Json &out, const Json &value) {
     for (auto field : {"enabled", "locked", "placed", "hasPosition", "x", "y", "width", "height", "material",
                        "style", "theme", "scale", "color", "alpha", "customColor", "textColor", "panelColor",
                        "highlightColor", "boardView", "city", "barGap", "barWidth", "size", "shape", "hoverDelayMs",
-                       "hoverExpand", "autoHide", "animationSpeed", "bounce", "iconScale", "iconSpacing", "bottomOffset",
+                       "hoverExpand", "autoHide", "animationSpeed", "bounce", "iconScale", "iconSpacing", "bottomOffset", "showNames",
                        "frosted", "transparent", "acrylic", "transparentTaskbar", "autoHideTaskbar", "hideBehavior",
                        "mode", "layout", "enableAutoHide", "autoHideDelay", "showIconsOnAnyInput", "manuallyHidden",
                        "focus", "shortBreak", "longBreak", "rounds", "autoStart", "sound", "preset", "yearly",
@@ -1047,7 +1241,8 @@ std::string DesktopTemplates::Apply(const std::string &id) {
             std::find_if(screens.begin(), screens.end(), [](const Json &s) { return s.at("primary") == true; });
         if (primary != screens.end())
             screens = Json::array({*primary});
-        MapStoreLayout(doc, screens.front());
+        if (doc.value("customLayout",false))MapGeometry(doc.at("components"),doc.at("screens"),screens);
+        else MapStoreLayout(doc, screens.front());
     }
     // Keep the previous undo available until the entire switch succeeds.
     if (!widget && id != "undo")
@@ -1186,7 +1381,7 @@ std::string DesktopTemplates::Apply(const std::string &id) {
         return widget ? "已应用组件设置" : "已恢复上一次组件设置";
     return id == "undo" ? "已恢复上一次桌面" : "已应用桌面模板";
 }
-std::wstring DesktopTemplates::State(std::string notice, bool reopen) const {
+std::wstring DesktopTemplates::State(std::string notice, bool reopen, std::string createdId) const {
     Json items = Json::array();
     std::error_code ec;
     if (!root_.empty())
@@ -1254,6 +1449,7 @@ std::wstring DesktopTemplates::State(std::string notice, bool reopen) const {
         {"items", items},
         {"widgets", widgets},
         {"published", published},
+        {"createdId", createdId},
         {"notice", notice},
         {"reopen", reopen},
         {"widgetUndo", widgetUndo},
@@ -1292,6 +1488,13 @@ std::optional<std::wstring> DesktopTemplates::Handle(std::wstring_view raw, HWND
         } else
             id = action == "undo" ? std::string("undo") : cmd.at("id").get<std::string>();
         Check(action == "undo" || ValidId(id));
+        if (action == "customize") {
+            const auto copy=Unique();
+            SaveEditedPackage(Package(id),Package(copy),cmd,slots_,wallpaper_);
+            if (!cmd.at("apply").get<bool>())return State("已另存为新模板",false,copy);
+            id=copy;
+            action="apply";
+        }
         if (action == "unpublish") {
             Check(!root_.empty() && cmd.size()==4);
             const auto file=root_ / "published" / (id+".json");

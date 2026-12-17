@@ -1,0 +1,124 @@
+.kd-piece {display:block;overflow:hidden;border-radius:12px;background:color-mix(in srgb,var(--kd-panel) 75%,transparent);backdrop-filter:blur(8px)}
+.kd-piece[data-material=none] {background:transparent;backdrop-filter:none;filter:drop-shadow(0 1px 4px #12201935)}
+.kd-piece[data-material=capsule] {background:#18231f;border-radius:100px}
+.kd-piece[data-material=acrylic] {background:color-mix(in srgb,var(--kd-panel) 92%,transparent)}
+.kd-piece[data-material=solid] {background:var(--kd-panel);backdrop-filter:none}
+.kd-piece[data-shape=capsule] {border-radius:100px}
+.kd-piece[data-material=liquid-glass] {background:color-mix(in srgb,var(--kd-panel) 35%,transparent);box-shadow:inset 0 0 0 1px #fff6,inset 1px 2px 9px #fff3}
+.kd-piece>svg {display:block;width:100%;height:100%}
+@media(prefers-reduced-motion:no-preference){
+  .kd-studio .kd-piece[data-expand] {transition:transform .2s ease;transform-origin:top center}
+  .kd-studio .kd-node:hover .kd-piece[data-expand] {transform:scale(1.24);transition-delay:var(--kd-delay)}
+}
+
+/* Full workspace within the manager. Only the inspector scrolls during a drag. */
+:root dialog.kd-studio[open] {
+  --kd-editor-pad:clamp(16px,2.5vw,42px);
+  position:fixed;inset:var(--kd-bar-h) 0 0;z-index:12;width:100%;height:calc(100% - var(--kd-bar-h));
+  display:flex;flex-direction:column;max-width:none;max-height:none;overflow:hidden;
+  margin:0;padding:0;border:none;border-radius:0 0 14px 14px;color:var(--kd-ink);background:var(--kd-bg);
+  box-shadow:none;font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;
+}
+:root dialog.kd-studio::backdrop {background:transparent;backdrop-filter:none}
+:root dialog.kd-studio [hidden] {display:none}
+:root #app.fullscreen ~ dialog.kd-studio {border-radius:0}
+dialog.kd-studio * {scrollbar-width:thin;scrollbar-color:var(--kd-line) transparent}
+dialog.kd-studio :is(h2,h3,p) {margin:0}
+dialog.kd-studio button {font:inherit;white-space:nowrap}
+dialog.kd-studio :is(.kd-studio-head,.kd-edit-actions,.kd-stage-head,.kd-live,.kd-geometry,.kd-inspect-title,.kd-field,.kd-chips,.kd-paper-options,.kd-color,.kd-slider>span,.kd-save-form,.kd-save-form label) {
+  display:flex;align-items:center;gap:9px;
+}
+dialog.kd-studio .kd-studio-head {padding:17px var(--kd-editor-pad);flex-shrink:0;background:var(--kd-bg);border:none;justify-content:flex-start}
+dialog.kd-studio .kd-studio-head [data-close] {padding:6px;width:34px;flex:none}
+dialog.kd-studio .kd-editor-name {min-width:0}
+dialog.kd-studio .kd-editor-name h2 {font-size:20px;line-height:1.4;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.kd-studio .kd-editor-name small {display:block;color:var(--kd-sub);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+dialog.kd-studio .kd-edit-actions {margin-left:auto}
+dialog.kd-studio .kd-button,dialog.kd-studio .kd-primary {
+  padding:7px 12px;border:1px solid var(--kd-line);background:var(--kd-paper);color:var(--kd-text);font-size:13px;border-radius:7px;min-height:33px;
+}
+dialog.kd-studio .kd-button:hover {background:var(--kd-hover);border-color:var(--kd-accent)}
+dialog.kd-studio .kd-primary {background:var(--kd-accent);border-color:var(--kd-accent);color:var(--kd-on)}
+dialog.kd-studio .kd-primary:disabled {background:var(--kd-line);border-color:var(--kd-line);color:var(--kd-text);cursor:default}
+dialog.kd-studio .kd-workspace {
+  display:grid;flex:1;grid-template-columns:minmax(0,1fr) clamp(239px,26vw,355px);
+  gap:clamp(16px,2.2vw,35px);min-height:0;overflow:hidden;padding:0 var(--kd-editor-pad) 19px;
+}
+.kd-compose,.kd-inspector {min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
+.kd-compose {padding:0 4px 8px 0}
+.kd-stage-head {margin-bottom:11px;min-height:24px}
+.kd-stage-head strong {font-size:13px;font-weight:500}
+.kd-stage-head .kd-live {margin-left:auto}
+.kd-stage-wrap {width:100%;display:grid;place-items:center;overflow:hidden;min-height:0;background:var(--kd-rail);border-radius:11px}
+.kd-stage {
+  position:relative;isolation:isolate;width:min(100%,calc(max(240px,100vh - 391px) * var(--kd-ratio)));
+  overflow:hidden;border-radius:10px;background:linear-gradient(150deg,#99ac9c,#3b5e54);
+}
+.kd-stage :is(img,.kd-surface) {position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.kd-stage img {pointer-events:none}
+dialog.kd-studio .kd-node {position:absolute;margin:0;padding:0;border:none;background:none;box-shadow:none;min-height:0;min-width:0;touch-action:none;user-select:none;border-radius:6px}
+dialog.kd-studio .kd-node[data-draggable=true] {cursor:grab}
+dialog.kd-studio .kd-node[data-draggable=true]:active {cursor:grabbing}
+.kd-node .kd-piece {width:100%;height:100%;pointer-events:none}
+dialog.kd-studio .kd-node:is([aria-pressed=true],:hover,:focus-visible) {outline:1px solid #f8f6e9;outline-offset:3px;box-shadow:0 0 0 4px #2a493b80;z-index:1}
+dialog.kd-studio .kd-node[aria-pressed=true]::after {content:"";position:absolute;width:5px;height:5px;right:-6px;bottom:-6px;background:#fffef8;border-radius:1px}
+.kd-geometry {justify-content:space-between;flex-wrap:wrap;margin:9px 0 15px;color:var(--kd-sub);font-size:12px;font-variant-numeric:tabular-nums}
+.kd-chip-section,.kd-paper-options {padding:13px 0;border-top:1px solid var(--kd-edge)}
+.kd-chip-section h3,.kd-paper-options label {font-size:13px;font-weight:500}
+.kd-chip-section h3 small {font:12px Consolas,monospace;color:var(--kd-sub);margin-left:4px}
+dialog.kd-studio .kd-chips {gap:7px;flex-wrap:wrap;margin-top:9px}
+dialog.kd-studio .kd-chips button {padding:6px 9px;font-size:12px}
+.kd-chips button span {font:12px Consolas,monospace;color:var(--kd-sub)}
+dialog.kd-studio .kd-chips [aria-pressed=true] {background:var(--kd-selected);border-color:var(--kd-accent);color:var(--kd-label)}
+dialog.kd-studio .kd-paper-options {flex-wrap:wrap;gap:16px}
+dialog.kd-studio .kd-paper-options:empty {display:none}
+.kd-paper-options label {display:flex;align-items:center;gap:10px;min-width:0}
+.kd-paper-options label:first-child {flex:1 1 180px}
+.kd-paper-options select {flex:1;min-width:0;max-width:230px}
+.kd-inspector {background:var(--kd-bar);border:1px solid var(--kd-edge);border-radius:11px;padding:15px 17px;align-self:start;max-height:100%}
+.kd-inspector :is(.kd-inspect-title,.kd-field,.kd-slider>span) {justify-content:space-between}
+dialog.kd-studio .kd-inspect-title {padding-bottom:10px;margin-bottom:13px;border-bottom:1px solid var(--kd-edge)}
+.kd-inspector h2 {font-weight:600;font-size:15px}
+.kd-inspector [data-reset] {border:none;background:none;color:var(--kd-label);padding:3px 5px;font-size:12px}
+.kd-inspector [data-reset]:hover {background:var(--kd-selected)}
+dialog.kd-studio .kd-inspector h3 {font-weight:500;font-size:12px;margin:15px 0 12px;padding-top:12px;border-top:1px solid var(--kd-edge);color:var(--kd-sub)}
+dialog.kd-studio :is(.kd-slider,.kd-field) {min-width:0;font-size:13px;color:var(--kd-text);margin:0 0 13px}
+dialog.kd-studio .kd-slider {display:block}
+:root dialog.kd-studio :is(select,input:not([type=range],[type=checkbox],[type=color])) {
+  width:auto;border:1px solid var(--kd-line);border-radius:7px;background:var(--kd-paper);color:var(--kd-text);min-height:32px;padding:5px 8px;font:13px "Segoe UI","Microsoft YaHei UI",sans-serif;
+}
+dialog.kd-studio .kd-inspector select {min-width:102px;max-width:62%}
+dialog.kd-studio .kd-inspector output {font:12px Consolas,monospace;color:var(--kd-sub)}
+dialog.kd-studio :is(.kd-field,.kd-slider) input {padding:0;accent-color:var(--kd-accent);cursor:pointer}
+dialog.kd-studio .kd-field input[type=color] {width:27px;height:25px;background:var(--kd-paper);border:1px solid var(--kd-line);border-radius:5px}
+dialog.kd-studio .kd-field input[type=checkbox] {width:16px;height:16px}
+dialog.kd-studio .kd-slider input[type=range] {display:block;width:100%;height:15px;margin:6px 0 0}
+dialog.kd-studio .kd-inspector p,.kd-meta {color:var(--kd-sub);font-size:12px;overflow-wrap:anywhere}
+dialog.kd-studio .kd-task-warning {font-size:13px;color:var(--kd-rust);margin-top:12px}
+dialog.kd-studio .kd-save-form {padding:14px var(--kd-editor-pad);justify-content:flex-end;background:var(--kd-rail);border-top:1px solid var(--kd-edge)}
+dialog.kd-studio .kd-save-form label {margin:0;font-size:13px}
+dialog.kd-studio .kd-save-form input {width:min(32vw,340px)}
+dialog.kd-studio footer {padding:10px var(--kd-editor-pad);background:var(--kd-bar);flex-shrink:0}
+.kd-geometry [data-status] {overflow-wrap:anywhere}
+:root .kd-widget-dialog {width:min(1100px,95vw);background:var(--kd-bg)}
+.kd-widget-dialog .store-detail {grid-template-columns:minmax(0,1.8fr) minmax(212px,1fr);gap:22px;padding:38px 25px 24px}
+.kd-widget-dialog .store-specs {background:var(--kd-bar);border:1px solid var(--kd-edge);border-radius:11px;padding:16px}
+.kd-widget-dialog .store-specs h3 {font-size:15px}
+.kd-widget-dialog .store-specs .widget-editor {gap:13px}
+.kd-widget-dialog .store-specs .widget-editor :is(select,input) {accent-color:var(--kd-accent)}
+@media(max-width:820px){
+  dialog.kd-studio .kd-workspace {grid-template-columns:minmax(0,1fr) 212px;gap:13px}
+  dialog.kd-studio .kd-inspector {padding:12px}
+  dialog.kd-studio .kd-edit-actions {gap:5px}
+  dialog.kd-studio .kd-button,dialog.kd-studio .kd-primary {font-size:12px;padding-inline:8px}
+  dialog.kd-studio .kd-paper-options {flex-wrap:wrap}
+  dialog.kd-studio .kd-geometry {font-size:11px}
+  .kd-widget-dialog .store-detail {padding-inline:15px;gap:13px}
+}
+@media(max-height:640px){
+  dialog.kd-studio .kd-studio-head {padding-block:9px}
+  dialog.kd-studio .kd-geometry {margin:6px 0}
+  dialog.kd-studio .kd-chip-section {padding:8px 0}
+  .kd-stage-head {margin-bottom:6px}
+  dialog.kd-studio .kd-workspace {padding-bottom:8px}
+}

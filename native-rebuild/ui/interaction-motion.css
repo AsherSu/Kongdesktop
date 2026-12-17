@@ -1,4 +1,41 @@
 /* Shared motion vocabulary: moving selection, anchored popover, switch and sliders. */
+/* B motion keeps layout and hit targets stable. Only painted content moves. */
+[data-page-motion],[data-dialog-closing] {will-change:opacity,translate,scale}
+@media (prefers-reduced-motion:no-preference) {
+  dialog[data-dialog-motion]::backdrop {
+    transition:background-color 130ms ease-out;
+    @starting-style {background-color:transparent}
+  }
+  dialog[data-dialog-closing]::backdrop {background-color:transparent}
+  @supports (transition-behavior:allow-discrete) {
+    .kongdesktop-modal {
+      opacity:0;scale:.97;
+      transition:opacity 130ms ease-out,scale 130ms cubic-bezier(.2,.8,.2,1),
+        display 130ms allow-discrete,overlay 130ms allow-discrete;
+    }
+    .kongdesktop-modal[open] {animation:none;opacity:1;scale:1;transition-duration:180ms}
+    .kongdesktop-modal:not([open]) {pointer-events:none}
+    .kongdesktop-modal::backdrop {
+      background-color:transparent;
+      transition:background-color 130ms ease-out,display 130ms allow-discrete,overlay 130ms allow-discrete;
+    }
+    .kongdesktop-modal[open]::backdrop {background-color:rgba(7,14,26,.18)}
+    @starting-style {
+      .kongdesktop-modal[open] {opacity:0;scale:.97}
+      .kongdesktop-modal[open]::backdrop {background-color:transparent}
+    }
+  }
+  #app .CardGrid .Card {transition:translate 160ms cubic-bezier(.2,.8,.2,1),border-color 160ms ease-out}
+  #app .CardGrid .Card:hover {translate:0 -2px}
+  #app .store-card .store-preview {transition:scale 220ms cubic-bezier(.2,.8,.2,1)}
+  #app .store-card:hover .store-preview {scale:1.02}
+  #app :is(.kd-button,.kd-primary,.template-bar button,.store-filters button),
+  dialog :is(.kd-button,.kd-primary,.store-primary) {
+    transition:background-color 140ms ease-out,border-color 140ms ease-out,scale 100ms ease-out;
+  }
+  #app :is(.kd-button,.kd-primary,.template-bar button,.store-filters button):active:enabled,
+  dialog :is(.kd-button,.kd-primary,.store-primary):active:enabled {scale:.98}
+}
 /* Track pseudo-elements must inherit the value set on their range input. */
 @property --range-progress { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
 @property --progress { syntax: '<percentage>'; inherits: true; initial-value: 0%; }

@@ -13,7 +13,7 @@ test('Dock running-area switch uses the real page, acknowledgement and saved sta
   const harness=await createBrowserHarness(output);
   try {
     for(const language of ['zh-CN','en'])for(const width of [1536,680])await t.test(`${language} ${width}`,async()=>{
-      const page=await harness.browser.newPage({viewport:{width,height:1000}});
+      const page=await harness.browser.newPage({viewport:{width,height:1000},colorScheme:width===1536?'dark':'light'});
       const errors=[],report={language,width,cases:[],errors};
       harness.report.viewports.push(report);
       page.on('pageerror',error=>errors.push(error.message));
@@ -133,8 +133,8 @@ test('Dock running-area switch uses the real page, acknowledgement and saved sta
         const optionBox=await toggle.evaluate(button=>{const frame=getComputedStyle(button.closest('.settings-group__body'));
           return {radius:frame.borderRadius,background:frame.backgroundColor,checked:getComputedStyle(button).backgroundColor};});
         assert.equal(optionBox.radius,'18px');
-        assert.equal(optionBox.background,'rgb(25, 27, 32)');
-        assert.equal(optionBox.checked,'rgb(91, 123, 234)');
+        assert.equal(optionBox.background,width===1536?'rgb(42, 48, 44)':'rgb(255, 254, 250)');
+        assert.equal(optionBox.checked,width===1536?'rgb(171, 198, 157)':'rgb(69, 103, 78)');
         const groups=await page.locator('[data-settings-scope="dock"] .settings-group__body').evaluateAll(boxes=>boxes.map(box=>
           [...box.querySelectorAll('[data-action],[data-dock-material],[data-dock-summon-shortcut]')].map(control=>
             control.dataset.action||control.dataset.dockMaterial||'shortcut')));
@@ -267,7 +267,8 @@ test('Dock running-area switch uses the real page, acknowledgement and saved sta
 
         await page.locator('[data-settings-scope="dock"] [data-action="back"]').click();
         await page.locator('[data-view="desktopBeauty"]').click();
-        await page.locator('[data-open="dock"]').click();await openSettings();
+        await page.locator('[data-open="dock"]').click();
+        await toggle.waitFor();
         assert.equal(await toggle.getAttribute('aria-checked'),'false','catalog reopening preserves confirmed off');
         await page.reload();
         assert.equal(await page.locator('#dock-reflection-ratio').inputValue(),'80');

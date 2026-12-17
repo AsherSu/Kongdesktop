@@ -1,10 +1,13 @@
 import {validOptions,validWidget} from "./store-widgets.js";
 import {validDetails} from "./template-details.js";
+import {validEdits} from "./editor/parameters.js";
 import {t} from "./localization.js";
 
 const validId = id => typeof id === "string" && /^[a-f0-9-]{36}$/i.test(id);
 export function validTemplateCommand(action, fields) {
   const keys=Object.keys(fields);
+  if(action==="customize")return keys.length===5&&validId(fields.id)&&typeof fields.apply==="boolean"&&
+    typeof fields.name==="string"&&fields.name.trim().length>0&&fields.name.length<=60&&validEdits(fields.changes,fields.papers);
   if(action==="publish")return keys.length===(fields.options===undefined?5:6) && validId(fields.source) &&
     [fields.name,fields.author,fields.intro].every((v,i)=>typeof v==="string" && v.trim() && v.length<=[60,36,300][i]) &&
     Number.isInteger(fields.price) && fields.price>=0 && fields.price<=9999 &&
@@ -16,7 +19,8 @@ export function validTemplateCommand(action, fields) {
   return keys.length===0 && ["list","import","import-apply","undo"].includes(action);
 }
 export function validTemplateState(m) {
-  return (m.widgetUndo===undefined || typeof m.widgetUndo==="boolean") && typeof m.notice==="string" && typeof m.reopen==="boolean" && typeof m.undo==="boolean" &&
+  return (m.createdId===undefined||m.createdId===""||validId(m.createdId))&&
+    (m.widgetUndo===undefined || typeof m.widgetUndo==="boolean") && typeof m.notice==="string" && typeof m.reopen==="boolean" && typeof m.undo==="boolean" &&
     (m.published===undefined || (Array.isArray(m.published) && m.published.every(p=>p && validId(p.id) && validId(p.source) &&
       [p.name,p.author,p.intro].every(v=>typeof v==="string") && Number.isInteger(p.price) && p.price>=0 && p.price<=9999 &&
       (p.kind ? validWidget(p) && /^[a-z]+$/.test(p.art) : Array.isArray(p.components) && p.components.every(k=>typeof k==="string") &&
@@ -30,11 +34,10 @@ export function templatePanel({items=[],undo=false,widgetUndo=false}={}) {
   const button=(action,label)=>`<button type="button" data-template-action="${action}">${label}</button>`;
   return `<div class="desktop-templates" data-template-panel>
     <div class="template-bar">
-      <strong>${t("本地桌面模板","Local desktop templates")} <small>${items.length}</small></strong>
       ${undo?button("undo",widgetUndo?t("撤销组件应用","Undo widget"):t("撤销上次应用","Undo last apply")):""}
       ${button("import",t("导入模板","Import template"))}
       ${button("import-apply",t("导入并应用","Import and apply"))}
-      ${button("save",t("保存当前桌面","Save desktop"))}
+      ${button("save",t("＋ 保存当前桌面","＋ Save desktop"))}
     </div>
   </div>`;
 }

@@ -9,7 +9,9 @@ import http from "node:http";
 const require = createRequire(import.meta.url);
 const {chromium} = require(path.resolve(process.argv[2]));
 const {PNG} = require(path.resolve(process.argv[2], "../pngjs"));
-const ui = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ui = process.env.KONGDESKTOP_UI_PAYLOAD_ROOT
+  ? path.resolve(process.env.KONGDESKTOP_UI_PAYLOAD_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.resolve(process.argv[3]);
 fs.mkdirSync(output, {recursive: true});
 function installFixture(initialSettings = {}) {
@@ -162,7 +164,7 @@ try {
   await unit.close();
 
   for(const viewport of [{width:1280,height:800},{width:390,height:760}]) {
-    const page = await browser.newPage({viewport});
+    const page = await browser.newPage({viewport,colorScheme:"dark"});
     page.setDefaultTimeout(8000);
     page.on("pageerror",e=>errors.push(e.message));
     page.on("request",r=>{if(!r.url().startsWith(url)&&!r.url().startsWith("data:"))remote.push(r.url());});
@@ -171,6 +173,11 @@ try {
     await page.waitForFunction(()=>harness.commands.includes("v1|ready"));
     const modal = page.locator(".kongdesktop-modal");
     const action = page.locator("[data-kongdesktop-modal-primary]");
+    const assertClosed = async message => {
+      assert.equal(await modal.evaluate(e=>e.open),false,message);
+      await modal.waitFor({state:"hidden"});
+      assert.equal(await modal.isVisible(),false,message);
+    };
     const snapshot = async name => {
       await page.waitForTimeout(240);
       const layout = await modal.evaluate(e=>{
@@ -188,11 +195,27 @@ try {
       assert.ok(colors.size>30,"dialog is visibly rendered");
       await page.screenshot({path:path.join(output,`${viewport.width}-${name}.png`)});
     };
-    await page.evaluate(()=>harness.quota());
+    const entrance = await page.evaluate(()=>{
+      harness.quota();
+      const element=document.querySelector(".kongdesktop-modal");
+      return {open:element.open,durations:element.getAnimations()
+        .filter(animation=>animation.transitionProperty==="opacity"||animation.transitionProperty==="scale")
+        .map(animation=>animation.effect.getTiming().duration)};
+    });
+    assert.equal(entrance.open,true);
+    assert.deepEqual(entrance.durations,[180,180],"generic modal has the approved fade and scale entrance");
     assert.equal(await modal.isVisible(),true,"real quota notice opens a Kongdesktop dialog");
     assert.equal(await page.locator("[data-kongdesktop-modal-title]").textContent(),"免费下载额度已用完");
     await snapshot("guest-quota");
     await page.keyboard.press("Escape");
+    const dismissal = await modal.evaluate(element=>({
+      open:element.open,pointerEvents:getComputedStyle(element).pointerEvents,
+      durations:element.getAnimations()
+        .filter(animation=>animation.transitionProperty==="opacity"||animation.transitionProperty==="scale")
+        .map(animation=>animation.effect.getTiming().duration),
+    }));
+    assert.deepEqual(dismissal,{open:false,pointerEvents:"none",durations:[130,130]},
+      "logical close is immediate while the 130ms exit finishes");
     await page.evaluate(()=>harness.hardQuota());
     assert.equal(await modal.isVisible(),true,"download admission failure opens quota dialog through the real wallpaper-state bridge");
     await page.evaluate(()=>harness.account(true));
@@ -201,7 +224,7 @@ try {
     assert.equal(await action.textContent(),"登录","open quota follows accepted logout");
     await action.click();
     assert.equal(await page.locator(".application-settings").getAttribute("data-settings-section"),"user");
-    assert.equal(await modal.isVisible(),false);
+    await assertClosed();
     await page.evaluate(()=>harness.account(true));
     await page.evaluate(()=>harness.quota());
     assert.equal(await action.textContent(),"知道了");
@@ -209,17 +232,17 @@ try {
     await snapshot("signed-in-quota");
     await page.keyboard.press("Escape");
     await page.evaluate(()=>harness.receive({version:1,type:"wallpaper-engagement-notice",id:"fixture",error:"WALLPAPER_DOWNLOAD_STATS_FAILED"}));
-    assert.equal(await modal.isVisible(),false);
+    await assertClosed();
     assert.match(await page.locator("#notice").textContent(),/下载数量记录失败/);
     await page.evaluate(()=>harness.settings({update:{status:"available",version:"1.0.4",progress:0}}));
-    assert.equal(await modal.isVisible(),false,"background availability stays in settings");
+    await assertClosed("background availability stays in settings");
     for (const kind of ['available','disabled','incompatible','current','error']) {
       await page.evaluate(kind=>harness.receive({version:1,type:"app-update-notice",kind,updateVersion:"1.0.4",error:"",manual:false}),kind);
-      assert.equal(await modal.isVisible(),false,"automatic notices cannot show a dialog");
+      await assertClosed("automatic notices cannot show a dialog");
     }
     for (const status of ['downloading','ready','installing']) {
       await page.evaluate(status=>harness.settings({update:{status,version:"1.0.4",progress:50}}),status);
-      assert.equal(await modal.isVisible(),false,"restored transfer snapshots cannot open a dialog");
+      await assertClosed("restored transfer snapshots cannot open a dialog");
     }
     await page.evaluate(()=>{
       harness.settings({update:{status:'available',version:'1.0.4',progress:0}});
@@ -227,15 +250,15 @@ try {
       harness.receive({version:1,type:"app-update-notice",kind:"available",updateVersion:"1.0.4",error:"",manual:true});
       delete document.hasFocus;
     });
-    assert.equal(await modal.isVisible(),false,"late manual results do not interrupt another application");
+    await assertClosed("late manual results do not interrupt another application");
     await page.waitForTimeout(80);
-    assert.equal(await modal.isVisible(),false,"returning focus does not replay the suppressed result");
+    await assertClosed("returning focus does not replay the suppressed result");
     await page.evaluate(()=>harness.receive({version:1,type:"app-update-notice",kind:"available",updateVersion:"1.0.4",error:"",manual:true}));
     assert.equal(await action.textContent(),"下载并安装");
     await snapshot("update");
     await page.locator("[data-kongdesktop-modal-secondary]").click();
     await page.evaluate(()=>harness.settings({}));
-    assert.equal(await modal.isVisible(),false,"identical snapshots do not repeat dismissed updates");
+    await assertClosed("identical snapshots do not repeat dismissed updates");
     await page.evaluate(()=>harness.receive({version:1,type:"app-update-notice",kind:"available",updateVersion:"1.0.4",error:"",manual:true}));
     assert.equal(await modal.isVisible(),true,"a fresh explicit check can show the same version");
     await page.evaluate(()=>harness.settings({busy:true}));
@@ -264,7 +287,7 @@ try {
     await page.keyboard.press("Escape");
     for(const status of ["incompatible","current","checking","idle"]) {
       await page.evaluate(status=>harness.settings({update:{status,version:"1.0.4",progress:0}}),status);
-      assert.equal(await modal.isVisible(),false);
+      await assertClosed();
     }
     await page.evaluate(()=>{
       harness.quota();
@@ -281,7 +304,7 @@ try {
     assert.equal(await page.locator("[data-kongdesktop-modal-title]").textContent(),"Today's download quota is used up");
     await page.keyboard.press("Escape");
     await page.evaluate(()=>harness.receive({version:1,type:"test-update-preview",versionText:"preview"}));
-    assert.equal(await modal.isVisible(),false,"no production preview protocol");
+    await assertClosed("no production preview protocol");
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.evaluate(()=>harness.quota());
     assert.equal(await modal.evaluate(e=>getComputedStyle(e).animationName),"none");

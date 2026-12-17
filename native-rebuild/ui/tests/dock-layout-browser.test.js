@@ -58,7 +58,7 @@ test('Dock layout controls work through the real page and native protocol',{
           writes:dockFixture.commands.filter(command=>typeof command==='string'&&command.startsWith('v1|dock|'))}));
         for(const [tab,icon,label] of [['dock','dock','Dock'],['settings','settings',language==='en'?'Settings':'设置']]){
           await selectTab(tab);
-          assert.equal(await panel.locator('[role="tab"][aria-selected="true"]').count(),1);
+          assert.equal(await panel.locator('.settings-side-nav [role="tab"][aria-selected="true"]').count(),1);
           if(tab!=='dock')assert.equal(await panel.locator(`[data-tab="${tab}"]`).getAttribute('aria-label'),label);
           const image=panel.locator(`[data-tab="${tab}"] img`);
           await image.evaluate(image=>image.decode());
@@ -180,12 +180,13 @@ test('Dock layout controls work through the real page and native protocol',{
         await panel.locator('[data-action="back"]').click();
         await page.locator('[data-view="desktopBeauty"]').click();
         await page.locator('[data-open="dock"]').click();
+        await page.locator('#dock-material').waitFor();
+        assert.equal(await panel.locator('[data-tab="settings"]').getAttribute('aria-selected'),'true',
+          'the desktop card opens the Dock settings tab directly');
+        await selectTab('dock');
         await page.locator('#dock-bottom-offset').waitFor();
-        assert.equal(await panel.locator('[data-tab="dock"]').getAttribute('aria-selected'),'true',
-          'reopening Dock from the real catalog returns to its Dock layout category');
-        assert.equal(await page.locator('#dock-material').count(),0,'reopening Dock does not select the separate settings page');
-        assert.equal(await page.locator('#dock-launchpad-scale').count(),0,
-          'the previous launchpad category does not leak into a new catalog visit');
+        assert.equal(await page.locator('#dock-material').count(),0);
+        assert.equal(await page.locator('#dock-launchpad-scale').count(),0);
       } finally {await page.close();}
     }
   } finally {await harness.close();}

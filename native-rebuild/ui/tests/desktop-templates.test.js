@@ -12,7 +12,11 @@ test("template controls live only under My desktop and escape template names",()
   const state={...initialState(),desktopTemplates};
   const local=library({...state,view:"wallpaperLocal"});
   assert.match(local,/我的桌面/);
-  assert.match(local,/wallpaper-import-card[\s\S]+wallpaper-card template-card/);
+  assert.match(local,/kd-current[\s\S]+wallpaper-card template-card/);
+  assert.doesNotMatch(local,/wallpaper-import-card|wallpaper-grid|我的壁纸/);
+  const papers=library({...state,view:"wallpaperLibrary"});
+  assert.match(papers,/wallpaper-import-card/);
+  assert.doesNotMatch(papers,/template-card|data-template-panel/);
   assert.doesNotMatch(local,/data-template-action="apply"|template-row/);
   assert.match(local,/含 0 条待办/);
   assert.match(local,/&lt;img/);

@@ -2,6 +2,8 @@
 # Statements keep their original relative order; a library sits in the highest
 # layer any of its sources belong to.
 
+set_property(SOURCE platform/windows/kongdesktop_app.rc APPEND PROPERTY
+  OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/kongdesktop.ico")
 add_executable(KongdesktopLauncher WIN32 apps/launcher/main.cpp platform/windows/kongdesktop_app.rc)
 
 add_executable(KongdesktopShell WIN32 apps/shell/main.cpp platform/windows/kongdesktop_app.rc)

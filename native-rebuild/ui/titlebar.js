@@ -1,5 +1,5 @@
-import { GEAR_ICON_PATH, MUSIC_ICON_PATH, WALLPAPER_ICON_PATH } from "./icons.js";
-import {isAccountSnapshot,safeAvatarUrl,accountErrorMessage,VIP_BADGE_URL,KONGDESKTOP_LOGO} from './account.js';
+import { GEAR_ICON_PATH, MUSIC_ICON_PATH, WALLPAPER_ICON_PATH, USER_AVATAR_ICON } from "./icons.js";
+import {isAccountSnapshot,safeAvatarUrl,accountErrorMessage,VIP_BADGE_URL} from './account.js';
 import {syncSettingsControlBusy} from './settings-frame.js';
 import {localizeChinese} from './localization.js';
 const icon = (path) =>
@@ -28,7 +28,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
   const doc=host.ownerDocument,win=doc.defaultView;
   host.innerHTML = `<div data-kongdesktop-shared-titlebar data-visible="true"><div class="kongdesktop-titlebar__drag"></div><div class="kongdesktop-titlebar__controls">
     <div class="kongdesktop-titlebar__account"><button type="button" class="kongdesktop-titlebar__button kongdesktop-titlebar__login" aria-expanded="false">
-    <span class="kongdesktop-titlebar__avatar-frame"><span data-kongdesktop-account-avatar><span data-kongdesktop-avatar-fallback>${KONGDESKTOP_LOGO}</span>
+    <span class="kongdesktop-titlebar__avatar-frame"><span data-kongdesktop-account-avatar><span data-kongdesktop-avatar-fallback>${USER_AVATAR_ICON}</span>
     <img class="kongdesktop-titlebar__avatar" alt="" referrerpolicy="no-referrer" hidden></span>
     <span class="kongdesktop-titlebar__vip-badge" hidden><img src="${VIP_BADGE_URL}" alt=""></span></span><span data-kongdesktop-account-label></span></button>
     <div class="kongdesktop-titlebar__account-menu" data-kongdesktop-account-menu role="menu" hidden><div class="kongdesktop-titlebar__account-name" data-kongdesktop-account-name></div>
